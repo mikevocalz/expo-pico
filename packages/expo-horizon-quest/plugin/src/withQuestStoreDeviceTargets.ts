@@ -91,8 +91,7 @@ type MetaData = { $: { 'android:name'?: string; 'android:value'?: string } };
 
 function applicationOf(manifest: Manifest) {
   return manifest.manifest.application?.[0] as
-    | (Record<string, unknown> & { 'meta-data'?: MetaData[] })
-    | undefined;
+    (Record<string, unknown> & { 'meta-data'?: MetaData[] }) | undefined;
 }
 
 /** Reads `com.oculus.supportedDevices` from a parsed quest manifest. */

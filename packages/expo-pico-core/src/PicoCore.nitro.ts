@@ -15,10 +15,7 @@ export type PicoTargetProfile = 'legacy' | 'pico4' | 'pico4ultra' | 'swan' | 'un
  * asked, or it was destroyed before the user answered the dialog.
  */
 export type PicoPermissionStatus =
-  | 'granted'
-  | 'denied'
-  | 'never_ask_again'
-  | 'no_immersive_activity';
+  'granted' | 'denied' | 'never_ask_again' | 'no_immersive_activity';
 
 export type PicoCapabilityName =
   | 'handTracking'

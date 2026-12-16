@@ -88,13 +88,9 @@ const PICO_CORE_OPTIONS = {
   // non-system OpenXR loader (rare — Viro uses the system loader).
   ndkAbiFilters: true,
   openXrLoaderDeclaration: true,
-  // This example pins public ViroReact 3.0.2, so both overlays stay on. The
-  // renderer overlay gives PICO a floor-level origin (stock puts y=0 at eye
-  // level, so the floor lands at waist height) and maps controller B to
-  // back. Set both false only after installing the paired fork build; see
-  // the integration guide.
-  openXrLoaderOverlay: true,
-  viroRendererOverlay: true,
+  // Use the installed Viro AARs. The optional renderer was built for 3.0.2.
+  openXrLoaderOverlay: false,
+  viroRendererOverlay: false,
   entitlementCheck: false,
   developerTools: true,
   enableEmulatorOptimizations: true,
@@ -210,9 +206,7 @@ export default ({ config }: ConfigContext): ExpoConfig & { newArchEnabled: boole
     [
       'expo-horizon-quest',
       {
-        // This example pins public ViroReact 3.0.2, so the patched renderer goes
-        // into quest too: floor-level origin and runtime controller models.
-        viroRendererOverlay: true,
+        viroRendererOverlay: false,
         // Meta: "The `quest3+` specifier includes Quest 3 family, Meta VR Glasses, and future devices."
         storeDeviceTargets: 'quest3+',
         // Meta VR Layout SDK in the quest flavor only. It opens one window,

@@ -19,15 +19,15 @@ function stage(fixture) {
   return dir;
 }
 
-test('release staging renames lintOptions in expo-horizon-core 58.0.1', (t) => {
-  const dir = stage('expo-horizon-core@58.0.1');
+test('release staging renames lintOptions in expo-horizon-core 58.1.0', (t) => {
+  const dir = stage('expo-horizon-core@58.1.0');
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const before = readFileSync(join(dir, 'android/build.gradle'), 'utf8');
   // The fixture is upstream as published: buildConfig on, lintOptions still there.
   assert.match(before, /buildConfig true/);
   assert.match(before, /lintOptions \{/);
 
-  prepareHorizonCore(dir, '58.0.1');
+  prepareHorizonCore(dir, '58.1.0');
 
   const after = readFileSync(join(dir, 'android/build.gradle'), 'utf8');
   assert.doesNotMatch(after, /lintOptions/);
@@ -35,9 +35,9 @@ test('release staging renames lintOptions in expo-horizon-core 58.0.1', (t) => {
 });
 
 test('release staging and postinstall use the same patch file', () => {
-  const patch = patchFor('expo-horizon-core', '58.0.1');
-  assert.ok(patch, 'scripts/patches/android/expo-horizon-core@58.0.1.patch is missing');
-  const dir = stage('expo-horizon-core@58.0.1');
+  const patch = patchFor('expo-horizon-core', '58.1.0');
+  assert.ok(patch, 'scripts/patches/android/expo-horizon-core@58.1.0.patch is missing');
+  const dir = stage('expo-horizon-core@58.1.0');
   try {
     assert.equal(applyPatch(dir, patch.path), 'applied');
     assert.equal(applyPatch(dir, patch.path), 'already-applied');
@@ -60,7 +60,7 @@ test('release staging adds buildConfig when upstream lacks it', (t) => {
 });
 
 test('release staging fails when lintOptions has no patch', (t) => {
-  const dir = stage('expo-horizon-core@58.0.1');
+  const dir = stage('expo-horizon-core@58.1.0');
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.throws(() => prepareHorizonCore(dir, '0.0.0-test'), /still uses lintOptions/);
 });

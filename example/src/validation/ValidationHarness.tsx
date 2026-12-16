@@ -2006,8 +2006,7 @@ function UserAvatarBadge({ detail }: { detail: string | undefined }) {
     return null;
   }
   const avatar = (profile.avatarUrl ?? profile.headImage ?? profile.smallImageUrl) as
-    | string
-    | undefined;
+    string | undefined;
   const name = (profile.displayName ?? profile.userId) as string | undefined;
   if (!avatar && !name) return null;
   return (

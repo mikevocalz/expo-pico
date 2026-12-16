@@ -1,11 +1,5 @@
 export type PicoSpatialLayoutRole =
-  | 'master'
-  | 'content'
-  | 'inspector'
-  | 'accessory'
-  | 'popup'
-  | 'volume'
-  | 'immersive';
+  'master' | 'content' | 'inspector' | 'accessory' | 'popup' | 'volume' | 'immersive';
 
 export type PicoSpatialLayoutPlacement = 'start' | 'center' | 'end' | 'top' | 'bottom' | 'user';
 

@@ -30,12 +30,7 @@ export interface ExpoPicoHapticsModuleInterface {
 }
 
 export type PicoSpatialMode =
-  | '2d'
-  | 'windowed'
-  | 'shared-space'
-  | 'full-space'
-  | 'immersive'
-  | 'volume';
+  '2d' | 'windowed' | 'shared-space' | 'full-space' | 'immersive' | 'volume';
 
 export type PicoTargetProfileRuntime = 'legacy' | 'pico4' | 'pico4ultra' | 'swan' | 'unknown';
 

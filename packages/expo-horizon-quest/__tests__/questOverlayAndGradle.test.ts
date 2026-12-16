@@ -23,7 +23,7 @@ const on = { viroRendererOverlay: true };
 const off = { viroRendererOverlay: false };
 
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'quest-overlay-'));
+  root = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'quest-overlay-')), 'android');
   staged = fs.mkdtempSync(path.join(os.tmpdir(), 'quest-staged-'));
   put(path.join(staged, 'jniLibs/arm64-v8a/libviro_renderer.so'), 'VIRO');
   put(path.join(staged, 'androidAssets/controller_neutral.glb'), 'MESH');
@@ -195,4 +195,15 @@ dependencies {
     expect(once).toContain("missingDimensionStrategy 'device', 'mobile'");
     expect(updateQuestProjectGradle(once)).toBe(once);
   });
+});
+
+test('rejects replacing the renderer in Viro 3.5 but accepts the legacy pair', () => {
+  const manifest = path.join(
+    path.dirname(root),
+    'node_modules/@reactvision/react-viro/package.json'
+  );
+  put(manifest, JSON.stringify({ version: '3.5.0-moyo.1' }));
+  expect(() => syncQuestRendererOverlay(root, on, staged)).toThrow(/requires Viro 3.0.2/);
+  put(manifest, JSON.stringify({ version: '3.0.2' }));
+  expect(() => syncQuestRendererOverlay(root, on, staged)).not.toThrow();
 });

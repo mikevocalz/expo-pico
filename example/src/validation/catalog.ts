@@ -1,16 +1,8 @@
 export type ValidationEnvironment =
-  | 'non-pico'
-  | 'emulator'
-  | 'device'
-  | 'multi-user'
-  | 'provisioning';
+  'non-pico' | 'emulator' | 'device' | 'multi-user' | 'provisioning';
 
 export type PackageMaturity =
-  | 'experimental'
-  | 'alpha'
-  | 'beta'
-  | 'release candidate'
-  | 'stable candidate';
+  'experimental' | 'alpha' | 'beta' | 'release candidate' | 'stable candidate';
 
 export type PackageCatalogEntry = {
   id: string;
