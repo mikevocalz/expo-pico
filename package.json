@@ -46,15 +46,15 @@
     "provenance": true
   },
   "dependencies": {
-    "@expo/config-plugins": "~58.0.12"
+    "@expo/config-plugins": "~59.0.1"
   },
   "peerDependencies": {
-    "expo": ">=58.0.0 <59",
+    "expo": ">=58.0.0 <60.0.0",
     "@expo-pico/core": ">=1.0.0",
     "react": ">=19.3.0 <20",
-    "react-native": ">=0.88.0 <0.89",
-    "react-native-nitro-modules": ">=1.0.0-alpha.nightly.138.g43e09c161101",
-    "nitro-core": ">=1.0.0-alpha.nightly.138.g43e09c161101",
+    "react-native": ">=0.88.0 <0.90.0",
+    "react-native-nitro-modules": ">=1.0.0-nightly.141.gd8c0fd3b1c0d",
+    "nitro-core": ">=1.0.0-nightly.141.gd8c0fd3b1c0d",
     "@expo-pico/platform-service-common": "^1.0.0"
   },
   "peerDependenciesMeta": {
@@ -91,8 +91,8 @@
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
-  "gitHead": "596588242dad2ed19bff57992b66d4c3bf7d2b2a",
+  "gitHead": "60d72f9a0b96da23afcb0dcd17b93a3745257694",
   "expoPico": {
-    "sourceCommit": "596588242dad2ed19bff57992b66d4c3bf7d2b2a"
+    "sourceCommit": "60d72f9a0b96da23afcb0dcd17b93a3745257694"
   }
 }
