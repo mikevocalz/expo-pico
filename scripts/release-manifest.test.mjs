@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { prepareReleaseManifest } from './lib/release-manifest.mjs';
 
@@ -39,4 +40,20 @@ test('installed libraries need no lifecycle scripts or development dependencies'
   assert.equal(manifest.scripts, undefined);
   assert.equal(manifest.devDependencies, undefined);
   assert.deepEqual(manifest.dependencies, { '@expo/config-plugins': '58.0.12' });
+});
+
+test('app-kit and the example use one Fishjam client and WebRTC release', () => {
+  const example = JSON.parse(
+    readFileSync(new URL('../example/package.json', import.meta.url), 'utf8')
+  );
+  const kit = JSON.parse(
+    readFileSync(new URL('../packages/expo-pico-app-kit/package.json', import.meta.url), 'utf8')
+  );
+  const version = example.dependencies['@fishjam-cloud/react-native-client'];
+  assert.ok(version);
+  for (const name of ['react-native-client', 'react-native-webrtc', 'ts-client']) {
+    const pkg = `@fishjam-cloud/${name}`;
+    assert.equal(example.dependencies[pkg], version, pkg);
+    assert.equal(kit.peerDependencies[pkg], version, pkg);
+  }
 });
