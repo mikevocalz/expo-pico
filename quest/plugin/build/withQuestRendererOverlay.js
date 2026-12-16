@@ -39,6 +39,7 @@ const config_plugins_1 = require("@expo/config-plugins");
 const crypto_1 = require("crypto");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
+const node_module_1 = require("node:module");
 const digest = (file) => (0, crypto_1.createHash)('sha256').update(fs.readFileSync(file)).digest('hex');
 /** Records the copies this plugin wrote into `app/src/quest`. */
 exports.QUEST_OVERLAY_STATE = '.expo-horizon-quest-overlays.json';
@@ -63,6 +64,21 @@ const OVERLAY_FILES = [
  * would overwrite a file the app owns
  */
 function syncQuestRendererOverlay(platformRoot, options, stagedRoot = path.resolve(__dirname, '../assets')) {
+    if (options.viroRendererOverlay) {
+        // Resolve from the app so a hoisted workspace dependency is also checked.
+        const fromApp = (0, node_module_1.createRequire)(path.resolve(platformRoot, '../package.json'));
+        let manifest;
+        try {
+            manifest = fromApp.resolve('@reactvision/react-viro/package.json');
+        }
+        catch (error) {
+            if (error.code !== 'MODULE_NOT_FOUND')
+                throw error;
+        }
+        if (manifest && JSON.parse(fs.readFileSync(manifest, 'utf8')).version !== '3.0.2') {
+            throw new Error('[expo-horizon-quest] The legacy viroRendererOverlay requires Viro 3.0.2. Disable it to keep the installed renderer paired with its bridge.');
+        }
+    }
     const questRoot = path.join(platformRoot, 'app/src/quest');
     const statePath = path.join(platformRoot, 'app/src', exports.QUEST_OVERLAY_STATE);
     const previous = fs.existsSync(statePath)
