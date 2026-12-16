@@ -39,6 +39,7 @@ const config_plugins_1 = require("@expo/config-plugins");
 const crypto_1 = require("crypto");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
+const node_module_1 = require("node:module");
 const digest = (file) => (0, crypto_1.createHash)('sha256').update(fs.readFileSync(file)).digest('hex');
 /**
  * The only ABI these overlays are staged for.
@@ -82,6 +83,21 @@ function picoFlavors(options) {
  * writes only files under `jniLibs/` and `assets/`.
  */
 function syncPicoOverlays(platformRoot, options, stagedRoot = path.resolve(__dirname, '../assets')) {
+    if (options.viroRendererOverlay) {
+        // Resolve from the app so a hoisted workspace dependency is also checked.
+        const fromApp = (0, node_module_1.createRequire)(path.resolve(platformRoot, '../package.json'));
+        let manifest;
+        try {
+            manifest = fromApp.resolve('@reactvision/react-viro/package.json');
+        }
+        catch (error) {
+            if (error.code !== 'MODULE_NOT_FOUND')
+                throw error;
+        }
+        if (manifest && JSON.parse(fs.readFileSync(manifest, 'utf8')).version !== '3.0.2') {
+            throw new Error('[expo-pico-core] The legacy viroRendererOverlay requires Viro 3.0.2. Disable it to keep the installed renderer paired with its bridge.');
+        }
+    }
     const sourceRoot = path.join(platformRoot, 'app/src');
     const statePath = path.join(sourceRoot, '.expo-pico-overlays.json');
     const recorded = fs.existsSync(statePath)

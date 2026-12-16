@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "compilerVersion": "0.14.1",
-  "compilerDescription": "Eskiu 0.14.1 (LLVM 22.1.8)",
+  "compilerVersion": "0.17.0",
+  "compilerDescription": "Eskiu 0.17.0 (LLVM 22.1.8)",
   "target": "aarch64-linux-android",
   "abi": "arm64-v8a",
   "relocation": "pic",
   "freestanding": true,
   "optimization": "O2",
-  "sourceCommit": "596588242dad2ed19bff57992b66d4c3bf7d2b2a",
+  "sourceCommit": "60d72f9a0b96da23afcb0dcd17b93a3745257694",
   "objectFilename": "expo_pico_eskiu_runtime.o",
-  "objectSha256": "aaccb53c754294ee2bb8c0e95f0d725c199021ba0aa6f8061571b1aba3fc9d50",
+  "objectSha256": "132d27c3d9216584728c29ba19903df1e91523ab038bc2a0d6f35b83a1950cbd",
   "sources": [
     {
       "path": "cmake/eskiu-version.txt",
-      "sha256": "c6fb87657a4ee72e2b549cdd39c12854fdbecbdfef033c04f523d4bfcb02aa4c"
+      "sha256": "02d38e98e88f4a8dc2ea40dbb769338601066fc94920b52882a14f21ad97f7ee"
     },
     {
       "path": "include/expo_pico_eskiu.h",
