@@ -233,10 +233,7 @@ export function detailPanelCommand(input: {
 
 /** The detail panel's lifecycle events, as a panel host reports them. */
 export type DetailPanelEvent =
-  | { type: 'requested' }
-  | { type: 'opened' }
-  | { type: 'failed' }
-  | { type: 'closed' };
+  { type: 'requested' } | { type: 'opened' } | { type: 'failed' } | { type: 'closed' };
 
 /** The status after `event`. Pure. */
 export function detailPanelStatusAfter(event: DetailPanelEvent): DetailPanelStatus {

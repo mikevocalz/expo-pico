@@ -19,13 +19,13 @@ REPO="eskiu-lang/eskiu"
 case "$(uname -s)-$(uname -m)" in
   Darwin-arm64)
     ASSET="eskiuc-macos-arm64.tar.gz"
-    SHA256="70c3630d8a5ea4cc34c3dfffc3fc93e1b0e780a6a1faea138d832f8c1d894f92" ;;
+    SHA256="ef83fddf30098b6861405b3e3f5eb4d90b18d7877e097e135003ebfa92879d96" ;;
   Linux-x86_64)
     ASSET="eskiuc-linux-x86_64.tar.gz"
-    SHA256="b3ccb5fedd92bc6cb0dee1580464d183696aeba97155299ee4ecb9ee920e568d" ;;
+    SHA256="44745cd93018ec1aac3d6dbb2f39cc1f2bd977b3f5593908e7e2e329a7a92556" ;;
   Linux-aarch64 | Linux-arm64)
     ASSET="eskiuc-linux-arm64.tar.gz"
-    SHA256="055e13099ad6797c0a47a5a7a392d80be40fad7781e81879f4c6880dac37d667" ;;
+    SHA256="90c8b4a1def1f33cabc5c031ba2ab6a9a638512ceaa272ffbde253557447d3d9" ;;
   *)
     echo "install-eskiuc: no eskiuc ${ESKIU_VERSION} build for $(uname -s)-$(uname -m)" >&2
     exit 1 ;;

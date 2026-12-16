@@ -188,3 +188,15 @@ test('packaging covers pico and dual only, never quest or mobile', () => {
     expect(updateOverlayPackaging(once, options)).toBe(once);
   }
 });
+
+test('rejects replacing the renderer in Viro 3.5 but accepts the legacy pair', () => {
+  const manifest = path.join(root, 'node_modules/@reactvision/react-viro/package.json');
+  put(manifest, JSON.stringify({ version: '3.5.0-moyo.1' }));
+  expect(() =>
+    syncPicoOverlays(platform, resolveOptions({ viroRendererOverlay: true }), staged)
+  ).toThrow(/requires Viro 3.0.2/);
+  put(manifest, JSON.stringify({ version: '3.0.2' }));
+  expect(() =>
+    syncPicoOverlays(platform, resolveOptions({ viroRendererOverlay: true }), staged)
+  ).not.toThrow();
+});

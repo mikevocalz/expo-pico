@@ -1,11 +1,7 @@
 import { Android, type HybridObject } from 'react-native-nitro-modules';
 
 export type FriendshipStatus =
-  | 'friends'
-  | 'pending-sent'
-  | 'pending-received'
-  | 'not-friends'
-  | 'blocked';
+  'friends' | 'pending-sent' | 'pending-received' | 'not-friends' | 'blocked';
 
 export type PresenceStatus = 'online' | 'away' | 'busy' | 'offline';
 

@@ -1,6 +1,6 @@
 import { ConfigPlugin, withAppBuildGradle } from '@expo/config-plugins';
 
-export const SPATIAL_SDK_VERSION = '6.2.8';
+export const SPATIAL_SDK_VERSION = '6.3.4';
 
 const SPATIAL_SDK_RUNTIME_MARKER = '// expo-pico-spatial: PICO Spatial SDK runtime';
 

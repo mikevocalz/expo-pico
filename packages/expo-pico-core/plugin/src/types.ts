@@ -505,12 +505,7 @@ export type PicoDeviceTarget = 'pico-4' | 'pico-4-ultra' | 'neo3' | 'swan';
  *                     PICO doc confirmation.
  */
 export type PicoSpatialMode =
-  | '2d'
-  | 'windowed'
-  | 'shared-space'
-  | 'full-space'
-  | 'immersive'
-  | 'volume';
+  '2d' | 'windowed' | 'shared-space' | 'full-space' | 'immersive' | 'volume';
 
 export type PicoTargetProfile = 'auto' | 'legacy' | 'pico4' | 'pico4ultra' | 'swan';
 

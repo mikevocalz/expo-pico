@@ -1,0 +1,12 @@
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -34,3 +34,3 @@
+     buildToolsVersion safeExtGet("buildToolsVersion", "35.0.0")
+-    compileSdkVersion safeExtGet("compileSdkVersion", 35)
++    compileSdk = safeExtGet("compileSdkVersion", 35)
+
+@@ -44,3 +44,3 @@
+     }
+-    lintOptions {
++    lint {
+         abortOnError false

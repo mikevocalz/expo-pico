@@ -3,12 +3,7 @@ import { Android, type HybridObject } from 'react-native-nitro-modules';
 export type SubscriptionPeriod = 'weekly' | 'monthly' | 'quarterly' | 'semi-annual' | 'annual';
 
 export type EntitlementStatus =
-  | 'active'
-  | 'in-grace'
-  | 'paused'
-  | 'cancelled'
-  | 'expired'
-  | 'not-subscribed';
+  'active' | 'in-grace' | 'paused' | 'cancelled' | 'expired' | 'not-subscribed';
 
 export interface SubscriptionProduct {
   sku: string;

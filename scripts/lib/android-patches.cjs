@@ -65,7 +65,7 @@ function applyPatch(pkgDir, patchPath) {
  * - turns on buildFeatures.buildConfig when upstream does not (57.x), because
  *   the module reads BuildConfig.META_HORIZON_APP_ID;
  * - applies scripts/patches/android/expo-horizon-core@<version>.patch when the
- *   repo has one (58.0.1 renames `lintOptions` to `lint`);
+ *   repo has one (58.1.0 renames `lintOptions` to `lint`);
  * - fails if `lintOptions` survives, since AGP 9 rejects it.
  */
 function prepareHorizonCore(stageDir, version, dir = PATCH_DIR) {

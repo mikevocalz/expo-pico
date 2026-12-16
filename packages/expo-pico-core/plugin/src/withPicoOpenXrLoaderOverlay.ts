@@ -2,6 +2,7 @@ import { ConfigPlugin, withDangerousMod } from '@expo/config-plugins';
 import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import { createRequire } from 'node:module';
 
 import type { ResolvedPicoOptions } from './types';
 
@@ -57,6 +58,21 @@ export function syncPicoOverlays(
   options: ResolvedPicoOptions,
   stagedRoot = path.resolve(__dirname, '../assets')
 ): void {
+  if (options.viroRendererOverlay) {
+    // Resolve from the app so a hoisted workspace dependency is also checked.
+    const fromApp = createRequire(path.resolve(platformRoot, '../package.json'));
+    let manifest: string | undefined;
+    try {
+      manifest = fromApp.resolve('@reactvision/react-viro/package.json');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
+    }
+    if (manifest && JSON.parse(fs.readFileSync(manifest, 'utf8')).version !== '3.0.2') {
+      throw new Error(
+        '[expo-pico-core] The legacy viroRendererOverlay requires Viro 3.0.2. Disable it to keep the installed renderer paired with its bridge.'
+      );
+    }
+  }
   const sourceRoot = path.join(platformRoot, 'app/src');
   const statePath = path.join(sourceRoot, '.expo-pico-overlays.json');
   const recorded: Record<string, string> = fs.existsSync(statePath)
