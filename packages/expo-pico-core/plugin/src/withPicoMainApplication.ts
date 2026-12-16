@@ -1,4 +1,4 @@
-import { ConfigPlugin, withMainApplication } from '@expo/config-plugins';
+import { ConfigPlugin, withFinalizedMod, withMainApplication } from '@expo/config-plugins';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -12,6 +12,19 @@ import {
 } from './constants';
 import type { ResolvedPicoOptions } from './types';
 import { insertImportAfterPackage, insertLinesAfter } from './util/insertLinesHelper';
+
+// Public Viro 3.5.0 generates the old Fabric flag even under RN 0.89.
+// Limit migration to its known delegate call and leave custom activities intact.
+export function updateViroDelegate(source: string): string {
+  const legacy = 'DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)';
+  if (!source.includes(legacy)) return source;
+  return source
+    .replace(legacy, 'DefaultReactActivityDelegate(this, mainComponentName)')
+    .replace(
+      /^import com\.facebook\.react\.defaults\.DefaultNewArchitectureEntryPoint\.fabricEnabled\r?\n/m,
+      ''
+    );
+}
 
 /**
  * MainApplication edits for PICO builds (`xrMode` other than `'mobile'`) and for
@@ -27,6 +40,28 @@ import { insertImportAfterPackage, insertLinesAfter } from './util/insertLinesHe
 export const withPicoMainApplication: ConfigPlugin<ResolvedPicoOptions> = (config, options) => {
   if (options.xrMode === 'mobile' && !usesViroVrActivity(config)) {
     return config;
+  }
+
+  if (usesViroVrActivity(config)) {
+    config = withFinalizedMod(config, [
+      'android',
+      (cfg) => {
+        const pkg = cfg.android?.package;
+        if (!pkg || !/^[a-zA-Z_]\w*(\.[a-zA-Z_]\w*)+$/.test(pkg)) return cfg;
+        const file = path.join(
+          cfg.modRequest.platformProjectRoot,
+          'app/src/main/java',
+          ...pkg.split('.'),
+          'VRActivity.kt'
+        );
+        if (fs.existsSync(file)) {
+          const original = fs.readFileSync(file, 'utf8');
+          const next = updateViroDelegate(original);
+          if (next !== original) fs.writeFileSync(file, next);
+        }
+        return cfg;
+      },
+    ]);
   }
 
   return withMainApplication(config, (config) => {
