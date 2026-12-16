@@ -104,7 +104,10 @@ describe('quest flavor Gradle block', () => {
   it('declares quest without touching flavorDimensions', () => {
     const out = updateQuestFlavorBlock('android {}\n', opts);
     expect(out).toContain('quest {\n            dimension "device"');
-    expect(out).toContain('minSdkVersion 29');
+    expect(out).toContain(
+      'minSdkVersion Math.max(29, rootProject.ext.minSdkVersion.toString().toInteger())'
+    );
+    expect(out).not.toContain('minSdkVersion 29');
     expect(out).toContain("matchingFallbacks = ['mobile']");
     expect(out).toContain("abiFilters 'arm64-v8a'");
     expect(out).not.toContain('flavorDimensions');
