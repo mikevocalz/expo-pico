@@ -4,7 +4,7 @@ exports.withPicoSpatialSdkRuntime = exports.SPATIAL_SDK_VERSION = void 0;
 exports.renderSpatialSdkRuntimeBlock = renderSpatialSdkRuntimeBlock;
 exports.applySpatialSdkRuntimeBlock = applySpatialSdkRuntimeBlock;
 const config_plugins_1 = require("@expo/config-plugins");
-exports.SPATIAL_SDK_VERSION = '6.2.8';
+exports.SPATIAL_SDK_VERSION = '6.3.4';
 const SPATIAL_SDK_RUNTIME_MARKER = '// expo-pico-spatial: PICO Spatial SDK runtime';
 /**
  * Gradle appended to app/build.gradle when `enableSpatialSdk` is true.

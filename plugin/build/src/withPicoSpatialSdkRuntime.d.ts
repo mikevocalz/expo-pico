@@ -1,5 +1,5 @@
 import { ConfigPlugin } from '@expo/config-plugins';
-export declare const SPATIAL_SDK_VERSION = "6.2.8";
+export declare const SPATIAL_SDK_VERSION = "6.3.4";
 /**
  * Gradle appended to app/build.gradle when `enableSpatialSdk` is true.
  *
