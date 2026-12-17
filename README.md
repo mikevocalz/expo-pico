@@ -24,7 +24,7 @@ Typed seam for real-time voice communication (RTC) on PICO OS 6.
 ## Installation
 
 ```sh
-yarn add @expo-pico/rtc react-native-nitro-modules
+yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/rtc" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
 ```
 
 Add to `app.config.ts` after `expo-pico-core`:
@@ -100,8 +100,8 @@ result.
 
 ## Requirements
 
-- `expo-pico-core >= 0.1.0` (peer)
-- Expo SDK 56+
+- `@expo-pico/core >= 2.0.0` (peer)
+- Expo SDK 58 or 59
 - New Architecture
 - Android only
 
