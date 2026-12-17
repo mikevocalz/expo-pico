@@ -14,7 +14,7 @@ PICO platform subscription billing and entitlement for Expo apps.
 simply return no data or `SERVICE_UNAVAILABLE` until a PICO account is connected.
 
 ```bash
-yarn add @expo-pico/account react-native-nitro-modules
+yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/account" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
 ```
 
 ```ts
@@ -55,7 +55,7 @@ apply to one-time consumable/durable products.
 ## Installation
 
 ```sh
-yarn add @expo-pico/subscription react-native-nitro-modules
+yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/subscription" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
 ```
 
 Add to `app.config.ts` after `expo-pico-core`:
@@ -114,8 +114,8 @@ The PPS `IapClient` Maven artifact (`com.pico.pps:platform-service-iap:1.1.2`) r
 
 ## Requirements
 
-- `expo-pico-core >= 0.1.0` (peer)
-- Expo SDK 56+
+- `@expo-pico/core >= 2.0.0` (peer)
+- Expo SDK 58 or 59
 - New Architecture
 - Android only
 
