@@ -36,9 +36,9 @@
     "react": "*",
     "react-native": "*"
   },
-  "gitHead": "12cfba4a92057c07873077073c2b3abd428620af",
+  "gitHead": "f5af2752174bf66866b6f1e52a499276efe78fcb",
   "expoPico": {
-    "sourceCommit": "12cfba4a92057c07873077073c2b3abd428620af",
+    "sourceCommit": "f5af2752174bf66866b6f1e52a499276efe78fcb",
     "upstream": "expo-horizon-core@58.1.0"
   },
   "dependencies": {
