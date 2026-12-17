@@ -19,10 +19,10 @@ Installing an SDK archive or enabling capability declarations does not implement
 
 ## Install
 
-Install the GitHub release packages and the pinned Nitro peer into an Expo SDK 58 app:
+Install the GitHub release packages and the pinned Nitro peer into an Expo SDK 59 app:
 
 ```bash
-npm install "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/spatial" react-native-nitro-modules@1.0.0-alpha.nightly.138.g43e09c161101
+npm install "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/spatial" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
 ```
 
 The packages are not published on npm. See [Installing from GitHub](../../docs/INSTALL-FROM-GITHUB.md) for release pins and peer dependencies. Keep the package-manager lockfile.

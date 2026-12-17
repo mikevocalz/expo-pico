@@ -23,7 +23,7 @@ Expo config plugin, runtime module, and diagnostics CLI for PICO OS 6 / Project 
 ## Install
 
 ```bash
-yarn add @expo-pico/core react-native-nitro-modules@1.0.0-alpha.nightly.100.g107f6fc66597
+yarn add "github:mikevocalz/expo-pico#release/core" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
 ```
 
 Headset-only XR builds need **no Platform Service credentials**. A PICO Developer Console app ID/key is only required for account, achievements, leaderboards, IAP and similar Platform Service calls. The config plugin generates the `pico` flavor without those values; no manual native file edits are needed.
