@@ -310,6 +310,27 @@ describe('syncMetaEntryRemovals', () => {
 
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
+  it('keeps Viro 3.5 panel launch in Quest alone across repeat prebuilds', async () => {
+    const panel = 'com.oculus.intent.category.2D';
+    const main = viroMainManifest();
+    const activity = main.manifest.application![0].activity![0];
+    Object.assign(activity.$, { 'android:excludeFromRecents': 'true' });
+    activity['intent-filter']![0].category!.push({ $: { 'android:name': panel } });
+    for (let pass = 0; pass < 2; pass++) {
+      await write('main', main);
+      await syncMetaEntryRemovals(root, ['mobile']);
+      const shared = fs.readFileSync(file('main'), 'utf8');
+      const overlay = fs.readFileSync(file('quest'), 'utf8');
+      expect(shared).toContain('android.intent.category.LAUNCHER');
+      expect(shared).not.toContain(panel);
+      expect(shared).not.toContain('android:excludeFromRecents');
+      expect(overlay.split(panel)).toHaveLength(2);
+      expect(overlay).toContain('android.intent.action.MAIN');
+      expect(overlay).not.toContain('android.intent.category.LAUNCHER');
+      expect(overlay).toContain('android:excludeFromRecents="true"');
+    }
+  });
+
   it('edits pico and creates mobile, leaving main and quest byte-identical', async () => {
     const mainBefore = fs.readFileSync(file('main'), 'utf8');
     const questBefore = fs.readFileSync(file('quest'), 'utf8');

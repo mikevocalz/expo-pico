@@ -28,7 +28,7 @@ import * as path from 'path';
  * marker for each into the pico and dual flavor manifests (when core has a
  * pico flavor) and the mobile flavor manifest (when a quest flavor exists).
  * The mobile manifest also gets the markers in {@link MOBILE_ONLY_REMOVALS}.
- * The quest flavor manifest is never touched.
+ * Only the Quest flavor receives Viro’s 2D panel launcher category.
  */
 
 type Manifest = AndroidConfig.Manifest.AndroidManifest;
@@ -288,6 +288,72 @@ export function applyMetaEntryRemovals(manifest: Manifest, entries: MetaEntries)
 }
 
 /**
+ * Viro 3.5 adds the Quest panel category to the shared Android launcher.
+ * A removal marker for that whole filter would break phone and PICO launch.
+ * Keep MAIN/LAUNCHER in main and register MAIN/2D on the same activity in
+ * the Quest overlay. No second LAUNCHER or deep-link filter is added.
+ */
+async function isolateQuestPanelLauncher(mainPath: string, main: Manifest): Promise<void> {
+  const questPath = path.resolve(path.dirname(mainPath), '../quest/AndroidManifest.xml');
+  if (!fs.existsSync(questPath)) return;
+  const panel = 'com.oculus.intent.category.2D';
+  const action = 'android.intent.action.MAIN';
+  const quest = await AndroidConfig.Manifest.readAndroidManifestAsync(questPath);
+  const overlay = quest.manifest as unknown as Root;
+  const app = listOf(overlay, 'application')[0] || ({ $: {} } as Entry);
+  overlay.application = [app];
+  let changed = false;
+  for (const activity of listOf(
+    listOf(main.manifest as unknown as Root, 'application')[0],
+    'activity'
+  )) {
+    const name = nameOf(activity);
+    if (!name) continue;
+    for (const filter of listOf(activity, 'intent-filter')) {
+      const categories = listOf(filter, 'category');
+      if (
+        !categories.some((c) => nameOf(c) === panel) ||
+        !categories.some((c) => nameOf(c) === 'android.intent.category.LAUNCHER') ||
+        !listOf(filter, 'action').some((a) => nameOf(a) === action)
+      ) {
+        continue;
+      }
+      const activities = listOf(app, 'activity');
+      let target = activities.find((a) => nameOf(a) === name);
+      if (!target) {
+        target = { $: { 'android:name': name } };
+        activities.push(target);
+        app.activity = activities;
+      }
+      const filters = listOf(target, 'intent-filter');
+      if (
+        !filters.some(
+          (f) =>
+            listOf(f, 'category').some((c) => nameOf(c) === panel) &&
+            listOf(f, 'action').some((a) => nameOf(a) === action)
+        )
+      ) {
+        filters.push({
+          action: [{ $: { 'android:name': action } }],
+          category: [{ $: { 'android:name': panel } }],
+        });
+        target['intent-filter'] = filters;
+      }
+      if (activity.$?.['android:excludeFromRecents'] === 'true') {
+        target.$ = { 'android:excludeFromRecents': 'true', ...target.$ };
+        delete activity.$['android:excludeFromRecents'];
+      }
+      filter.category = categories.filter((c) => nameOf(c) !== panel);
+      changed = true;
+    }
+  }
+  if (changed) {
+    await AndroidConfig.Manifest.writeAndroidManifestAsync(questPath, quest);
+    await AndroidConfig.Manifest.writeAndroidManifestAsync(mainPath, main);
+  }
+}
+
+/**
  * Reads `app/src/main/AndroidManifest.xml` and writes the removal markers
  * into each flavor manifest in `flavors`. The pico and dual manifests are
  * edited only when they exist (core writes them); the mobile one is created
@@ -299,8 +365,12 @@ export async function syncMetaEntryRemovals(
 ): Promise<void> {
   if (flavors.length === 0) return;
   const mainPath = path.join(platformRoot, 'app', 'src', 'main', 'AndroidManifest.xml');
-  const fromMain = fs.existsSync(mainPath)
-    ? collectMetaEntries(await AndroidConfig.Manifest.readAndroidManifestAsync(mainPath))
+  const main = fs.existsSync(mainPath)
+    ? await AndroidConfig.Manifest.readAndroidManifestAsync(mainPath)
+    : null;
+  if (main) await isolateQuestPanelLauncher(mainPath, main);
+  const fromMain = main
+    ? collectMetaEntries(main)
     : { permissions: [], features: [], applicationMetaData: [], activities: [] };
   const entries = mergeMetaEntries(fromMain, LIBRARY_META_ENTRIES);
 
