@@ -1,6 +1,6 @@
 {
   "name": "@expo-pico/core",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Expo config plugin and native runtime for PICO 4, PICO 4 Ultra and PICO OS 6 devices.",
   "main": "build/src/index.js",
   "types": "build/src/index.d.ts",
@@ -105,8 +105,8 @@
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
-  "gitHead": "12cfba4a92057c07873077073c2b3abd428620af",
+  "gitHead": "f5af2752174bf66866b6f1e52a499276efe78fcb",
   "expoPico": {
-    "sourceCommit": "12cfba4a92057c07873077073c2b3abd428620af"
+    "sourceCommit": "f5af2752174bf66866b6f1e52a499276efe78fcb"
   }
 }
