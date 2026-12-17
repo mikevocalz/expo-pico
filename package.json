@@ -1,6 +1,6 @@
 {
   "name": "@expo-pico/platform-service-common",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Shared error types, native-module resolution, and pagination helpers used by the @expo-pico/* packages. Published so those packages install standalone; not a stable public API.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -48,8 +48,8 @@
     "README.md",
     "build"
   ],
-  "gitHead": "12cfba4a92057c07873077073c2b3abd428620af",
+  "gitHead": "f5af2752174bf66866b6f1e52a499276efe78fcb",
   "expoPico": {
-    "sourceCommit": "12cfba4a92057c07873077073c2b3abd428620af"
+    "sourceCommit": "f5af2752174bf66866b6f1e52a499276efe78fcb"
   }
 }
