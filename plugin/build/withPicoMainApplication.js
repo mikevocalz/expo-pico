@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.withPicoMainApplication = void 0;
+exports.updateViroDelegate = updateViroDelegate;
 exports.injectIntoKotlinMainApplication = injectIntoKotlinMainApplication;
 exports.usesViroVrActivity = usesViroVrActivity;
 exports.injectIntoJavaMainApplication = injectIntoJavaMainApplication;
@@ -42,6 +43,16 @@ const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const constants_1 = require("./constants");
 const insertLinesHelper_1 = require("./util/insertLinesHelper");
+// Public Viro 3.5.0 generates the old Fabric flag even under RN 0.89.
+// Limit migration to its known delegate call and leave custom activities intact.
+function updateViroDelegate(source) {
+    const legacy = 'DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)';
+    if (!source.includes(legacy))
+        return source;
+    return source
+        .replace(legacy, 'DefaultReactActivityDelegate(this, mainComponentName)')
+        .replace(/^import com\.facebook\.react\.defaults\.DefaultNewArchitectureEntryPoint\.fabricEnabled\r?\n/m, '');
+}
 /**
  * MainApplication edits for PICO builds (`xrMode` other than `'mobile'`) and for
  * any build that has react-viro's `VRActivity` (`usesViroVrActivity`):
@@ -56,6 +67,24 @@ const insertLinesHelper_1 = require("./util/insertLinesHelper");
 const withPicoMainApplication = (config, options) => {
     if (options.xrMode === 'mobile' && !usesViroVrActivity(config)) {
         return config;
+    }
+    if (usesViroVrActivity(config)) {
+        config = (0, config_plugins_1.withFinalizedMod)(config, [
+            'android',
+            (cfg) => {
+                const pkg = cfg.android?.package;
+                if (!pkg || !/^[a-zA-Z_]\w*(\.[a-zA-Z_]\w*)+$/.test(pkg))
+                    return cfg;
+                const file = path.join(cfg.modRequest.platformProjectRoot, 'app/src/main/java', ...pkg.split('.'), 'VRActivity.kt');
+                if (fs.existsSync(file)) {
+                    const original = fs.readFileSync(file, 'utf8');
+                    const next = updateViroDelegate(original);
+                    if (next !== original)
+                        fs.writeFileSync(file, next);
+                }
+                return cfg;
+            },
+        ]);
     }
     return (0, config_plugins_1.withMainApplication)(config, (config) => {
         const language = config.modResults.language;

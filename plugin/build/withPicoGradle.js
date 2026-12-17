@@ -373,6 +373,28 @@ ${PICO_REPO_BLOCK}
                 contents = result;
             }
         }
+        // Nitro v1 builds against RN's Prefab headers. With isolated installs it
+        // can miss the flags from ReactAndroid/cmake-utils/folly-flags.cmake.
+        const nitroMarker = '// expo-pico-core: Nitro Folly flags';
+        if (!(0, utils_1.gradleContains)(contents, nitroMarker)) {
+            contents += `
+${nitroMarker}
+subprojects { project ->
+    if (project.name == "react-native-nitro-modules") {
+        project.plugins.withId("com.android.library") {
+            project.androidComponents.finalizeDsl { androidDsl ->
+                androidDsl.defaultConfig.externalNativeBuild.cmake.cppFlags.addAll([
+                    "-DFOLLY_NO_CONFIG=1", "-DFOLLY_HAVE_CLOCK_GETTIME=1",
+                    "-DFOLLY_USE_LIBCPP=1", "-DFOLLY_CFG_NO_COROUTINES=1",
+                    "-DFOLLY_MOBILE=1", "-DFOLLY_HAVE_RECVMMSG=1",
+                    "-DFOLLY_HAVE_PTHREAD=1", "-DFOLLY_HAVE_XSI_STRERROR_R=1"
+                ])
+            }
+        }
+    }
+}
+`;
+        }
         // Global `subprojects { missingDimensionStrategy 'device', 'mobile' }`
         // fallback. Without this, every autolinked module that doesn't declare
         // the `device` dimension fails to resolve under picoDebug/questDebug

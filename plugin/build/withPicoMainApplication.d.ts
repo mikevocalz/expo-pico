@@ -1,5 +1,6 @@
 import { ConfigPlugin } from '@expo/config-plugins';
 import type { ResolvedPicoOptions } from './types';
+export declare function updateViroDelegate(source: string): string;
 /**
  * MainApplication edits for PICO builds (`xrMode` other than `'mobile'`) and for
  * any build that has react-viro's `VRActivity` (`usesViroVrActivity`):
