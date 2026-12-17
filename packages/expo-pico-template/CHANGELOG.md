@@ -8,7 +8,6 @@
 
 ### Patch Changes
 
-- 5965882: Nitrogen output is regenerated with `nitrogen@1.0.0-alpha.nightly.138.g43e09c161101`, which replaces nightly.120 as the version apps must install for `react-native-nitro-modules` and `nitro-core`. The `react-native-nitro-modules` and `nitro-core` peer floors move to `>=1.0.0-alpha.nightly.138.g43e09c161101`, and the template app pins the same version. Between nightly.120 and nightly.138 margelo/nitro changed no spec syntax, JS API or runtime header. The regenerated Kotlin structs implement `equals()` and `hashCode()` without `java.util.Objects` or a boxed array (margelo/nitro#2057). Doubles now compare by bit pattern, so `NaN` equals `NaN` and `0.0` no longer equals `-0.0`. Swift, C++ and JS output is unchanged.
 - eae9f76: Make installed PICO packages self-contained for normal Android builds: release
   the compiled Eskiu runtime, declare config-plugin runtime dependencies, align
   sibling Core peer ranges with the shipped version, and resolve the doctor's
