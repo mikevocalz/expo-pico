@@ -17,7 +17,7 @@ import { AndroidConfig, ConfigPlugin } from '@expo/config-plugins';
  * marker for each into the pico and dual flavor manifests (when core has a
  * pico flavor) and the mobile flavor manifest (when a quest flavor exists).
  * The mobile manifest also gets the markers in {@link MOBILE_ONLY_REMOVALS}.
- * The quest flavor manifest is never touched.
+ * Only the Quest flavor receives Viro’s 2D panel launcher category.
  */
 type Manifest = AndroidConfig.Manifest.AndroidManifest;
 /** `android:name` prefixes that only Meta Horizon OS reads. */

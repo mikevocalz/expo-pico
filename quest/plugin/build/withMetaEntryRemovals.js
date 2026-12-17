@@ -276,6 +276,63 @@ function applyMetaEntryRemovals(manifest, entries) {
     return JSON.stringify(manifest) !== before;
 }
 /**
+ * Viro 3.5 adds the Quest panel category to the shared Android launcher.
+ * A removal marker for that whole filter would break phone and PICO launch.
+ * Keep MAIN/LAUNCHER in main and register MAIN/2D on the same activity in
+ * the Quest overlay. No second LAUNCHER or deep-link filter is added.
+ */
+async function isolateQuestPanelLauncher(mainPath, main) {
+    const questPath = path.resolve(path.dirname(mainPath), '../quest/AndroidManifest.xml');
+    if (!fs.existsSync(questPath))
+        return;
+    const panel = 'com.oculus.intent.category.2D';
+    const action = 'android.intent.action.MAIN';
+    const quest = await config_plugins_1.AndroidConfig.Manifest.readAndroidManifestAsync(questPath);
+    const overlay = quest.manifest;
+    const app = listOf(overlay, 'application')[0] || { $: {} };
+    overlay.application = [app];
+    let changed = false;
+    for (const activity of listOf(listOf(main.manifest, 'application')[0], 'activity')) {
+        const name = nameOf(activity);
+        if (!name)
+            continue;
+        for (const filter of listOf(activity, 'intent-filter')) {
+            const categories = listOf(filter, 'category');
+            if (!categories.some((c) => nameOf(c) === panel) ||
+                !categories.some((c) => nameOf(c) === 'android.intent.category.LAUNCHER') ||
+                !listOf(filter, 'action').some((a) => nameOf(a) === action)) {
+                continue;
+            }
+            const activities = listOf(app, 'activity');
+            let target = activities.find((a) => nameOf(a) === name);
+            if (!target) {
+                target = { $: { 'android:name': name } };
+                activities.push(target);
+                app.activity = activities;
+            }
+            const filters = listOf(target, 'intent-filter');
+            if (!filters.some((f) => listOf(f, 'category').some((c) => nameOf(c) === panel) &&
+                listOf(f, 'action').some((a) => nameOf(a) === action))) {
+                filters.push({
+                    action: [{ $: { 'android:name': action } }],
+                    category: [{ $: { 'android:name': panel } }],
+                });
+                target['intent-filter'] = filters;
+            }
+            if (activity.$?.['android:excludeFromRecents'] === 'true') {
+                target.$ = { 'android:excludeFromRecents': 'true', ...target.$ };
+                delete activity.$['android:excludeFromRecents'];
+            }
+            filter.category = categories.filter((c) => nameOf(c) !== panel);
+            changed = true;
+        }
+    }
+    if (changed) {
+        await config_plugins_1.AndroidConfig.Manifest.writeAndroidManifestAsync(questPath, quest);
+        await config_plugins_1.AndroidConfig.Manifest.writeAndroidManifestAsync(mainPath, main);
+    }
+}
+/**
  * Reads `app/src/main/AndroidManifest.xml` and writes the removal markers
  * into each flavor manifest in `flavors`. The pico and dual manifests are
  * edited only when they exist (core writes them); the mobile one is created
@@ -285,8 +342,13 @@ async function syncMetaEntryRemovals(platformRoot, flavors) {
     if (flavors.length === 0)
         return;
     const mainPath = path.join(platformRoot, 'app', 'src', 'main', 'AndroidManifest.xml');
-    const fromMain = fs.existsSync(mainPath)
-        ? collectMetaEntries(await config_plugins_1.AndroidConfig.Manifest.readAndroidManifestAsync(mainPath))
+    const main = fs.existsSync(mainPath)
+        ? await config_plugins_1.AndroidConfig.Manifest.readAndroidManifestAsync(mainPath)
+        : null;
+    if (main)
+        await isolateQuestPanelLauncher(mainPath, main);
+    const fromMain = main
+        ? collectMetaEntries(main)
         : { permissions: [], features: [], applicationMetaData: [], activities: [] };
     const entries = mergeMetaEntries(fromMain, exports.LIBRARY_META_ENTRIES);
     for (const flavor of flavors) {
