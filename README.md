@@ -117,8 +117,8 @@ No JS-side change required.
 
 ## Peer deps
 
-- `expo` >=56.0.0
-- `react-native` matches Expo SDK 56 (0.86)
+- `expo` >=58.0.0 <60.0.0
+- `react-native` 0.88.x for SDK 58 or 0.89.x for SDK 59
 - `expo-pico-core`, `expo-pico-spatial` are required peers
 - Other PPS sibling packages are optional peers. Install only the
   surfaces you use; the wrappers Proxy-reject cleanly when a

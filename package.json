@@ -1,6 +1,6 @@
 {
   "name": "@expo-pico/app-kit",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Orchestration layer for the expo-pico packages: boot probe, capability cache, and no-op-safe wrappers over the sibling modules.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -31,18 +31,18 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@expo-pico/account": ">=1.0.0",
-    "@expo-pico/achievements": ">=1.0.0",
-    "@expo-pico/core": ">=1.0.0",
-    "@expo-pico/iap": ">=1.0.0",
-    "@expo-pico/leaderboards": ">=1.0.0",
-    "@expo-pico/notifications": ">=1.0.0",
-    "@expo-pico/rooms": ">=1.0.0",
-    "@expo-pico/rtc": ">=1.0.0",
-    "@expo-pico/social": ">=1.0.0",
-    "@expo-pico/spatial": ">=1.0.0",
-    "@expo-pico/storage": ">=1.0.0",
-    "@expo-pico/subscription": ">=1.0.0",
+    "@expo-pico/account": ">=2.0.0",
+    "@expo-pico/achievements": ">=2.0.0",
+    "@expo-pico/core": ">=2.0.0",
+    "@expo-pico/iap": ">=2.0.0",
+    "@expo-pico/leaderboards": ">=2.0.0",
+    "@expo-pico/notifications": ">=2.0.0",
+    "@expo-pico/rooms": ">=2.0.0",
+    "@expo-pico/rtc": ">=2.0.0",
+    "@expo-pico/social": ">=2.0.0",
+    "@expo-pico/spatial": ">=2.0.0",
+    "@expo-pico/storage": ">=2.0.0",
+    "@expo-pico/subscription": ">=2.0.0",
     "@fishjam-cloud/react-native-client": "0.32.0",
     "@fishjam-cloud/react-native-webrtc": "0.32.0",
     "@fishjam-cloud/ts-client": "0.32.0",
@@ -117,8 +117,8 @@
     "access": "public",
     "provenance": true
   },
-  "gitHead": "12cfba4a92057c07873077073c2b3abd428620af",
+  "gitHead": "f5af2752174bf66866b6f1e52a499276efe78fcb",
   "expoPico": {
-    "sourceCommit": "12cfba4a92057c07873077073c2b3abd428620af"
+    "sourceCommit": "f5af2752174bf66866b6f1e52a499276efe78fcb"
   }
 }
