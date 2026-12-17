@@ -10,7 +10,7 @@ PICO platform leaderboard APIs for Expo apps. Query rankings, write scores, and 
 ## Installation
 
 ```sh
-yarn add @expo-pico/leaderboards react-native-nitro-modules
+yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/leaderboards" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
 ```
 
 Add to `app.config.ts` after `expo-pico-core`:
@@ -29,7 +29,7 @@ plugins: [
 simply return no data or `SERVICE_UNAVAILABLE` until a PICO account is connected.
 
 ```bash
-yarn add @expo-pico/account react-native-nitro-modules
+yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/account" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
 ```
 
 ```ts
