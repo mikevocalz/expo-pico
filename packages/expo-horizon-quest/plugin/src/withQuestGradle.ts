@@ -134,7 +134,8 @@ android {
     productFlavors {
         quest {
             dimension "device"
-            minSdkVersion 29
+            // Autolinked modules use Expo's project floor, which can exceed Quest's API 29.
+            minSdkVersion Math.max(29, rootProject.ext.minSdkVersion.toString().toInteger())
             matchingFallbacks = ['mobile']${abi}
         }
     }

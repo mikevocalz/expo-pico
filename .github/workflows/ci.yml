@@ -115,7 +115,7 @@ jobs:
           node-version: 22.18.0
       - name: Install isolated package manager
         if: matrix.package-manager == 'pnpm'
-        run: npm install --global pnpm@12.18.0
+        run: npm install --global pnpm@12.29.0
       - uses: actions/download-artifact@v4
         with:
           name: packed-release-packages
@@ -218,8 +218,10 @@ jobs:
           apks=example/android/app/build/outputs/apk
           "$aapt2" dump xmltree --file AndroidManifest.xml "$apks/quest/debug/app-quest-debug.apk" > quest.txt
           "$aapt2" dump xmltree --file AndroidManifest.xml "$apks/mobile/debug/app-mobile-debug.apk" > mobile.txt
-          ! grep -iE '"(pvr\.|com\.pico|com\.pvr)' quest.txt
-          ! grep -iE '"(com\.oculus|oculus\.|horizonos|com\.meta\.)' mobile.txt
+          grep -Fq '"com.oculus.intent.category.2D"' quest.txt
+          grep -Fq '"android.intent.category.LAUNCHER"' mobile.txt
+          if grep -iE '"(pvr\.|com\.pico|com\.pvr)' quest.txt; then exit 1; fi
+          if grep -iE '"(com\.oculus|oculus\.|horizonos|com\.meta\.)' mobile.txt; then exit 1; fi
       - name: Eskiu runtime is linked into the quest APK
         run: |
           so=$(mktemp -d)
@@ -265,6 +267,6 @@ jobs:
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
           apk=example/android/app/build/outputs/apk/pico/debug/app-pico-debug.apk
           "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > pico.txt
-          ! grep -iE '"(com\.oculus|oculus\.|horizonos|com\.meta\.)' pico.txt
+          if grep -iE '"(com\.oculus|oculus\.|horizonos|com\.meta\.)' pico.txt; then exit 1; fi
           grep -q 'expo.modules.pico.IMMERSIVE_ACTIVITY' pico.txt
           grep -q 'expo.modules.pico.PicoPanelActivity' pico.txt

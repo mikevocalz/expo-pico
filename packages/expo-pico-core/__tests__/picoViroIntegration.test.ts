@@ -200,3 +200,11 @@ test('rejects replacing the renderer in Viro 3.5 but accepts the legacy pair', (
     syncPicoOverlays(platform, resolveOptions({ viroRendererOverlay: true }), staged)
   ).not.toThrow();
 });
+
+test('adds the RN Folly definitions to Nitro only once', async () => {
+  const options = resolveOptions({ xrMode: 'pico-os5' });
+  const gradle = await renderProjectGradle(options);
+  expect(gradle).toContain('project.name == "react-native-nitro-modules"');
+  expect(gradle).toContain('"-DFOLLY_NO_CONFIG=1"');
+  expect(await renderProjectGradle(options, gradle)).toBe(gradle);
+});

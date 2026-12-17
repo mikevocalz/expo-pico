@@ -1,4 +1,5 @@
 import {
+  updateViroDelegate,
   injectIntoJavaMainApplication,
   injectIntoKotlinMainApplication,
 } from '../plugin/src/withPicoMainApplication';
@@ -269,4 +270,16 @@ describe('usesViroVrActivity with path and function plugin entries', () => {
     expect(usesViroVrActivity(withRoot(['./plugins/withSomething', () => ({})]))).toBe(false);
     expect(usesViroVrActivity(withRoot(['@reactvision/react-viro-extras']))).toBe(false);
   });
+});
+
+test('migrates the public Viro Fabric delegate once while preserving activity edits', () => {
+  const source =
+    'import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled\r\n' +
+    'object : DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled) { /* custom */ }';
+  const updated = updateViroDelegate(source);
+  expect(updated).toBe(
+    'object : DefaultReactActivityDelegate(this, mainComponentName) { /* custom */ }'
+  );
+  expect(updateViroDelegate(updated)).toBe(updated);
+  expect(updateViroDelegate('custom delegate')).toBe('custom delegate');
 });
