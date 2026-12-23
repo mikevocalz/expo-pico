@@ -121,6 +121,16 @@ pico-cli plugin update
 pico-cli knowledge list
 ```
 
+The root package also exposes the pinned CLI without requiring a global install:
+
+```sh
+yarn pico:cli --version
+yarn pico:setup
+yarn pico:plugins:update
+yarn pico:knowledge:list
+yarn pico:workflow:list
+```
+
 User-level setup installs shared agent integrations, knowledge and supporting
 tools. It is intentionally not run by package installation, CI, prebuild or
 the repository's doctor: it changes the developer's machine and may require
