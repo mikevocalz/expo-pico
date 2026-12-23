@@ -4280,10 +4280,10 @@ expo-glass-effect@^59.0.0:
   resolved "https://registry.npmjs.org/expo-glass-effect/-/expo-glass-effect-59.0.0.tgz#1d35c3bd82d3c0382f91c45491e24f48b78ddabd"
   integrity sha512-fNsZFBq8wFnPe9n2llCfdDQ43Vr2gGoJPvsKGbp4c8rrGptx9JgZxBixDZBInL+icYjXUUcJ35xLqbpAbF3VvA==
 
-expo-horizon-core@58.1.0:
-  version "58.1.0"
-  resolved "https://registry.npmjs.org/expo-horizon-core/-/expo-horizon-core-58.1.0.tgz#64640e073d8a0469d5ecc00f698e6c395c6d5eb5"
-  integrity sha512-+BAgt6OA94bALFBeOUOEH9Hh418g0iZ8TWJVrl8Hz3X5LKrSrPBhw/GJRo6PzOLZ9VRrKyjZcN4La5RrQGpC8Q==
+expo-horizon-core@59.0.0:
+  version "59.0.0"
+  resolved "https://registry.yarnpkg.com/expo-horizon-core/-/expo-horizon-core-59.0.0.tgz#c11202a5503c8c041e95afd146c35c37d84b1b09"
+  integrity sha512-QdjLleE4kUgfnJsqxLRgl/R6p9VxByq/YQd+xIpG0p9ArZf5iJqWuCRaQipzqocsGEgqHZBg6975O/H98qqqZQ==
 
 expo-keep-awake@~59.0.0:
   version "59.0.0"
