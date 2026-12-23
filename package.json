@@ -34,8 +34,8 @@
     "@expo-pico/core": ">=2.0.0",
     "react": ">=19.3.0 <20",
     "react-native": ">=0.88.0 <0.90.0",
-    "react-native-nitro-modules": ">=1.0.0-nightly.141.gd8c0fd3b1c0d",
-    "nitro-core": ">=1.0.0-nightly.141.gd8c0fd3b1c0d",
+    "react-native-nitro-modules": ">=1.0.0-nightly.145.g8bde43445887",
+    "nitro-core": ">=1.0.0-nightly.145.g8bde43445887",
     "@expo-pico/platform-service-common": "^2.0.0"
   },
   "peerDependenciesMeta": {
@@ -65,8 +65,8 @@
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
-  "gitHead": "f5af2752174bf66866b6f1e52a499276efe78fcb",
+  "gitHead": "28ed3063bc08dc8850b7fe977f44346b74a52e25",
   "expoPico": {
-    "sourceCommit": "f5af2752174bf66866b6f1e52a499276efe78fcb"
+    "sourceCommit": "28ed3063bc08dc8850b7fe977f44346b74a52e25"
   }
 }

@@ -35,7 +35,7 @@ empty results or `SERVICE_UNAVAILABLE` rather than throwing.
 ## Install
 
 ```bash
-npm install "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/account" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
+npm install "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/account" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
 ```
 
 Core is a peer dependency and supplies the config plugin. Account autolinks as
