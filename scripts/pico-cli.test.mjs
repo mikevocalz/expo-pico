@@ -89,6 +89,18 @@ test('doctor failure payload fails even with exit code zero', () => {
   );
   assert.throws(() => validateResult({ status: 0, stdout: 'not json' }, true), /non-JSON/);
   assert.throws(() => validateResult({ status: 1 }, false), /exited 1/);
+  assert.throws(
+    () =>
+      validateResult(
+        {
+          status: 3,
+          stdout:
+            '{"tool_status":"FAILED","summary":"blocking issues","errors":[{"message":"PICO_HOME is not configured."}]}',
+        },
+        true
+      ),
+    /exited 3: blocking issues\nPICO_HOME is not configured\./
+  );
 });
 test('dry-run never starts a child process', () => {
   main(['doctor', '--dry-run'], () => {

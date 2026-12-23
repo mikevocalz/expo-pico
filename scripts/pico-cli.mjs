@@ -112,21 +112,26 @@ export function plan(argv) {
   return { jobs, dryRun: Boolean(values.dryRun) };
 }
 
-// PICO CLI doctor can exit zero with tool_status=FAILED. Propagate that failure.
+// PICO CLI 1.0.0 doctor exits 3 with tool_status=FAILED JSON on stdout; 0.6.0 exited zero
+// with the same payload. Either signal is a failure, and the payload says why.
 export function validateResult(result, expectsJson) {
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`PICO CLI exited ${result.status ?? result.signal}`);
+  let payload;
   if (expectsJson) {
-    let payload;
     try {
       payload = JSON.parse(result.stdout);
     } catch (error) {
-      throw new Error(`PICO CLI returned non-JSON: ${error.message}`);
-    }
-    if (payload.tool_status === 'FAILED' || payload.success === false) {
-      throw new Error(payload.summary || 'PICO CLI reported failure');
+      if (result.status === 0) throw new Error(`PICO CLI returned non-JSON: ${error.message}`);
     }
   }
+  const failed = payload?.tool_status === 'FAILED' || payload?.success === false;
+  const errors = Array.isArray(payload?.errors)
+    ? payload.errors.map((entry) => entry?.message)
+    : [];
+  const detail = failed ? [payload.summary, ...errors].filter(Boolean).join('\n') : '';
+  if (result.status !== 0)
+    throw new Error(`PICO CLI exited ${result.status ?? result.signal}${detail && `: ${detail}`}`);
+  if (failed) throw new Error(detail || 'PICO CLI reported failure');
 }
 
 export function main(argv, run = spawnSync) {
