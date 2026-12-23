@@ -61,7 +61,12 @@
     "eskiu:doctor": "node scripts/eskiu-doctor.mjs",
     "test:eskiu": "node scripts/eskiu-icon-test.mjs",
     "test:eskiu:pin": "node --test scripts/eskiu-cmake-pin.test.mjs",
-    "icons:lucide": "node scripts/build-lucide-icons.mjs"
+    "icons:lucide": "node scripts/build-lucide-icons.mjs",
+    "pico:cli": "npx --yes @picoxr/pico-cli@1.0.0",
+    "pico:setup": "npx --yes @picoxr/pico-cli@1.0.0 setup",
+    "pico:plugins:update": "npx --yes @picoxr/pico-cli@1.0.0 plugin update",
+    "pico:knowledge:list": "npx --yes @picoxr/pico-cli@1.0.0 knowledge list",
+    "pico:workflow:list": "npx --yes @picoxr/pico-cli@1.0.0 workflow list"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.0",

@@ -4,14 +4,14 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PICO_CLI_PACKAGE = '@picoxr/pico-cli@0.6.0';
+export const PICO_CLI_PACKAGE = '@picoxr/pico-cli@1.0.0';
 const usage = `Usage: node scripts/pico-cli.mjs <doctor|devices|install|launch|capture> [options]
   --device SERIAL    Required for install, launch, capture
   --apk PATH         Required for install (build assemblePicoDebug first)
   --package ID       Required for launch/capture; launch the panel to create Viro's scene intent
   --out DIRECTORY    Required for capture; saves device info, package logcat, screenshot
   --dry-run          Print commands without invoking PICO CLI
-Commands use the pinned PICO CLI 0.6.0 through npx. No setup or native scaffolding is run.`;
+Commands use the pinned PICO CLI 1.0.0 through npx. No setup or native scaffolding is run.`;
 
 export function plan(argv) {
   const [command, ...args] = argv;
@@ -112,21 +112,26 @@ export function plan(argv) {
   return { jobs, dryRun: Boolean(values.dryRun) };
 }
 
-// PICO CLI doctor can exit zero with tool_status=FAILED. Propagate that failure.
+// PICO CLI 1.0.0 doctor exits 3 with tool_status=FAILED JSON on stdout; 0.6.0 exited zero
+// with the same payload. Either signal is a failure, and the payload says why.
 export function validateResult(result, expectsJson) {
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`PICO CLI exited ${result.status ?? result.signal}`);
+  let payload;
   if (expectsJson) {
-    let payload;
     try {
       payload = JSON.parse(result.stdout);
     } catch (error) {
-      throw new Error(`PICO CLI returned non-JSON: ${error.message}`);
-    }
-    if (payload.tool_status === 'FAILED' || payload.success === false) {
-      throw new Error(payload.summary || 'PICO CLI reported failure');
+      if (result.status === 0) throw new Error(`PICO CLI returned non-JSON: ${error.message}`);
     }
   }
+  const failed = payload?.tool_status === 'FAILED' || payload?.success === false;
+  const errors = Array.isArray(payload?.errors)
+    ? payload.errors.map((entry) => entry?.message)
+    : [];
+  const detail = failed ? [payload.summary, ...errors].filter(Boolean).join('\n') : '';
+  if (result.status !== 0)
+    throw new Error(`PICO CLI exited ${result.status ?? result.signal}${detail && `: ${detail}`}`);
+  if (failed) throw new Error(detail || 'PICO CLI reported failure');
 }
 
 export function main(argv, run = spawnSync) {
