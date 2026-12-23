@@ -51,7 +51,7 @@ Kill the dev server once you see the QR code. We're about to switch to the Andro
 ## 2. Install the `expo-pico-core` plugin
 
 ```bash
-npm install "github:mikevocalz/expo-pico#release/core" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
+npm install "github:mikevocalz/expo-pico#release/core" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
 ```
 
 Only `@expo-pico/core` and its Nitro peer are required for base build wiring. The packages install from GitHub release branches, not npm. Add siblings and their shared-service peer as documented in [Installing from GitHub](./INSTALL-FROM-GITHUB.md).
