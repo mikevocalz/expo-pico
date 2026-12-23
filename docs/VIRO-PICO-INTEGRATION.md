@@ -99,21 +99,146 @@ zipalign -v -c -P 16 4 /absolute/app-pico-debug.apk
 
 The Python gate rejects missing arm64 libraries, malformed ELF headers and any under-aligned load segment. ZIP alignment is a separate check. [Android's 16KB guidance](https://developer.android.com/guide/practices/page-sizes) concerns devices using 16KB pages; Android/PICO OS version alone does not establish the page size.
 
-## PICO CLI 0.6.0
+## PICO CLI 1.0.0 and agent skills
 
-The [PICO CLI announcement](https://developer.picoxr.com/blog/pico-cli-is-now-live/) adds device, deployment and diagnostic workflows. These scripts use verified 0.6.0 hierarchical command syntax and pin the npm package. Node 20+ and npm are required; CLI execution may download that version on first use. They do not run `setup`, install AI plugins, scaffold another renderer, or build the React Native app. PICO CLI 0.6.0 also adds `url launch` for WebApps and removes the original top-level `web` workflow; this wrapper intentionally stays scoped to native device/app diagnostics.
+The project wrapper pins the official npm CLI at `@picoxr/pico-cli@1.0.0`.
+The [official release notes](https://developer.picoxr.com/document/pico-cli/)
+and [command reference](https://developer.picoxr.com/document/pico-cli/command-reference/)
+are authoritative; the [agent skill reference](https://developer.picoxr.com/document/pico-cli/skill-ref/)
+lists current skill names and triggers.
+
+### Install and initialize on a developer workstation
+
+Install the CLI globally, then run its interactive user-level setup once for
+the coding agent you actually use:
+
+```sh
+npm install -g @picoxr/pico-cli@1.0.0
+pico-cli --version
+pico-cli setup
+pico-cli doctor
+pico-cli plugin update
+pico-cli knowledge list
+```
+
+User-level setup installs shared agent integrations, knowledge and supporting
+tools. It is intentionally not run by package installation, CI, prebuild or
+the repository's doctor: it changes the developer's machine and may require
+interactive account/agent selection. The project wrapper uses the same pinned
+1.0.0 CLI through `npx`, so no global install is required for its commands.
+
+### Expo-PICO project boundary
+
+This repository is an **Expo / React Native Android project using Viro and
+OpenXR**, not a native PICO Spatial SDK or Unity project. Do not run
+`pico-cli project configure --platform spatial` or scaffold a second Spatial
+project in this repository. That would install the wrong project plugin and
+agent guidance, and would not configure Expo, Gradle flavors, Nitro bindings,
+Viro, or the OpenXR loader.
+
+Use the PICO CLI's general device, deployment, diagnostics, capture,
+performance and knowledge tooling around the existing Expo build. Keep the
+PICO OS 5 / OpenXR and OS 6 / Spatial runtime profiles separate. The official
+PICO Emulator targets OS 6 Spatial and is not a substitute for PICO OS 5
+headset validation.
+
+### Existing repository commands
+
+These wrapper commands remain explicit-device, non-destructive entry points:
 
 ```sh
 npm run pico:doctor
 npm run pico:devices
 npm run pico:install -- --device SERIAL --apk /absolute/app-pico-debug.apk
 npm run pico:launch -- --device SERIAL --package com.example.expopico
-npm run pico:capture -- --device SERIAL --package com.example.expopico --out /absolute/pico-run
+npm run pico:capture -- --device SERIAL --package com.example.expopico --out artifacts/pico-run
 ```
 
-Append `--dry-run` to inspect the exact commands. Install replaces the selected package's existing APK. Capture writes device JSON, the last 1,000 package log lines and a screenshot. Commands require an explicit device; logs can contain app data, so review capture files before sharing. Doctor returns a failing exit code when CLI JSON reports `tool_status: FAILED`, even when the underlying CLI process exits zero. Its Spatial SDK project checks may be inapplicable to a React Native project: inspect the detailed findings.
+Append `--dry-run` to inspect the exact command. Install replaces the
+selected package's APK. Capture writes device JSON, up to 1,000 package log
+lines and a screenshot beneath the project; review logs and images before
+sharing. A failed or timed-out capture does not leave a partial evidence file.
+The wrapper validates JSON doctor failures even when the CLI process exits 0.
 
-Optional profiling uses the separately installed PICO tools (`pico-cli perf doctor check`); consult the [official setup guide](https://developer.picoxr.com/document/pico-cli/quickstart-common/). Emulator success does not establish controller, passthrough or tracking support on hardware.
+### PICO CLI 1.0 command families to use
+
+- `pico-cli project detect --project <absolute-path> --format json` — inspect
+  project recognition; do not interpret a React Native project as Spatial.
+- `pico-cli project compat` — check PICO tool/runtime compatibility where the
+  project type is supported.
+- `pico-cli knowledge list` and `pico-cli knowledge use` — inspect and select
+  installed development knowledge versions.
+- `pico-cli device`, `app`, `log`, `capture`, `perf`, `emulator` —
+  device discovery, deployment, logs, screenshots and performance evidence.
+- `pico-cli scene-inspector` — inspect live Entities and Components in a
+  native Spatial app; it does not introspect Viro's React scene graph.
+- `pico-cli app-function` — supported auxiliary settings on physical devices
+  only. Treat settings changes as opt-in and restore prior values after tests.
+- `pico-cli workflow list` / `describe` — discover available workflows before
+  invoking one. Do not run Spatial-only workflows against this Expo project.
+
+### Agent skills
+
+The official skill pack is installed by `pico-cli setup` into the selected
+local coding agent; this repository documents the intended skill routing but
+does not vendor or pretend to install PICO's official skill files.
+
+**General skills relevant to this repository:**
+
+| Skill | Use |
+| --- | --- |
+| `pico-cli` | Discover CLI command families, options and output formats |
+| `pico-cli-device-target` | Distinguish a physical headset from an emulator |
+| `pico-cli-screenshot` | Capture and validate screenshots |
+| `pico-emulator-usage` | Manage targets, install/run apps and inspect logs |
+| `pico-env-doctor` | Diagnose CLI, plugin, Host, MCP and knowledge setup |
+| `knowledge-query` | Query version-specific PICO SDK/API guidance |
+| `pico-app-performance-check` | Check frame rate on a physical PICO device |
+| `pico-app-function` | Inspect supported device state and auxiliary settings |
+| `capture-camera` | Move/orbit the camera and record emulator demonstrations |
+| `pico-project-icon` | Generate Android launcher icon resources |
+| `pico-openusd-mesh` | Generate dimensioned USD/USDZ/GLB static meshes |
+
+**Spatial-only skills (do not apply to the Viro/OpenXR bridge):**
+`spatial-app-dev-workflow`, `spatial-quality-review`, `scene-inspector`,
+`spatial-accessibility`, `spatial-sdk-guideline`,
+`spatial-sdk-update`, `spatial-design-to-app`,
+`spatial-app-performance-workflow`, `spatial-editor` and
+`threejs-to-spatial`. Use these only in a separately scoped native PICO
+Spatial SDK project or when reviewing a native Spatial artifact. In particular,
+`threejs-to-spatial` does not target React Three Fiber or Viro.
+
+**Explicit agent prompt pattern:**
+
+```text
+Use pico-cli-device-target. Confirm whether the connected target is a physical
+PICO headset or an emulator before running device tests.
+
+Use pico-app-performance-check. Measure the running Viro/OpenXR app on the
+physical headset, report the sampling conditions and preserve the raw evidence.
+
+Use knowledge-query. Check the API against the installed PICO OS/runtime
+version; distinguish OS 5 OpenXR from OS 6 Spatial support.
+```
+
+Skills are natural-language agent guidance, not shell commands. The CLI
+reference says to invoke one as `Use <skill-name>. <goal and constraints.>`.
+The agent may also select a matching skill automatically.
+
+### Evidence and acceptance gates
+
+- OS 5 / PICO 4 Ultra: physical-device install, entitlement, Viro scene
+  lifecycle, controller profile/input, recenter, passthrough, suspend/resume,
+  logs and performance.
+- OS 6 / Project Swan: use a supported OS 6 target for the Expo/OpenXR path;
+  separately validate any native Spatial SDK work in its own project. Do not
+  infer Viro/OpenXR parity from a Spatial Emulator launch.
+- Keep CLI doctor output, device identity, CLI/knowledge versions, APK hash,
+  logs and screenshots with each test run.
+- CLI checks and emulator results do not prove physical headset behavior.
+  Report unrun tests as unverified; do not mark a platform green on tooling
+  presence alone.
+
 
 ## Upstream integration and remaining release gates
 
