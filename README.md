@@ -119,7 +119,7 @@ for the distinction between consuming a package and developing its native code.
 The packages install from GitHub release branches, not npm. [docs/INSTALL-FROM-GITHUB.md](./docs/INSTALL-FROM-GITHUB.md) lists the branch for every package, the peers each one needs, and how to pin a commit.
 
 ```bash
-yarn add "github:mikevocalz/expo-pico#release/core" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
+yarn add "github:mikevocalz/expo-pico#release/core" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
 # (add siblings as needed, each from its own release/<name> branch)
 ```
 

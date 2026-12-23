@@ -33,7 +33,7 @@ Works when your scene graph is complex and you don't want to re-author it in ano
 ### 1. Add `expo-pico-core` alongside Viro
 
 ```bash
-yarn add "github:mikevocalz/expo-pico#release/core" react-native-nitro-modules@1.0.0-nightly.141.gd8c0fd3b1c0d
+yarn add "github:mikevocalz/expo-pico#release/core" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
 ```
 
 ### 2. Update `app.config.ts`
