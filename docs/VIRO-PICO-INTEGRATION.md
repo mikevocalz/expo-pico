@@ -101,16 +101,19 @@ The Python gate rejects missing arm64 libraries, malformed ELF headers and any u
 
 ## PICO CLI 1.0.0 and agent skills
 
-The project wrapper pins the official npm CLI at `@picoxr/pico-cli@1.0.0`.
-The [official release notes](https://developer.picoxr.com/document/pico-cli/)
+The project wrapper pins the official npm CLI at `@picoxr/pico-cli@1.0.0`,
+which needs Node 20 or later. The [PICO CLI documentation](https://developer.picoxr.com/document/pico-cli/)
 and [command reference](https://developer.picoxr.com/document/pico-cli/command-reference/)
 are authoritative; the [agent skill reference](https://developer.picoxr.com/document/pico-cli/skill-ref/)
-lists current skill names and triggers.
+lists current skill names and triggers. Those pages follow the newest CLI
+release, so check a command against `--help` on the pinned version before
+relying on it.
 
 ### Install and initialize on a developer workstation
 
-Install the CLI globally, then run its interactive user-level setup once for
-the coding agent you actually use:
+Install the CLI globally, then run its user-level setup once. Setup prompts
+for the Agent Host (coding agent) and region; `--agent-tool`, `--region` and
+`--yes` answer those prompts for a non-interactive run:
 
 ```sh
 npm install -g @picoxr/pico-cli@1.0.0
@@ -131,16 +134,18 @@ yarn pico:knowledge:list
 yarn pico:workflow:list
 ```
 
-User-level setup installs shared agent integrations, knowledge and supporting
-tools. It is intentionally not run by package installation, CI, prebuild or
-the repository's doctor: it changes the developer's machine and may require
-interactive account/agent selection. The project wrapper uses the same pinned
-1.0.0 CLI through `npx`, so no global install is required for its commands.
+Setup installs the general plugin for each selected Agent Host and the shared
+developer tools, and it can change `PATH` for the managed CLIs. Package
+installation, CI, prebuild and the repository's doctor never run it, because
+it changes the developer's machine. `plugin update --dry-run` reports the
+update plan without applying it. `knowledge list` fails until setup has run.
+The project wrapper uses the same pinned 1.0.0 CLI through `npx`, so its
+commands need no global install.
 
 ### Expo-PICO project boundary
 
-This repository is an **Expo / React Native Android project using Viro and
-OpenXR**, not a native PICO Spatial SDK or Unity project. Do not run
+This repository is an Expo / React Native Android project using Viro and
+OpenXR, not a native PICO Spatial SDK or Unity project. Do not run
 `pico-cli project configure --platform spatial` or scaffold a second Spatial
 project in this repository. That would install the wrong project plugin and
 agent guidance, and would not configure Expo, Gradle flavors, Nitro bindings,
@@ -148,8 +153,9 @@ Viro, or the OpenXR loader.
 
 Use the PICO CLI's general device, deployment, diagnostics, capture,
 performance and knowledge tooling around the existing Expo build. Keep the
-PICO OS 5 / OpenXR and OS 6 / Spatial runtime profiles separate. The official
-PICO Emulator targets OS 6 Spatial and is not a substitute for PICO OS 5
+PICO OS 5 / OpenXR and OS 6 / Spatial runtime profiles separate. The CLI
+installs emulator bundles from the 6.x series (`pico-cli emulator install 6.10`
+is the example in its help), so an emulator run does not stand in for PICO OS 5
 headset validation.
 
 ### Existing repository commands
@@ -168,46 +174,60 @@ Append `--dry-run` to inspect the exact command. Install replaces the
 selected package's APK. Capture writes device JSON, up to 1,000 package log
 lines and a screenshot beneath the project; review logs and images before
 sharing. A failed or timed-out capture does not leave a partial evidence file.
-The wrapper validates JSON doctor failures even when the CLI process exits 0.
+
+PICO CLI 1.0.0 `doctor --format json` exits 3 and reports
+`tool_status: FAILED` when a blocking check fails. The wrapper fails on a
+non-zero exit and on a `FAILED` payload that arrives with exit 0, and prints
+the CLI's summary and error messages. Before `pico-cli setup` has run, doctor
+reports `PICO_HOME is not configured` as a blocking error. Its project checks
+target Spatial and Unity projects, so read the detailed findings before
+treating one as a defect in this React Native project.
 
 ### PICO CLI 1.0 command families to use
 
-- `pico-cli project detect --project <absolute-path> --format json` — inspect
-  project recognition; do not interpret a React Native project as Spatial.
-- `pico-cli project compat` — check PICO tool/runtime compatibility where the
-  project type is supported.
-- `pico-cli knowledge list` and `pico-cli knowledge use` — inspect and select
-  installed development knowledge versions.
-- `pico-cli device`, `app`, `log`, `capture`, `perf`, `emulator` —
-  device discovery, deployment, logs, screenshots and performance evidence.
-- `pico-cli scene-inspector` — inspect live Entities and Components in a
-  native Spatial app; it does not introspect Viro's React scene graph.
-- `pico-cli app-function` — supported auxiliary settings on physical devices
-  only. Treat settings changes as opt-in and restore prior values after tests.
-- `pico-cli workflow list` / `describe` — discover available workflows before
-  invoking one. Do not run Spatial-only workflows against this Expo project.
+- `pico-cli project detect --project <absolute-path> --format json`: inspect
+  project recognition. Do not interpret a React Native project as Spatial.
+- `pico-cli project compat --dir <gradle-root>`: check project, installed tool
+  and PICO runtime version compatibility for a Gradle project.
+- `pico-cli knowledge list` and `pico-cli knowledge use <version>`: inspect and
+  select installed development knowledge versions.
+- `pico-cli device`, `app`, `log`, `capture`, `perf`, `emulator`: device
+  discovery, deployment, logs, screenshots and performance evidence.
+- `pico-cli scene-inspector`: inspect live Entities and Components in a
+  native Spatial app. It does not introspect Viro's React scene graph.
+- `pico-cli app-function`: battery, display and clipboard state plus screen
+  timeout, Do Not Disturb, power saving and auto update on a physical device.
+  The emulator registers no App Functions. Treat settings changes as opt-in
+  and restore prior values after tests.
+- `pico-cli workflow list` and `pico-cli workflow describe <workflow-name>`:
+  discover registered workflows before starting one. 1.0.0 lists
+  `performance-workflow`, `spatial-3d-generation`, `spatial-app-dev-workflow`,
+  `spatial-codegen-workflow` and `spatial-editor-workflow`. Do not run the
+  Spatial workflows against this Expo project.
 
 ### Agent skills
 
-The official skill pack is installed by `pico-cli setup` into the selected
-local coding agent; this repository documents the intended skill routing but
-does not vendor or pretend to install PICO's official skill files.
+`pico-cli setup` installs the general skills into the selected coding agent
+at user level. Spatial and Unity skills arrive only after
+`pico-cli project configure`, which this repository must not run. The
+repository documents which skills to use and does not vendor PICO's skill
+files. The names below match the agent skill reference.
 
 **General skills relevant to this repository:**
 
-| Skill | Use |
-| --- | --- |
-| `pico-cli` | Discover CLI command families, options and output formats |
-| `pico-cli-device-target` | Distinguish a physical headset from an emulator |
-| `pico-cli-screenshot` | Capture and validate screenshots |
-| `pico-emulator-usage` | Manage targets, install/run apps and inspect logs |
-| `pico-env-doctor` | Diagnose CLI, plugin, Host, MCP and knowledge setup |
-| `knowledge-query` | Query version-specific PICO SDK/API guidance |
-| `pico-app-performance-check` | Check frame rate on a physical PICO device |
-| `pico-app-function` | Inspect supported device state and auxiliary settings |
-| `capture-camera` | Move/orbit the camera and record emulator demonstrations |
-| `pico-project-icon` | Generate Android launcher icon resources |
-| `pico-openusd-mesh` | Generate dimensioned USD/USDZ/GLB static meshes |
+| Skill                        | Use                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `pico-cli`                   | Discover CLI command families, options and output formats                     |
+| `pico-cli-device-target`     | Classify the ADB target as a real PICO device or an emulator                  |
+| `pico-cli-screenshot`        | Capture and validate screenshots                                              |
+| `pico-emulator-usage`        | Manage emulators and devices, install and launch APKs, inspect logs and files |
+| `pico-env-doctor`            | Diagnose or repair CLI, plugin, Host, MCP and shared-tool issues              |
+| `knowledge-query`            | Query version-specific PICO SDK/API guidance                                  |
+| `pico-app-performance-check` | Sample average FPS on a real PICO device                                      |
+| `pico-app-function`          | Call ROM App Functions for device state and auxiliary settings                |
+| `capture-camera`             | Set views, orbit a target, move the camera and record video                   |
+| `pico-project-icon`          | Generate Android launcher icon resources                                      |
+| `pico-openusd-mesh`          | Generate dimensioned USD/USDZ/GLB static meshes                               |
 
 **Spatial-only skills (do not apply to the Viro/OpenXR bridge):**
 `spatial-app-dev-workflow`, `spatial-quality-review`, `scene-inspector`,
@@ -231,9 +251,10 @@ Use knowledge-query. Check the API against the installed PICO OS/runtime
 version; distinguish OS 5 OpenXR from OS 6 Spatial support.
 ```
 
-Skills are natural-language agent guidance, not shell commands. The CLI
-reference says to invoke one as `Use <skill-name>. <goal and constraints.>`.
-The agent may also select a matching skill automatically.
+A skill is guidance the agent loads, and its name is not a CLI command:
+`pico-cli <skill-name>` does not exist. The agent normally picks the matching
+skill from a plain description of the goal. Put the skill name at the start
+of the request to select one explicitly.
 
 ### Evidence and acceptance gates
 
@@ -248,7 +269,6 @@ The agent may also select a matching skill automatically.
 - CLI checks and emulator results do not prove physical headset behavior.
   Report unrun tests as unverified; do not mark a platform green on tooling
   presence alone.
-
 
 ## Upstream integration and remaining release gates
 
