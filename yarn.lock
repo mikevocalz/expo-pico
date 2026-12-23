@@ -6266,23 +6266,18 @@ neo-async@^2.6.2:
   resolved "https://registry.npmjs.org/neo-async/-/neo-async-2.6.2.tgz"
   integrity sha512-Yd3UES5mWCSqR+qNT93S3UoYUkqAZ9lLg8a7g9rimsWmYGK8cVToA4/sF3RrshdyV3sAGMXVUmpMYOw+dLpOuw==
 
-nitro-core@1.0.0-nightly.141.gd8c0fd3b1c0d:
-  version "1.0.0-nightly.141.gd8c0fd3b1c0d"
-  resolved "https://registry.yarnpkg.com/nitro-core/-/nitro-core-1.0.0-nightly.141.gd8c0fd3b1c0d.tgz#f6465256a0d00715acb5d4499e1ba8aece0c557a"
-  integrity sha512-QBN5/ElNbtrziJjkt2M5hlLeEy3f4zg4helRyLJzVyQaGtTxqATxbpNv0vOlbFbbzJjClUmowyKFa9X1e1Ahpg==
-
 nitro-core@1.0.0-nightly.145.g8bde43445887:
-  version "1.0.0-nightly.141.gd8c0fd3b1c0d"
-  resolved "https://registry.npmjs.org/nitro-core/-/nitro-core-1.0.0-nightly.141.gd8c0fd3b1c0d.tgz#f6465256a0d00715acb5d4499e1ba8aece0c557a"
-  integrity sha512-QBN5/ElNbtrziJjkt2M5hlLeEy3f4zg4helRyLJzVyQaGtTxqATxbpNv0vOlbFbbzJjClUmowyKFa9X1e1Ahpg==
+  version "1.0.0-nightly.145.g8bde43445887"
+  resolved "https://registry.yarnpkg.com/nitro-core/-/nitro-core-1.0.0-nightly.145.g8bde43445887.tgz#9a7135fede82cb51e678381777ef41f0003d939b"
+  integrity sha512-y/KY4fE1TkavViRy7EnQ4zf4M0I6BPHokm8PDCWf02wqrpyP9h/d+mjeaMYmsYWUYZaXBqQglh2xLPeiU4fZkw==
 
 nitrogen@1.0.0-nightly.145.g8bde43445887:
-  version "1.0.0-nightly.141.gd8c0fd3b1c0d"
-  resolved "https://registry.npmjs.org/nitrogen/-/nitrogen-1.0.0-nightly.141.gd8c0fd3b1c0d.tgz#1995a7e675095270b89630c5683750e1c8fb34de"
-  integrity sha512-JrrPNmq/tui/VNnYBQ0lsz1WbyYNd4elzi/hxENGKp8ntAIUOemcMVxcHdlTlyhX1pOUC+BAwZ2N3hJ4ixqHpA==
+  version "1.0.0-nightly.145.g8bde43445887"
+  resolved "https://registry.yarnpkg.com/nitrogen/-/nitrogen-1.0.0-nightly.145.g8bde43445887.tgz#6afc9ea51b28497e7da2a4477a4fc7b44d2ed213"
+  integrity sha512-Z0BgQbbLAnvkDJZSWIYsAzU0X84IyHEULgnMSagWuZuHuzbxiUCGr7QaCsjce1f3LV/Ybelpt2dkgqTifjnaxA==
   dependencies:
     chalk "^5.3.0"
-    nitro-core "1.0.0-nightly.141.gd8c0fd3b1c0d"
+    nitro-core "1.0.0-nightly.145.g8bde43445887"
     ts-morph "^28.0.0"
     yargs "^18.1.0"
     zod "^4.4.3"
@@ -6851,11 +6846,11 @@ react-native-mmkv@^4.3.2:
   integrity sha512-49OAyfkg0/TMWiWELZN6VuVQPZPhizwL4DTmp8b7B1md3dB/s3LH3mGfC3T+lp9W0y/rqxZMEnotLFTIbOAenQ==
 
 react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887:
-  version "1.0.0-nightly.141.gd8c0fd3b1c0d"
-  resolved "https://registry.npmjs.org/react-native-nitro-modules/-/react-native-nitro-modules-1.0.0-nightly.141.gd8c0fd3b1c0d.tgz#e530d4a4bebc39d448c5a6e3515643c57092a574"
-  integrity sha512-uNytawDOILHJKV1epynkdDSUVnkUw1TAma3ZF06Cwq7qBL0ThTIxWsLKAYrZli7gCjUXQ1FlsU3X39eeq370sw==
+  version "1.0.0-nightly.145.g8bde43445887"
+  resolved "https://registry.yarnpkg.com/react-native-nitro-modules/-/react-native-nitro-modules-1.0.0-nightly.145.g8bde43445887.tgz#47f55d5d62797c8729d167746ce1fb5f756b99b3"
+  integrity sha512-PCxzKc7odqtucH4Ju4tcvNMLp+9CfFofnMm3cMHIVVuirvnInjDitJ0uumZx6S5dLOVyy40O8FTKTL8BsKe/Hg==
   dependencies:
-    nitro-core "1.0.0-nightly.141.gd8c0fd3b1c0d"
+    nitro-core "1.0.0-nightly.145.g8bde43445887"
 
 react-native-permissions@^5.7.1:
   version "5.7.1"
