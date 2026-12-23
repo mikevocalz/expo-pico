@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { main, plan, validateResult } from './pico-cli.mjs';
+import { main, plan, validateResult, PICO_CLI_PACKAGE } from './pico-cli.mjs';
+test('pins the current documented PICO CLI release', () => {
+  assert.equal(PICO_CLI_PACKAGE, '@picoxr/pico-cli@1.0.0');
+});
 
 test('device commands require explicit serials', () => {
   for (const command of ['install', 'launch', 'capture'])
