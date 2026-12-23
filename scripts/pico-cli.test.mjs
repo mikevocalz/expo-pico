@@ -1,10 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { main, plan, validateResult, PICO_CLI_PACKAGE } from './pico-cli.mjs';
-test('pins the current documented PICO CLI release', () => {
+
+// The pin lives in the wrapper, in the root package scripts and in the agent and integration
+// docs. A bump that misses one of them leaves two CLI releases in use.
+test('wrapper, root scripts and docs pin one PICO CLI release', () => {
   assert.equal(PICO_CLI_PACKAGE, '@picoxr/pico-cli@1.0.0');
+  const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+  for (const file of ['package.json', 'AGENTS.md', 'docs/VIRO-PICO-INTEGRATION.md']) {
+    const pins = readFileSync(path.join(root, file), 'utf8').match(
+      /@picoxr\/pico-cli@\d+\.\d+\.\d+(?:-[\w.]*\w)?/g
+    );
+    assert.ok(pins, `${file} names no pinned PICO CLI`);
+    assert.deepEqual([...new Set(pins)], [PICO_CLI_PACKAGE], file);
+  }
 });
 
 test('device commands require explicit serials', () => {
