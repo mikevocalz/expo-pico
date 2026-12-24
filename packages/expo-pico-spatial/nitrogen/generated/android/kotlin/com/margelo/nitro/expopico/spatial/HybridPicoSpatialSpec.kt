@@ -31,10 +31,6 @@ abstract class HybridPicoSpatialSpec: HybridObject() {
   // Properties
   @get:DoNotStrip
   @get:Keep
-  abstract val spaceState: PicoSpaceState
-
-  @get:DoNotStrip
-  @get:Keep
   abstract val containerType: PicoContainerType
 
   @get:DoNotStrip
@@ -45,14 +41,6 @@ abstract class HybridPicoSpatialSpec: HybridObject() {
   @get:Keep
   abstract val capabilities: SpatialCapabilities
 
-  @get:DoNotStrip
-  @get:Keep
-  abstract val sceneMeshAvailable: Boolean
-
-  @get:DoNotStrip
-  @get:Keep
-  abstract val faceTrackingAvailable: Boolean
-
   // Methods
   @DoNotStrip
   @Keep
@@ -60,15 +48,19 @@ abstract class HybridPicoSpatialSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun createSpatialAnchor(pose: SpatialPose): Promise<SpatialAnchorResult>
+  abstract fun getSpaceState(): PicoSpaceState
 
   @DoNotStrip
   @Keep
-  abstract fun setWindowContainerProperties(props: WindowContainerProperties): Promise<Unit>
+  abstract fun addSpaceStateListener(listener: Callback<(state: PicoSpaceState) -> Unit>): Double
 
   @DoNotStrip
   @Keep
   abstract fun requestFullSpace(): Promise<Unit>
+
+  @DoNotStrip
+  @Keep
+  abstract fun exitFullSpace(): Promise<Unit>
 
   @DoNotStrip
   @Keep
@@ -84,6 +76,14 @@ abstract class HybridPicoSpatialSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun getWindowContainerConstraints(): WindowContainerConstraints?
+
+  @DoNotStrip
+  @Keep
+  abstract fun setWindowContainerProperties(props: WindowContainerProperties): Promise<Unit>
+
+  @DoNotStrip
+  @Keep
   abstract fun getEyeGazeSupportState(): TrackingSupportState
 
   @DoNotStrip
@@ -93,18 +93,6 @@ abstract class HybridPicoSpatialSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun addGazeListener(listener: Callback<(gaze: GazePose) -> Unit>): Double
-
-  @DoNotStrip
-  @Keep
-  abstract fun getSceneMesh(): Promise<SceneMeshRaw>
-
-  @DoNotStrip
-  @Keep
-  abstract fun addSceneMeshUpdateListener(listener: Callback<(mesh: SceneMeshRaw) -> Unit>): Double
-
-  @DoNotStrip
-  @Keep
-  abstract fun addFaceListener(listener: Callback<(blendShapes: Map<String, Double>) -> Unit>): Double
 
   @DoNotStrip
   @Keep

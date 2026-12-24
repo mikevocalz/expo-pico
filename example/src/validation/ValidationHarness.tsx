@@ -11,11 +11,7 @@ import {
   View,
 } from 'react-native';
 import { isPicoBuild, isPicoDevice } from '@expo-pico/core';
-import {
-  createSpatialAnchor,
-  requestFullSpace,
-  setWindowContainerProperties,
-} from '@expo-pico/spatial';
+import { exitFullSpace, requestFullSpace, setWindowContainerProperties } from '@expo-pico/spatial';
 import { getAccessToken, getUserProfile, login, logout } from '@expo-pico/account';
 import { consumePurchase, getProducts, getPurchaseHistory, purchase } from '@expo-pico/iap';
 import { registerForPushNotifications, requestPermissions } from '@expo-pico/notifications';
@@ -334,25 +330,7 @@ export function ValidationHarness() {
               }
             />
             <ActionButton
-              label="Anchor seam"
-              state={actionStates['spatial.anchor']}
-              onPress={() =>
-                runAction({
-                  key: 'spatial.anchor',
-                  packageId: 'spatial',
-                  action: 'createSpatialAnchor',
-                  runtime: 'device',
-                  fn: () =>
-                    createSpatialAnchor({
-                      position: { x: 0, y: 1.4, z: -1 },
-                      orientation: { x: 0, y: 0, z: 0, w: 1 },
-                    }),
-                  onSuccess: () => 'Spatial anchor created',
-                })
-              }
-            />
-            <ActionButton
-              label="Window seam"
+              label="Resize window"
               state={actionStates['spatial.window']}
               onPress={() =>
                 runAction({
@@ -360,13 +338,13 @@ export function ValidationHarness() {
                   packageId: 'spatial',
                   action: 'setWindowContainerProperties',
                   runtime: 'device',
-                  fn: () => setWindowContainerProperties({ width: 960, height: 720 }),
-                  onSuccess: () => 'Window container updated',
+                  fn: () => setWindowContainerProperties({ widthDp: 960, heightDp: 720 }),
+                  onSuccess: () => 'Window container resized',
                 })
               }
             />
             <ActionButton
-              label="Full-space seam"
+              label="Enter Full Space"
               state={actionStates['spatial.full-space']}
               onPress={() =>
                 runAction({
@@ -375,7 +353,21 @@ export function ValidationHarness() {
                   action: 'requestFullSpace',
                   runtime: 'device',
                   fn: () => requestFullSpace(),
-                  onSuccess: () => 'Full-space requested',
+                  onSuccess: () => 'Full Space entered',
+                })
+              }
+            />
+            <ActionButton
+              label="Exit Full Space"
+              state={actionStates['spatial.exit-full-space']}
+              onPress={() =>
+                runAction({
+                  key: 'spatial.exit-full-space',
+                  packageId: 'spatial',
+                  action: 'exitFullSpace',
+                  runtime: 'device',
+                  fn: () => exitFullSpace(),
+                  onSuccess: () => 'Full Space exited',
                 })
               }
             />

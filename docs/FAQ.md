@@ -52,7 +52,7 @@ PICO Platform Services (PPS) are selected by the config plugin for the sibling p
 
 For PICO OS 6 WindowContainer support, install `@expo-pico/spatial` and set its plugin option `enableSpatialSdk: true`. The plugin adds the public Spatial SDK 6 Maven dependencies automatically. `getLayoutBridgeStatus()` distinguishes SDK presence from a device that can run the bridge.
 
-**An AAR does not complete an unfinished native method.** Core passthrough/haptics/tracking controls and spatial anchors, live space transitions and scene mesh APIs are not implemented in the current native bridge. They report unavailable capabilities or reject with `NOT_IMPLEMENTED`, even when SDK classes are present. Downloading legacy PVR archives or turning on capability flags cannot enable these methods. The implemented SDK 6 WindowContainer open/close bridge is separate.
+**An AAR does not complete an unfinished native method.** Core passthrough/haptics/tracking controls are not implemented in the current native bridge. They report unavailable capabilities or reject with `NOT_IMPLEMENTED`, even when SDK classes are present. Downloading legacy PVR archives or turning on capability flags cannot enable these methods. `@expo-pico/spatial` is separate: its WindowContainer, Full Space, window size and eye and body tracking calls go to PICO Spatial SDK 6, and it has no anchor, scene mesh or face tracking API because that SDK has none.
 
 An immersive renderer such as Viro also needs its own matching native libraries. Those belong in the renderer's release package; see [native package requirements](./INSTALL-FROM-GITHUB.md#native-code). They are not the PPS libraries and do not need rebuilding for ordinary app changes.
 

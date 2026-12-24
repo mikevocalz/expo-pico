@@ -15,17 +15,13 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::spatial::JSpatialCapabilities> JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialCapabilities>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::spatial::JSpatialCapabilities::create(JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spaceStates"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spatialAnchors"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sceneUnderstanding"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "passthrough"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "handTracking"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spatialSdkAvailable"))));
+    return margelo::nitro::expopico::spatial::JSpatialCapabilities::create(JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spatialSdkAvailable"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spaceStates"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialCapabilities>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::spatial::JSpatialCapabilities> value) {
     jsi::Object object(runtime);
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "spaceStates"), JSIConverter<jboolean>::toJSI(runtime, value->getSpaceStates()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "spatialAnchors"), JSIConverter<jboolean>::toJSI(runtime, value->getSpatialAnchors()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "sceneUnderstanding"), JSIConverter<jboolean>::toJSI(runtime, value->getSceneUnderstanding()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "passthrough"), JSIConverter<jboolean>::toJSI(runtime, value->getPassthrough()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "handTracking"), JSIConverter<jboolean>::toJSI(runtime, value->getHandTracking()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "spatialSdkAvailable"), JSIConverter<jboolean>::toJSI(runtime, value->getSpatialSdkAvailable()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "spaceStates"), JSIConverter<jboolean>::toJSI(runtime, value->getSpaceStates()));
     return object;
   }
 
@@ -33,7 +29,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spaceStates"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spatialAnchors"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sceneUnderstanding"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "passthrough"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "handTracking"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spatialSdkAvailable")));
+    return JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spatialSdkAvailable"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "spaceStates")));
   }
 
 } // namespace margelo::nitro

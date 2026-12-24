@@ -7,39 +7,25 @@ import com.margelo.nitro.core.Promise
 import com.margelo.nitro.core.callAndForget
 import expo.modules.pico.spatial.BuildConfig
 import expo.modules.pico.spatial.SpatialContainerBridge
+import expo.modules.pico.spatial.SpatialSpaceBridge
 import expo.modules.pico.spatial.SpatialTrackingBridge
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * `PicoSpatial` — SDK 6 WindowContainer bridge and spatial API contracts.
+ * `PicoSpatial` over PICO Spatial SDK 6.3.4.
  *
- * WindowContainer open/close use SpatialContainerBridge, and eye gaze and
- * body tracking use SpatialTrackingBridge, when the public Maven SDK is
- * linked and the device supports it. Anchors, live space transitions, face
- * tracking and scene data still need native implementations. Class presence
- * and app declarations do not make those APIs available. `spaceState` and
- * `containerType` describe configured starting values.
+ * Containers and window properties go through SpatialContainerBridge, space
+ * state through SpatialSpaceBridge, eye gaze and body tracking through
+ * SpatialTrackingBridge. This class links no SDK class itself, so it loads
+ * on builds without the AARs. Nothing here has run on a headset or emulator.
  */
 class HybridPicoSpatial : HybridPicoSpatialSpec() {
 
   private val spatialSdkLinked: Boolean
     get() = bridgeStatus().sdkLinked
 
-  /**
-   * The space the app declared it starts in.
-   *
-   * `spatialMode` is the plugin option: `2d` runs in the shared home
-   * space, immersive modes take the full space. Live transitions are not
-   * implemented, so this is a configured value rather than an observed one.
-   */
-  override val spaceState: PicoSpaceState
-    get() = when (BuildConfig.PICO_SPATIAL_MODE) {
-      "2d" -> PicoSpaceState.SHARED_SPACE
-      "immersive", "full" -> PicoSpaceState.FULL_SPACE
-      else -> PicoSpaceState.UNKNOWN
-    }
-
+  /** The container mode the app was built with, from the @expo-pico/core plugin. */
   override val containerType: PicoContainerType
     get() = when (BuildConfig.PICO_CONTAINER_MODE) {
       "window" -> PicoContainerType.WINDOW_CONTAINER
@@ -47,29 +33,76 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
       else -> PicoContainerType.NONE
     }
 
-  /** Compatibility presence marker for the SDK 6 bridge, not a version number. */
-  override val spatialSdkVersion: String?
-    get() = if (spatialSdkLinked) "present" else null
+  override val spatialSdkVersion: String? by lazy {
+    val context = NitroModules.applicationContext
+    if (context == null || !spatialSdkLinked) null
+    else guardBridge("spatialSdkVersion", null) { SpatialContainerBridge.sdkVersion(context) }
+  }
 
-  /**
-   * Only implemented methods can advertise availability. SDK presence is
-   * reported separately and does not imply anchors or tracking work.
-   */
   override val capabilities: SpatialCapabilities
-    get() = SpatialCapabilities(
-      spaceStates = false,
-      spatialAnchors = false,
-      sceneUnderstanding = false,
-      passthrough = false,
-      handTracking = false,
-      spatialSdkAvailable = spatialSdkLinked,
-    )
+    get() {
+      val status = bridgeStatus()
+      return SpatialCapabilities(spatialSdkAvailable = status.sdkLinked, spaceStates = status.ready)
+    }
 
-  override val sceneMeshAvailable: Boolean
-    get() = false
+  override fun getSpaceState(): PicoSpaceState {
+    val context = NitroModules.applicationContext ?: return PicoSpaceState.UNKNOWN
+    return guardBridge("getSpaceState", PicoSpaceState.UNKNOWN) { SpatialSpaceBridge.spaceState(context) }
+  }
 
-  override val faceTrackingAvailable: Boolean
-    get() = false
+  override fun addSpaceStateListener(listener: Callback<(state: PicoSpaceState) -> Unit>): Double {
+    val id = nextListenerId()
+    val context = NitroModules.applicationContext ?: return id
+    guardBridge("addSpaceStateListener", Unit) {
+      SpatialSpaceBridge.addListener(id, context) { state -> listener.callAndForget(state) }
+    }
+    return id
+  }
+
+  // A manual Promise: the result arrives on the SDK's open-result callback.
+  override fun requestFullSpace(): Promise<Unit> {
+    val activity = NitroModules.applicationContext?.currentActivity
+      ?: return Promise.rejected(noActivity("requestFullSpace"))
+    val promise = Promise<Unit>()
+    try {
+      SpatialSpaceBridge.requestFullSpace(activity) { failure ->
+        if (failure == null) promise.resolve(Unit) else promise.reject(failure)
+      }
+    } catch (error: Throwable) {
+      return Promise.rejected(bridgeUnavailable("requestFullSpace", error))
+    }
+    return promise
+  }
+
+  override fun exitFullSpace(): Promise<Unit> {
+    val context = NitroModules.applicationContext
+      ?: return Promise.rejected(IllegalStateException("NO_CONTEXT: @expo-pico/spatial.exitFullSpace has no application context."))
+    val failure = try {
+      SpatialSpaceBridge.exitFullSpace(context)
+    } catch (error: Throwable) {
+      bridgeUnavailable("exitFullSpace", error)
+    }
+    return if (failure == null) Promise.resolved(Unit) else Promise.rejected(failure)
+  }
+
+  override fun getWindowContainerConstraints(): WindowContainerConstraints? {
+    val activity = NitroModules.applicationContext?.currentActivity ?: return null
+    return guardBridge("getWindowContainerConstraints", null) {
+      SpatialContainerBridge.windowContainerConstraints(activity)
+    }
+  }
+
+  override fun setWindowContainerProperties(props: WindowContainerProperties): Promise<Unit> {
+    val activity = NitroModules.applicationContext?.currentActivity
+      ?: return Promise.rejected(noActivity("setWindowContainerProperties"))
+    val failure = try {
+      val inFullSpace = SpatialSpaceBridge.spaceState(activity) == PicoSpaceState.FULL_SPACE
+      SpatialContainerBridge.setWindowContainerProperties(activity, props, inFullSpace)
+    } catch (error: Throwable) {
+      bridgeUnavailable("setWindowContainerProperties", error)
+    }
+    return if (failure == null) Promise.resolved(Unit) else Promise.rejected(failure)
+  }
 
   override fun getEyeGazeSupportState(): TrackingSupportState =
     guardTracking("getEyeGazeSupportState", TrackingSupportState.UNKNOWN) {
@@ -106,7 +139,8 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
   }
 
   /**
-   * Opens a PICO OS 6 WindowContainer hosting the current activity's class.
+   * Registers and opens a PICO OS 6 WindowContainer hosting the current
+   * activity's class.
    * Returns false, never throws, when the SDK isn't linked, the device isn't
    * a spatial platform, there is no activity, or the SDK call throws.
    */
@@ -116,13 +150,13 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
       Log.w(TAG, "openWindowContainer('$id') rejected: no current activity")
       return false
     }
-    return guardBridge("openWindowContainer") {
+    return guardBridge("openWindowContainer", false) {
       SpatialContainerBridge.openWindowContainer(activity, id, activity.javaClass, tag)
     }
   }
 
   override fun closeWindowContainer(id: String, tag: String?): Boolean =
-    guardBridge("closeWindowContainer") { SpatialContainerBridge.closeWindowContainer(id, tag) }
+    guardBridge("closeWindowContainer", false) { SpatialContainerBridge.closeWindowContainer(id, tag) }
 
   // SpatialContainerBridge links against SDK classes. Loading it on a build
   // without them should only fail inside its own methods, but this keeps a
@@ -136,11 +170,24 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
       )
     }
 
-  private inline fun guardBridge(what: String, call: () -> Boolean): Boolean =
+  private inline fun <T> guardBridge(what: String, fallback: T, call: () -> T): T =
     runCatching(call).getOrElse {
       Log.w(TAG, "$what failed: ${it.javaClass.name}: ${it.message}", it)
-      false
+      fallback
     }
+
+  private fun noActivity(what: String): Throwable =
+    IllegalStateException("NO_ACTIVITY: @expo-pico/spatial.$what needs a foreground activity.")
+
+  // A bridge object that failed to load: the SDK classes it links are missing
+  // or don't match this OS.
+  private fun bridgeUnavailable(what: String, error: Throwable): Throwable {
+    Log.w(TAG, "$what failed: ${error.javaClass.name}: ${error.message}", error)
+    return IllegalStateException(
+      "SDK_NOT_LINKED: @expo-pico/spatial.$what could not load its SDK bridge: ${error.javaClass.name}: ${error.message}",
+      error,
+    )
+  }
 
   // Same reason as bridgeStatus(): SpatialTrackingBridge links against the
   // tracking classes, so a linkage failure must stay on this side of JS.
@@ -149,15 +196,6 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
       Log.w(TAG, "$what failed: ${it.javaClass.name}: ${it.message}", it)
       fallback
     }
-
-  override fun createSpatialAnchor(pose: SpatialPose): Promise<SpatialAnchorResult> =
-    unavailableSpatialImplementation("createSpatialAnchor")
-
-  override fun setWindowContainerProperties(
-    props: WindowContainerProperties
-  ): Promise<Unit> = unavailableSpatialImplementation("setWindowContainerProperties")
-
-  override fun requestFullSpace(): Promise<Unit> = unavailableSpatialImplementation("requestFullSpace")
 
   /**
    * The eye provider's latest frame, or null before the first one. Rejects
@@ -176,13 +214,10 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
     return Promise.resolved(guardTracking("getGazeSnapshot", null) { SpatialTrackingBridge.latestGaze })
   }
 
-  override fun getSceneMesh(): Promise<SceneMeshRaw> =
-    needsCapability("getSceneMesh", BuildConfig.PICO_SCENE_MESH, "sceneMesh")
-
   // Gaze and body listeners are held by SpatialTrackingBridge, which starts
   // the provider on the first one and stops it when the last is removed.
   override fun addGazeListener(listener: Callback<(gaze: GazePose) -> Unit>): Double {
-    val id = nextTrackingListenerId()
+    val id = nextListenerId()
     guardTracking("addGazeListener", Unit) {
       SpatialTrackingBridge.addGazeListener(id) { gaze -> listener.callAndForget(gaze) }
     }
@@ -192,46 +227,40 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
   override fun addBodyListener(
     listener: Callback<(joints: Array<SpatialBodyJoint>, timestamp: Double) -> Unit>
   ): Double {
-    val id = nextTrackingListenerId()
+    val id = nextListenerId()
     guardTracking("addBodyListener", Unit) {
       SpatialTrackingBridge.addBodyListener(id) { joints, timestamp -> listener.callAndForget(joints, timestamp) }
     }
     return id
   }
 
-  // Scene mesh and face listeners. Registration returns a real id so JS
-  // subscribe/unsubscribe code stays uniform. Native event delivery is not
-  // implemented for these two, so no frames are emitted even with an SDK.
-
-  override fun addSceneMeshUpdateListener(listener: Callback<(mesh: SceneMeshRaw) -> Unit>): Double =
-    nextListenerId()
-
-  override fun addFaceListener(listener: Callback<(blendShapes: Map<String, Double>) -> Unit>): Double =
-    nextListenerId()
-
   override fun removeListener(id: Double) {
-    if (!trackingListenerIds.remove(id)) return
+    if (!listenerIds.remove(id)) return
+    guardBridge("removeListener", Unit) { SpatialSpaceBridge.removeListener(id) }
     guardTracking("removeListener", Unit) { SpatialTrackingBridge.removeListener(id) }
   }
 
-  // The tracking bridge outlives this object. Without this, a JS reload would
-  // leave the old runtime's callbacks registered and the providers running.
+  // The bridges outlive this object. Without this, a JS reload would leave
+  // the old runtime's callbacks registered, the providers running, and a
+  // requestFullSpace promise of the old runtime waiting.
   override fun dispose() {
-    val ids = trackingListenerIds.toList()
-    trackingListenerIds.clear()
+    val ids = listenerIds.toList()
+    listenerIds.clear()
+    guardBridge("dispose", Unit) {
+      ids.forEach { SpatialSpaceBridge.removeListener(it) }
+      SpatialSpaceBridge.cancelPendingRequest("the JS runtime that made the request was torn down.")
+    }
     guardTracking("dispose", Unit) { ids.forEach { SpatialTrackingBridge.removeListener(it) } }
     super.dispose()
   }
 
-  private val trackingListenerIds: MutableSet<Double> = ConcurrentHashMap.newKeySet()
+  private val listenerIds: MutableSet<Double> = ConcurrentHashMap.newKeySet()
 
-  private fun nextTrackingListenerId(): Double {
-    val id = nextListenerId()
-    trackingListenerIds.add(id)
+  private fun nextListenerId(): Double {
+    val id = listenerCounter.incrementAndGet().toDouble()
+    listenerIds.add(id)
     return id
   }
-
-  private fun nextListenerId(): Double = listenerCounter.incrementAndGet().toDouble()
 
   // initialize = false: this answers "is the class in the APK", and running a
   // Spatial SDK static initializer on PICO OS 5 can itself throw.
@@ -239,39 +268,20 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
     runCatching { Class.forName(className, false, HybridPicoSpatial::class.java.classLoader) }
       .isSuccess
 
-  /** Configuration is useful context, but cannot complete native wiring. */
-  private fun <T> needsCapability(
-    what: String,
-    declared: Boolean,
-    optionName: String,
-  ): Promise<T> {
-    val configurationNote = if (declared) "" else
-      " This app also does not declare `$optionName: true` in @expo-pico/core plugin options."
-    return unavailableSpatialImplementation(what, configurationNote)
-  }
-
-  private fun <T> unavailableSpatialImplementation(what: String, configurationNote: String = ""): Promise<T> =
-    Promise.rejected(
-      IllegalStateException(
-        "NOT_IMPLEMENTED: @expo-pico/spatial.$what has no native implementation in this release. " +
-          "Adding an AAR or enabling plugin flags does not implement this API." + configurationNote
-      )
-    )
-
   // Nitro V1: the spec bridge reads this Companion (backs JS `new PicoSpatial()`).
   companion object : HybridPicoSpatialSpec.Companion {
     override fun constructor(): HybridPicoSpatial = HybridPicoSpatial()
 
     private const val TAG = "ExpoPicoSpatial"
 
-    // One sequence for all four listener kinds and every instance, because
-    // SpatialTrackingBridge is process-wide: an id names one listener.
+    // One sequence for every listener kind and every instance, because the
+    // bridges are process-wide: an id names one listener.
     private val listenerCounter = AtomicLong(0)
     const val SPATIAL_SDK_CLASS = "com.picovr.spatial.SpatialAnchorManager"
     const val PXR_PLUGIN_CLASS = "com.picovr.picovrlib.PXR_Plugin"
 
     val SDK_PROBES = mapOf(
-      // Legacy classpath probe; the anchor API has no native implementation.
+      // Classpath probe for the pre-OS 6 SDK. This package has no anchor API.
       "legacySpatialAnchors" to SPATIAL_SDK_CLASS,
 
       // Public PICO Spatial SDK 6.x runtime probes. Class presence does not
