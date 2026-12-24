@@ -26,7 +26,7 @@ export interface RoomInfo {
 /**
  * The friend on a {@linkcode FriendAndRoom} entry.
  *
- * @see {@linkcode FriendAndRoom.friend}
+ * @see {@linkcode FriendAndRoom.user}
  */
 export interface RoomFriend {
   /** The friend's PICO open user id. */
@@ -43,7 +43,9 @@ export interface RoomFriend {
  */
 export interface FriendAndRoom {
   /** Absent when PPS sent no user, or a user without an id. */
-  friend?: RoomFriend;
+  // Named `user` because `friend` is a C++ keyword and Nitro generates a C++
+  // struct field from this name.
+  user?: RoomFriend;
   /** Absent when the friend is not in a room, or PPS sent a room without an id. */
   room?: RoomInfo;
 }
