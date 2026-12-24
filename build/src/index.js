@@ -4,7 +4,6 @@ exports.isAccountAvailable = isAccountAvailable;
 exports.getAccountSdkVersion = getAccountSdkVersion;
 exports.getAccountSdkStatus = getAccountSdkStatus;
 exports.getUserProfile = getUserProfile;
-exports.getAccountLinkStatus = getAccountLinkStatus;
 exports.login = login;
 exports.getAccessToken = getAccessToken;
 exports.getAdultStatus = getAdultStatus;
@@ -48,10 +47,6 @@ function requireAvailable(method) {
 async function getUserProfile() {
     const native = requireAvailable('getUserProfile');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getUserProfile', native.getUserProfile());
-}
-async function getAccountLinkStatus() {
-    const native = requireAvailable('getAccountLinkStatus');
-    return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getAccountLinkStatus', native.getAccountLinkStatus());
 }
 async function login() {
     const native = requireAvailable('login');

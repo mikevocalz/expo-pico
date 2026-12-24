@@ -128,16 +128,6 @@ class HybridPicoAccount : HybridPicoAccountSpec() {
   }
 
   /**
-   * Account linking has no PPS backing.
-   *
-   * `ISignInClient` exposes nine methods and none of them returns a link
-   * status — see the "Unbacked" table in `docs/PPS-WIRING-GAPS.md`. The
-   * TypeScript surface predates that audit. Rather than invent a mapping
-   * from `getAuthorizedScopes()` (which answers a different question), this
-   * resolves `UNSUPPORTED`, which is a value the enum already carries and
-   * which the JS layer already handles.
-   */
-  /**
    * Age gate.
    *
    * `IsAdultResponse.adultStatus` is `AdultStatus{UNKNOWN, MINOR, ADULT}`.
@@ -222,9 +212,6 @@ class HybridPicoAccount : HybridPicoAccountSpec() {
       ?: return Promise.rejected(PicoPps.unavailable("cancelAuthorization"))
     return signIn.cancelAuthorization().bridge("cancelAuthorization") { }
   }
-
-  override fun getAccountLinkStatus(): Promise<PicoAccountLinkStatus> =
-    Promise.resolved(PicoAccountLinkStatus.UNSUPPORTED)
 
   // Nitro V1: the spec bridge reads this Companion (backs JS `new PicoAccount()`).
   companion object : HybridPicoAccountSpec.Companion {

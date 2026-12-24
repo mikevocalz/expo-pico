@@ -32,19 +32,19 @@ namespace margelo::nitro::expopico::account {
       static const auto clazz = javaClassStatic();
       switch (value) {
         case 0: {
-          static const auto field_ERROR = clazz->getStaticField<JPicoLoginStatus>("ERROR");
-          static const auto instance_ERROR = jni::make_global(clazz->getStaticFieldValue(field_ERROR));
-          return instance_ERROR;
-        }
-        case 1: {
           static const auto field_SUCCESS = clazz->getStaticField<JPicoLoginStatus>("SUCCESS");
           static const auto instance_SUCCESS = jni::make_global(clazz->getStaticFieldValue(field_SUCCESS));
           return instance_SUCCESS;
         }
-        case 2: {
+        case 1: {
           static const auto field_CANCELLED = clazz->getStaticField<JPicoLoginStatus>("CANCELLED");
           static const auto instance_CANCELLED = jni::make_global(clazz->getStaticFieldValue(field_CANCELLED));
           return instance_CANCELLED;
+        }
+        case 2: {
+          static const auto field_ERROR = clazz->getStaticField<JPicoLoginStatus>("ERROR");
+          static const auto instance_ERROR = jni::make_global(clazz->getStaticFieldValue(field_ERROR));
+          return instance_ERROR;
         }
         default: [[unlikely]]
           throw std::invalid_argument("Invalid PicoLoginStatus value: " + std::to_string(value));

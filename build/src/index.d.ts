@@ -1,11 +1,10 @@
 import type { PicoAuthType } from './types';
-export type { PicoUserProfile, PicoLoginResult, PicoLoginStatus, PicoAccountLinkStatus, PicoAdultStatus, PicoAuthType, PicoAuthScopeResult, } from './types';
+export type { PicoUserProfile, PicoLoginResult, PicoLoginStatus, PicoAdultStatus, PicoAuthType, PicoAuthScopeResult, } from './types';
 export declare function isAccountAvailable(): boolean;
 export declare function getAccountSdkVersion(): string;
 /** Native status token; 'READY' once the SDK is usable. See PicoAccount.sdkStatus. */
 export declare function getAccountSdkStatus(): string;
 export declare function getUserProfile(): Promise<import("./PicoAccount.nitro").PicoUserProfile>;
-export declare function getAccountLinkStatus(): Promise<import("./PicoAccount.nitro").PicoAccountLinkStatus>;
 export declare function login(): Promise<import("./PicoAccount.nitro").PicoLoginResult>;
 export declare function getAccessToken(): Promise<string>;
 export declare function getAdultStatus(): Promise<import("./PicoAccount.nitro").PicoAdultStatus>;
