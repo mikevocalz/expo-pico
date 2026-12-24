@@ -20,8 +20,9 @@ here](#what-the-cli-does-not-support-here) lists them with the CLI's own help te
   classification, `interact`, `capture screenshot` on hardware, and `perf` metric names are unverified
   until someone runs them on a device. A passing mocked-device test is not device acceptance.
 - The emulator commands were run against the real CLI on a Mac with no emulator installed, which is
-  the exit 3 path. Starting an emulator, the Test Server commands (`config`, `input`) and both
-  acceptance scripts are covered by mocked-device tests only.
+  the exit 3 path. Starting an emulator, the Test Server commands (`config`, `input`), both acceptance
+  scripts and every `app-function` call on a device are covered by mocked-device tests only. No App
+  Function has been registered or invoked on a ROM.
 
 ## Every command
 
@@ -46,6 +47,7 @@ require `--device SERIAL`; none of them picks a device for you.
 | `pico:accessibility`       | `interact query`                                                                                                                                                           | yes                                    |
 | `pico:interact`            | `interact act`, `interact query`, `capture screenshot`                                                                                                                     | yes                                    |
 | `pico:emulator`            | `emulator list`, `status`, `start`, `stop`, `log`, `config get/set/reset`, `input status/mode/tap/drag`; `capture screenshot` and `app logcat` for `screenshot` and `logs` | an emulator, except `list` and `start` |
+| `pico:app-function`        | `device info`, `app-function list`, `shell --command-file` running `cmd app_function execute-app-function`                                                                 | yes, Android 16                        |
 | `pico:acceptance:emulator` | `pico:env`, `emulator list`, `emulator start`, the `pico:run` steps, `capture screenshot`, `interact`, `emulator stop`                                                     | starts one                             |
 | `pico:acceptance:device`   | `pico:env`, `device list`, the `pico:run` steps, `capture screenshot`, `interact`                                                                                          | yes, a headset                         |
 
@@ -332,6 +334,53 @@ options and exit codes are the same.
 
 Every result carries `"evidenceClass": "emulator"`, at the top level and inside `data`.
 
+### app-function
+
+App Functions are an Android 16 platform feature (`android.app.appfunctions`): an app declares an
+`AppFunctionService` and a metadata asset, the platform indexes the functions, and a caller with the
+right permission runs them. The PICO CLI reaches them over ADB through `cmd app_function`. A plain
+Android app can declare them, so the Expo/Viro app does, with no Spatial SDK involved.
+
+Declare functions in app config and answer them in JS:
+
+```ts
+// app.config.ts
+['@expo-pico/core', { appFunctions: [{ id: 'getRuntimeInfo' }] }];
+
+// index.js, at module scope
+import { addAppFunctionHandlers, getXrMode } from '@expo-pico/core';
+addAppFunctionHandlers({ getRuntimeInfo: () => ({ xrMode: getXrMode() }) });
+```
+
+The plugin writes `assets/pico_app_functions.xml` into the pico (and dual) source set and adds one
+`<service>` for `expo.modules.pico.appfunctions.PicoAppFunctionService` to that flavor's manifest,
+bound by `android.permission.BIND_APP_FUNCTION_SERVICE`. An id must start with a letter and use
+letters, digits, `_`, `.`, `#` or `-`; prebuild fails on anything else. The service hands each call
+to JS through the `PicoAppFunctions` Nitro object. A handler returns a JSON-serialisable value. An
+error whose message starts with `INVALID_ARGUMENT:` reaches the caller as code 1001, an id with no
+handler as 1003, any other error as 3000, and a call nobody answers within 30 seconds as 3000.
+
+```sh
+yarn pico:app-function list --device SERIAL --json
+yarn pico:app-function validate --device SERIAL            # ids from the generated asset
+yarn pico:app-function invoke --device SERIAL --function getRuntimeInfo --params '{}' --json
+```
+
+- `list` runs `app-function list <package> --device S`.
+- `validate` compares that list with `--expect` ids, or with the ids in the asset prebuild wrote. A
+  declared function the platform has not registered exits 1 `not-registered`.
+- `invoke` checks the id is registered, then runs `cmd app_function execute-app-function --package
+--function --parameters --timeout-duration` on the device through `shell --command-file`, with every
+  value single-quoted. The pinned CLI has no subcommand that invokes an arbitrary function. The
+  function's own failure exits 1 `app-function-error`, a timeout exits 1 `app-function-timeout`.
+- A target below API 36 exits 6 `unsupported-on-this-rom` before anything is called. That includes
+  every PICO OS 5 headset. A ROM at API 36 without the `app_function` shell service exits 6 the same
+  way.
+- `agent` and `system` exit 6 `unsupported-for-expo-viro`. Calling other apps' functions as an agent,
+  and the headset functions served by `com.pico.assistant` (battery, display, recenter, clipboard),
+  are not functions of this app. Use `yarn pico:cli app-function --help` for those; they need a
+  physical headset.
+
 ### Acceptance scripts
 
 ```sh
@@ -397,10 +446,11 @@ To use those families, work in a separate checkout of a native Spatial SDK proje
 - `pico-cli-contract` fetches the pinned CLI in one step and runs `scripts/pico/contract.test.mjs` in
   the next. A red fetch step is the npm registry; a red test step means a subcommand or flag this
   layer uses is gone from the pinned release.
-- `example-android-pico` runs `yarn pico:artifact` on the APK it builds.
+- `example-android-pico` runs `yarn pico:artifact` on the APK it builds. It is also the only place
+  the App Function Kotlin is compiled.
 - There is no emulator job. The pinned CLI's emulator module reports `unsupported` on Linux and PICO
   lists Apple Silicon macOS and Windows as the only hosts, so a job on `ubuntu-latest` could only
-  ever skip. `pico-cli-contract` checks the emulator subcommands and flags instead,
+  ever skip. `pico-cli-contract` checks the emulator and `app-function` subcommands and flags instead,
   and runs `pico:emulator list` through the real CLI to hold the exit 6 path on Linux.
 
 No CI job has a device. To gate a device run yourself:
@@ -416,17 +466,18 @@ keeps the CLI's home directory in a temporary folder.
 
 ## Troubleshooting
 
-| Symptom                                  | Cause and fix                                                                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `pico:env` exits 3 on `pico-cli-doctor`  | `pico-cli setup` has not run for this user. Run it yourself once, or pass `--allow-doctor-failure`. The layer never runs setup. |
-| exit 4 `ambiguous-device`                | several targets are online; pass `--device SERIAL`                                                                              |
-| exit 4 `device-not-found`                | the serial is not in `adb devices`; check the cable, developer mode and the authorization prompt in the headset                 |
-| `pico:launch` exits 1 `not-running`      | the app died at start; run `yarn pico:logs --device SERIAL --fail-on-error`                                                     |
-| `pico:screenshot` exits 1 `blank-frame`  | the display is asleep or the scene has not rendered; wake the headset and retry                                                 |
-| `pico:compare` says the file is a JPEG   | a headset capture without `--spatial`; capture to a `.png` path with `--spatial --size WxH` or convert it                       |
-| `pico:artifact` exits 3 `tool-missing`   | no `aapt2` under `$ANDROID_HOME/build-tools`                                                                                    |
-| `pico:perf` exits 3 `perf-tools-missing` | install `trace_processor_shell` with the command in the message                                                                 |
-| exit 6 `unsupported-on-this-rom`         | the ROM has no `uiautomator spatial` service; `interact` cannot run on it                                                       |
-| exit 3 `emulator-not-installed`          | no emulator bundle under `~/.pico`; run the `emulator install` command in the message (32 to 40 GB free disk)                   |
-| exit 3 `avd-not-found`                   | the bundle is installed but the AVD is not; run the `emulator create --avd` command in the message                              |
-| exit 5 `cli-failed`                      | the PICO CLI's own message is in the summary; rerun with `--json` for its error code                                            |
+| Symptom                                  | Cause and fix                                                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `pico:env` exits 3 on `pico-cli-doctor`  | `pico-cli setup` has not run for this user. Run it yourself once, or pass `--allow-doctor-failure`. The layer never runs setup.       |
+| exit 4 `ambiguous-device`                | several targets are online; pass `--device SERIAL`                                                                                    |
+| exit 4 `device-not-found`                | the serial is not in `adb devices`; check the cable, developer mode and the authorization prompt in the headset                       |
+| `pico:launch` exits 1 `not-running`      | the app died at start; run `yarn pico:logs --device SERIAL --fail-on-error`                                                           |
+| `pico:screenshot` exits 1 `blank-frame`  | the display is asleep or the scene has not rendered; wake the headset and retry                                                       |
+| `pico:compare` says the file is a JPEG   | a headset capture without `--spatial`; capture to a `.png` path with `--spatial --size WxH` or convert it                             |
+| `pico:artifact` exits 3 `tool-missing`   | no `aapt2` under `$ANDROID_HOME/build-tools`                                                                                          |
+| `pico:perf` exits 3 `perf-tools-missing` | install `trace_processor_shell` with the command in the message                                                                       |
+| exit 6 `unsupported-on-this-rom`         | the ROM has no `uiautomator spatial` service; `interact` cannot run on it. From `pico:app-function`: the ROM is older than Android 16 |
+| exit 3 `emulator-not-installed`          | no emulator bundle under `~/.pico`; run the `emulator install` command in the message (32 to 40 GB free disk)                         |
+| exit 3 `avd-not-found`                   | the bundle is installed but the AVD is not; run the `emulator create --avd` command in the message                                    |
+| `pico:app-function validate` exits 1     | the platform has not indexed the function: rebuild after prebuild, reinstall, and give the indexer a few seconds after install        |
+| exit 5 `cli-failed`                      | the PICO CLI's own message is in the summary; rerun with `--json` for its error code                                                  |

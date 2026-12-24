@@ -53,8 +53,10 @@ export const CLI_CONTRACT = [
   { path: ['emulator', 'input', 'mode'], flags: ['--format'] },
   { path: ['emulator', 'input', 'tap'], flags: ['--source', '--hand', '--x', '--y', '--format'] },
   { path: ['emulator', 'input', 'drag'], flags: ['--source', '--hand', '--format'] },
-  // `emulator start` polls sys.boot_completed through `shell`.
-  { path: ['shell'], flags: ['--device', '--format'] },
+  // app functions. `shell` carries `cmd app_function execute-app-function`: the CLI
+  // has no subcommand that invokes a third-party app's function.
+  { path: ['app-function', 'list'], flags: ['--device', '--format'] },
+  { path: ['shell'], flags: ['--device', '--command-file', '--format'] },
 ];
 
 // The row whose path is the longest prefix of an argv.

@@ -16,6 +16,7 @@ import {
   XR_MODE_MANIFEST_VALUE,
 } from './constants';
 import type { ResolvedPicoOptions } from './types';
+import { applyAppFunctionsContract } from './withPicoAppFunctions';
 import { resolveTargetProfile } from './types';
 import { applyCapabilityContract } from './withPicoCapabilities';
 import {
@@ -134,6 +135,9 @@ export const withPicoAndroidManifest: ConfigPlugin<ResolvedPicoOptions> = (confi
       // core window listener reads, and the panel activity openPanel()
       // launches with a pico.vr.position of its own.
       applyWindowContract(manifest, options);
+      // Android 16 App Functions: the AppFunctionService entry, present only
+      // while the appFunctions option declares a function.
+      applyAppFunctionsContract(manifest, options.appFunctions);
       await AndroidConfig.Manifest.writeAndroidManifestAsync(picoManifestPath, manifest);
       console.log(`✅ Created PICO-specific AndroidManifest at: ${picoManifestPath}`);
 

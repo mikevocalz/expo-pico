@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PICO_CLI_PACKAGE } from '../pico-cli.mjs';
 import { acceptance } from './acceptance.mjs';
+import { appFunction } from './appfunction.mjs';
 import { artifact } from './artifact.mjs';
 import { EXIT, PicoError, createContext, parse } from './core.mjs';
 import { build, devices, install, launch, run } from './device.mjs';
@@ -33,6 +34,7 @@ export const COMMANDS = {
   interact,
   artifact,
   emulator,
+  'app-function': appFunction,
   acceptance,
 };
 

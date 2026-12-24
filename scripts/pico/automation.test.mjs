@@ -37,6 +37,7 @@ test('every command plans in --dry-run without starting a process, inside the CL
     accessibility: ['--device', SERIAL],
     devices: ['--device', SERIAL],
     emulator: ['start', '--avd', 'Pico_Emulator_6_0'],
+    'app-function': ['invoke', '--device', SERIAL, '--function', 'getRuntimeInfo'],
     acceptance: ['--target', 'emulator', '--avd', 'Pico_Emulator_6_0'],
     compare: null, // reads two files and calls nothing
     interact: null, // needs a script file; covered below
