@@ -17,6 +17,9 @@ exports.wrapNativeCall = wrapNativeCall;
  * - NOT_IMPLEMENTED: method exists but native wiring is not yet complete (seam pending)
  * - NOT_SUPPORTED: feature is unavailable on this OS version or target profile
  * - BILLING_UNAVAILABLE / PURCHASE_*: shared across expo-pico-iap and expo-pico-subscription
+ * - CANCELLED: the user or the system cancelled a call that is not a purchase
+ * - NOT_SIGNED_IN: the call needs a signed-in PICO user
+ * - NOT_FOUND: the service has no record of the requested item
  * - All packages use these codes exclusively — no package-local raw Error is permitted
  */
 exports.PicoErrorCode = {
@@ -37,6 +40,10 @@ exports.PicoErrorCode = {
     PURCHASE_CANCELLED: 'PURCHASE_CANCELLED',
     PURCHASE_ALREADY_OWNED: 'PURCHASE_ALREADY_OWNED',
     PRODUCT_NOT_FOUND: 'PRODUCT_NOT_FOUND',
+    // ─── Call outcome ─────────────────────────────────────────────────────────
+    CANCELLED: 'CANCELLED',
+    NOT_SIGNED_IN: 'NOT_SIGNED_IN',
+    NOT_FOUND: 'NOT_FOUND',
     // ─── Fallback ─────────────────────────────────────────────────────────────
     UNKNOWN: 'UNKNOWN',
 };
@@ -106,17 +113,55 @@ function invalidArgumentError(pkg, method, detail) {
     });
 }
 /**
+ * Prefixes Kotlin puts at the start of a rejection message, and the code each
+ * one means. A prefix that is already a `PicoErrorCode` name (`NOT_IMPLEMENTED`,
+ * `SERVICE_UNAVAILABLE`, `CANCELLED`, `PURCHASE_CANCELLED`, ...) maps to itself
+ * and needs no row. Add a row only for a native prefix with another name.
+ */
+const NATIVE_PREFIX_ALIASES = {
+    // PPS 1.x has no such service or option, so the call can never work here.
+    NOT_IN_PPS_1_0: exports.PicoErrorCode.NOT_SUPPORTED,
+    UNSUPPORTED_FILTER: exports.PicoErrorCode.NOT_SUPPORTED,
+    // The PPS native library did not load, so its enum values cannot be read.
+    PPS_ENUM_UNAVAILABLE: exports.PicoErrorCode.SERVICE_UNAVAILABLE,
+    UNKNOWN_SKU: exports.PicoErrorCode.PRODUCT_NOT_FOUND,
+    ROOM_NOT_FOUND: exports.PicoErrorCode.NOT_FOUND,
+    // The React host has no application context or foreground activity yet.
+    NO_CONTEXT: exports.PicoErrorCode.INITIALIZATION_FAILED,
+    NO_ACTIVITY: exports.PicoErrorCode.INITIALIZATION_FAILED,
+    // The app manifest has no `pvr.app.id`, so the push client cannot register.
+    PICO_APP_ID_MISSING: exports.PicoErrorCode.INITIALIZATION_FAILED,
+};
+/**
+ * `PREFIX: detail`, optionally behind the Java class name. Nitro rejects a
+ * Kotlin Promise with a plain Error whose message is the throwable's
+ * `toString()`, so `IllegalStateException("NOT_SIGNED_IN: ...")` arrives as
+ * `java.lang.IllegalStateException: NOT_SIGNED_IN: ...`.
+ */
+const NATIVE_PREFIX_PATTERN = /^(?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*: )?([A-Z][A-Z0-9_]*): /;
+function codeFromNativeMessage(nativeMessage) {
+    const prefix = NATIVE_PREFIX_PATTERN.exec(nativeMessage)?.[1];
+    if (prefix === undefined)
+        return exports.PicoErrorCode.UNKNOWN;
+    if (Object.prototype.hasOwnProperty.call(NATIVE_PREFIX_ALIASES, prefix)) {
+        return NATIVE_PREFIX_ALIASES[prefix];
+    }
+    if (Object.prototype.hasOwnProperty.call(exports.PicoErrorCode, prefix)) {
+        return exports.PicoErrorCode[prefix];
+    }
+    return exports.PicoErrorCode.UNKNOWN;
+}
+/**
  * Normalizes a native module rejection into a typed PicoServiceError.
- * Maps known PicoErrorCode strings. Nitro Kotlin rejections can arrive as
- * plain Error objects, so preserve the explicit NOT_IMPLEMENTED prefix used
- * by unfinished native APIs when there is no recognized structured code.
+ * A recognized structured `code` wins. Without one, the code comes from the
+ * prefix at the start of the native message (see `NATIVE_PREFIX_ALIASES`),
+ * and anything else is UNKNOWN.
  */
 function nativeRejectionError(pkg, method, nativeCode, nativeMessage) {
-    const explicitCode = exports.PicoErrorCode[nativeCode] ?? exports.PicoErrorCode.UNKNOWN;
-    const code = explicitCode === exports.PicoErrorCode.UNKNOWN &&
-        /^(?:java\.lang\.IllegalStateException: )?NOT_IMPLEMENTED:/.test(nativeMessage)
-        ? exports.PicoErrorCode.NOT_IMPLEMENTED
-        : explicitCode;
+    const explicitCode = Object.prototype.hasOwnProperty.call(exports.PicoErrorCode, nativeCode)
+        ? exports.PicoErrorCode[nativeCode]
+        : exports.PicoErrorCode.UNKNOWN;
+    const code = explicitCode === exports.PicoErrorCode.UNKNOWN ? codeFromNativeMessage(nativeMessage) : explicitCode;
     return new PicoServiceError({
         code,
         packageName: pkg,

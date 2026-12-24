@@ -6,6 +6,9 @@
  * - NOT_IMPLEMENTED: method exists but native wiring is not yet complete (seam pending)
  * - NOT_SUPPORTED: feature is unavailable on this OS version or target profile
  * - BILLING_UNAVAILABLE / PURCHASE_*: shared across expo-pico-iap and expo-pico-subscription
+ * - CANCELLED: the user or the system cancelled a call that is not a purchase
+ * - NOT_SIGNED_IN: the call needs a signed-in PICO user
+ * - NOT_FOUND: the service has no record of the requested item
  * - All packages use these codes exclusively — no package-local raw Error is permitted
  */
 export declare const PicoErrorCode: {
@@ -21,6 +24,9 @@ export declare const PicoErrorCode: {
     readonly PURCHASE_CANCELLED: "PURCHASE_CANCELLED";
     readonly PURCHASE_ALREADY_OWNED: "PURCHASE_ALREADY_OWNED";
     readonly PRODUCT_NOT_FOUND: "PRODUCT_NOT_FOUND";
+    readonly CANCELLED: "CANCELLED";
+    readonly NOT_SIGNED_IN: "NOT_SIGNED_IN";
+    readonly NOT_FOUND: "NOT_FOUND";
     readonly UNKNOWN: "UNKNOWN";
 };
 export type PicoErrorCode = (typeof PicoErrorCode)[keyof typeof PicoErrorCode];
@@ -61,9 +67,9 @@ export declare function notSupportedError(pkg: string, method: string, reason: s
 export declare function invalidArgumentError(pkg: string, method: string, detail: string): PicoServiceError;
 /**
  * Normalizes a native module rejection into a typed PicoServiceError.
- * Maps known PicoErrorCode strings. Nitro Kotlin rejections can arrive as
- * plain Error objects, so preserve the explicit NOT_IMPLEMENTED prefix used
- * by unfinished native APIs when there is no recognized structured code.
+ * A recognized structured `code` wins. Without one, the code comes from the
+ * prefix at the start of the native message (see `NATIVE_PREFIX_ALIASES`),
+ * and anything else is UNKNOWN.
  */
 export declare function nativeRejectionError(pkg: string, method: string, nativeCode: string, nativeMessage: string): PicoServiceError;
 /**
