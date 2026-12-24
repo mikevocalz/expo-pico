@@ -54,7 +54,7 @@
     "pico:launch": "node scripts/pico-cli.mjs launch",
     "pico:capture": "node scripts/pico-cli.mjs capture",
     "test:pico-cli": "node --test scripts/pico-cli.test.mjs",
-    "test:scripts": "node --test scripts/android-patches.test.mjs scripts/nitro-peers.test.mjs scripts/pack-contents.test.mjs scripts/pico-cli.test.mjs scripts/release-manifest.test.mjs scripts/eskiu-release.test.mjs",
+    "test:scripts": "node --test scripts/android-patches.test.mjs scripts/nitro-peers.test.mjs scripts/pack-contents.test.mjs scripts/pico-cli.test.mjs scripts/pico/skills.test.mjs scripts/pico/skills.install.test.mjs scripts/release-manifest.test.mjs scripts/eskiu-release.test.mjs",
     "test:release-runtime": "node --test scripts/release-manifest.test.mjs scripts/eskiu-release.test.mjs",
     "audit:native-bridge": "node scripts/audit-native-bridge.mjs",
     "audit:native-bridge:strict": "node scripts/audit-native-bridge.mjs --strict",
@@ -66,7 +66,10 @@
     "pico:setup": "npx --yes @picoxr/pico-cli@1.0.0 setup",
     "pico:plugins:update": "npx --yes @picoxr/pico-cli@1.0.0 plugin update",
     "pico:knowledge:list": "npx --yes @picoxr/pico-cli@1.0.0 knowledge list",
-    "pico:workflow:list": "npx --yes @picoxr/pico-cli@1.0.0 workflow list"
+    "pico:workflow:list": "npx --yes @picoxr/pico-cli@1.0.0 workflow list",
+    "pico:skills:install": "node scripts/pico/skills.mjs install",
+    "pico:skills:list": "node scripts/pico/skills.mjs list",
+    "pico:skills:verify": "node scripts/pico/skills.mjs verify"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.0",

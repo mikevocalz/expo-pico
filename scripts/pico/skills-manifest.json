@@ -1,0 +1,355 @@
+{
+  "schema": 1,
+  "source": {
+    "pack": "PICO Intelligence Plugins",
+    "repository": "https://github.com/Pico-Developer/PICO-Intelligent-Plugins",
+    "license": "Apache-2.0",
+    "marketplace": "pico-xr",
+    "reference": "https://developer.picoxr.com/document/pico-cli/skill-ref/",
+    "cli": "@picoxr/pico-cli@1.0.0",
+    "testedPackVersion": "1.0.1"
+  },
+  "profiles": {
+    "expo-viro": {
+      "appliesToThisRepository": true,
+      "plugin": "pico-general-agentic-tools",
+      "installedBy": "pico-cli setup (user level)",
+      "summary": "General skills that work on an Expo, React Native, Viro and OpenXR app without configuring a PICO project platform."
+    },
+    "native-spatial-sdk": {
+      "appliesToThisRepository": false,
+      "plugin": "pico-spatial-agentic-tools",
+      "installedBy": "pico-cli project configure --platform spatial (project level)",
+      "summary": "Skills for a native Kotlin PICO Spatial SDK project.",
+      "rule": "Do not run here. Never load these skills for this repository and never run `pico-cli project configure --platform spatial` against it. Use them only inside a separate native PICO Spatial SDK project."
+    }
+  },
+  "skills": [
+    {
+      "name": "pico-env-doctor",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "host",
+      "task": "Environment check",
+      "use": "Diagnose the CLI, the installed plugin, the agent host and the shared tools before device work, or when a skill is missing.",
+      "pairsWith": ["yarn pico:skills:verify", "yarn pico:doctor"]
+    },
+    {
+      "name": "pico-cli",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "host",
+      "task": "CLI command discovery",
+      "use": "Find the command family, flags and JSON output for a task before running a command the wrapper does not cover.",
+      "pairsWith": ["yarn pico:cli", "yarn pico:workflow:list"]
+    },
+    {
+      "name": "pico-cli-device-target",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "device-or-emulator",
+      "task": "Device targeting",
+      "use": "Classify the ADB target as a PICO headset or an emulator, then pass its serial to every wrapper command.",
+      "pairsWith": ["yarn pico:devices"]
+    },
+    {
+      "name": "pico-emulator-usage",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "device-or-emulator",
+      "task": "Build, install, launch, logs and emulator",
+      "use": "Install and launch the PICO flavor APK, read logcat and files, and manage the emulator lifecycle.",
+      "pairsWith": [
+        "yarn example:assemble:pico",
+        "yarn pico:install",
+        "yarn pico:launch",
+        "yarn pico:capture"
+      ]
+    },
+    {
+      "name": "pico-cli-screenshot",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "device-or-emulator",
+      "task": "Screenshots",
+      "use": "Capture and validate a still image of the running app as evidence.",
+      "pairsWith": ["yarn pico:capture"]
+    },
+    {
+      "name": "capture-camera",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "device-or-emulator",
+      "task": "Camera moves and recordings",
+      "use": "Set a viewpoint, orbit a subject or record continuous video when a still screenshot is not enough.",
+      "pairsWith": ["yarn pico:cli"]
+    },
+    {
+      "name": "pico-app-performance-check",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "device",
+      "task": "Performance",
+      "use": "Sample average FPS of the running Viro and OpenXR app on a physical headset. It does not measure on the emulator.",
+      "pairsWith": ["yarn pico:launch", "yarn pico:cli"]
+    },
+    {
+      "name": "pico-app-function",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "device",
+      "task": "App functions and device state",
+      "use": "Read battery and display state, hold the screen awake, recenter the view or use the clipboard around a device test. The emulator registers no App Functions.",
+      "pairsWith": ["yarn pico:cli"]
+    },
+    {
+      "name": "pico-app-interaction",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": false,
+      "needs": "device-or-emulator",
+      "task": "Operating the 2D panel",
+      "use": "Operate published accessibility nodes of the Android panel activity and confirm the result. Viro's scene graph publishes no nodes, so report that limit instead of sending guessed coordinates.",
+      "pairsWith": ["yarn pico:cli"]
+    },
+    {
+      "name": "knowledge-query",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "host",
+      "task": "PICO SDK and OS questions",
+      "use": "Check an API or behavior against a PICO OS, runtime or SDK version. Keep OS 5 OpenXR and OS 6 Spatial answers apart.",
+      "pairsWith": ["yarn pico:knowledge:list"]
+    },
+    {
+      "name": "pico-project-icon",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "host",
+      "task": "Launcher icons",
+      "use": "Generate layered Android launcher icon resources into a scratch directory, then wire them through the Expo config plugin. Do not write into example/android, which prebuild regenerates.",
+      "pairsWith": ["yarn pico:cli", "yarn example:prebuild:android"]
+    },
+    {
+      "name": "pico-openusd-mesh",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "expo-viro",
+      "required": true,
+      "needs": "host",
+      "task": "OpenUSD mesh assets",
+      "use": "Generate a dimensioned static mesh as GLB for a Viro 3D object. Needs CPython 3.9 to 3.14 on the workstation.",
+      "pairsWith": ["yarn pico:skills:verify"]
+    },
+    {
+      "name": "pico-project-setup",
+      "plugin": "pico-general-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Creates a Spatial or Unity project and runs `pico-cli project configure`. It ships in the general plugin, so it is installed, but its configure routes must not run here."
+    },
+    {
+      "name": "spatial-app-dev-workflow",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Build or extend a Kotlin Spatial SDK app."
+    },
+    {
+      "name": "spatial-app-onboarding",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Scaffold the first runnable Spatial SDK project."
+    },
+    {
+      "name": "spatial-quality-review",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Review Spatial SDK code, a diff or a pull request."
+    },
+    {
+      "name": "spatial-sdk-guideline",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Spatial SDK, ECS, container and coordinate guidance."
+    },
+    {
+      "name": "spatial-sdk-scene-builder",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Create and validate code-owned Kotlin Entity scenes."
+    },
+    {
+      "name": "spatial-sdk-update",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Upgrade the Spatial SDK, Gradle, AGP, Kotlin and NDK of a Spatial project."
+    },
+    {
+      "name": "spatial-design-to-app",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Implement a design with SpatialUI and Kotlin."
+    },
+    {
+      "name": "pico-spatial-app-designer",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Turn requirements into a Spatial app design."
+    },
+    {
+      "name": "spatial-accessibility",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Author and audit Spatial accessibility Contracts."
+    },
+    {
+      "name": "scene-inspector",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Inspect live Spatial Entities and Components. It cannot read Viro's scene graph."
+    },
+    {
+      "name": "spatial-editor",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Create and package Spatial Editor scenes."
+    },
+    {
+      "name": "spatial-bundle-scene-reader",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Read a Spatial Editor scene package."
+    },
+    {
+      "name": "spatial-app-performance-workflow",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Capture, analyze and repair Spatial app performance end to end."
+    },
+    {
+      "name": "spatial-app-performance-analysis",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Analyze Spatial, Binder, memory or CPU scheduling evidence."
+    },
+    {
+      "name": "spatial-app-performance-analysis-ext",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": false,
+      "use": "Analyze power, thermal and RenderDoc evidence. Listed in the skill reference, absent from pack 1.0.1."
+    },
+    {
+      "name": "spatialml",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Add SpatialML pipelines to a Kotlin Spatial app."
+    },
+    {
+      "name": "spatialml-debugging",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Diagnose Kotlin SpatialML services."
+    },
+    {
+      "name": "porting-android-app",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Port a 2D Android app to PICO Spatial."
+    },
+    {
+      "name": "threejs-to-spatial",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": true,
+      "use": "Convert a Three.js, WebGL or WebXR project to a Spatial app. It does not target React Three Fiber or Viro."
+    },
+    {
+      "name": "pico-workflow-integrator",
+      "plugin": "pico-spatial-agentic-tools",
+      "profile": "native-spatial-sdk",
+      "required": false,
+      "inPack": false,
+      "use": "Integrate a Workflow into pico-cli. Listed in the skill reference, absent from pack 1.0.1."
+    }
+  ],
+  "notIncluded": [
+    {
+      "name": "pico-auth-cli",
+      "plugin": "pico-general-agentic-tools",
+      "reason": "Signs in to PICO developer services. No workflow in this repository needs a PICO login; PPS credentials come from the Expo config plugin options."
+    },
+    {
+      "name": "pico-aps-cli",
+      "plugin": "pico-general-agentic-tools",
+      "reason": "Queries PICO AI Generation Service credits, which the skill reports as available in the CN region only."
+    },
+    {
+      "name": "pico-sgs-cli",
+      "plugin": "pico-general-agentic-tools",
+      "reason": "Cloud 3D generation through PICO AI Generation Service, CN region only and billed in credits. Use pico-openusd-mesh for procedural assets."
+    },
+    {
+      "name": "pico-release-cli",
+      "plugin": "pico-general-agentic-tools",
+      "reason": "Manages VibeLab drafts and submissions. This repository releases npm packages and release branches, not VibeLab apps."
+    },
+    {
+      "name": "release-to-vibelab",
+      "plugin": "pico-general-agentic-tools",
+      "reason": "Orchestrates a VibeLab release. Same reason as pico-release-cli."
+    }
+  ],
+  "notIncludedPlugins": [
+    {
+      "plugin": "pico-unity-agentic-tools",
+      "reason": "Unity skills arrive only through `pico-cli project configure --platform unity`. This repository has no Unity project, so that command must not run here either."
+    }
+  ]
+}
