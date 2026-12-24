@@ -151,13 +151,13 @@ internal object SpatialContainerBridge {
 
   /**
    * Resizes, minimizes or restores the WindowContainer hosting [activity].
-   * Returns null on success, otherwise the reason. [inFullSpace] is read by
-   * the caller because the SDK refuses to minimize or restore outside it.
+   * Returns null on success, otherwise the reason. [inSharedSpace] is read by
+   * the caller because the SDK only minimizes or restores in Full Space.
    */
   fun setWindowContainerProperties(
     activity: Activity,
     props: WindowContainerProperties,
-    inFullSpace: Boolean,
+    inSharedSpace: Boolean,
   ): Throwable? {
     notReadyError("setWindowContainerProperties")?.let { return it }
     val width = props.widthDp
@@ -166,7 +166,7 @@ internal object SpatialContainerBridge {
     if ((width == null) != (height == null)) {
       return IllegalArgumentException("INVALID_ARGUMENT: widthDp and heightDp have to be set together.")
     }
-    if (minimized != null && !inFullSpace) {
+    if (minimized != null && inSharedSpace) {
       return IllegalStateException(
         "NOT_IN_FULL_SPACE: the SDK minimizes or restores a WindowContainer only while the app is in Full Space."
       )

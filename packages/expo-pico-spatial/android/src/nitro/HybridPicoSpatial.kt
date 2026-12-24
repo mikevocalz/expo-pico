@@ -65,7 +65,7 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
       ?: return Promise.rejected(noActivity("requestFullSpace"))
     val promise = Promise<Unit>()
     try {
-      SpatialSpaceBridge.requestFullSpace(activity) { failure ->
+      SpatialSpaceBridge.requestFullSpace(activity, this) { failure ->
         if (failure == null) promise.resolve(Unit) else promise.reject(failure)
       }
     } catch (error: Throwable) {
@@ -96,8 +96,10 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
     val activity = NitroModules.applicationContext?.currentActivity
       ?: return Promise.rejected(noActivity("setWindowContainerProperties"))
     val failure = try {
-      val inFullSpace = SpatialSpaceBridge.spaceState(activity) == PicoSpaceState.FULL_SPACE
-      SpatialContainerBridge.setWindowContainerProperties(activity, props, inFullSpace)
+      // UNKNOWN is left to the SDK, which answers false when no Stage is open.
+      val inSharedSpace = props.minimized != null &&
+        SpatialSpaceBridge.spaceState(activity) == PicoSpaceState.SHARED_SPACE
+      SpatialContainerBridge.setWindowContainerProperties(activity, props, inSharedSpace)
     } catch (error: Throwable) {
       bridgeUnavailable("setWindowContainerProperties", error)
     }
@@ -134,7 +136,7 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
       sdkLinked = status.sdkLinked,
       spatialPlatform = status.spatialPlatform,
       reason = status.reason,
-      lastError = SpatialContainerBridge.lastError,
+      lastError = runCatching { SpatialContainerBridge.lastError }.getOrNull(),
     )
   }
 
@@ -248,7 +250,7 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
     listenerIds.clear()
     guardBridge("dispose", Unit) {
       ids.forEach { SpatialSpaceBridge.removeListener(it) }
-      SpatialSpaceBridge.cancelPendingRequest("the JS runtime that made the request was torn down.")
+      SpatialSpaceBridge.cancelPendingRequest(this, "the JS runtime that made the request was torn down.")
     }
     guardTracking("dispose", Unit) { ids.forEach { SpatialTrackingBridge.removeListener(it) } }
     super.dispose()

@@ -117,10 +117,11 @@ async function changeSpace(method: 'requestFullSpace' | 'exitFullSpace'): Promis
   if (!getPicoCapabilities().windowContainer) return false;
   try {
     await spatial()[method]();
-    refreshPicoCapabilities();
     return true;
   } catch {
     return false;
+  } finally {
+    refreshPicoCapabilities();
   }
 }
 

@@ -183,11 +183,11 @@ let watchingSpaceState = false;
 // subscription lasts for the life of the app.
 function watchSpaceState(): void {
   if (watchingSpaceState) return;
-  watchingSpaceState = true;
   try {
     require('@expo-pico/spatial').addSpaceStateListener(() => {
       cached = buildCapabilities();
     });
+    watchingSpaceState = true;
   } catch {
     // @expo-pico/spatial is not installed, so there is nothing to watch.
   }

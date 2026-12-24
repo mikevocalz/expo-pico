@@ -32,10 +32,10 @@ internal object SpatialSpaceBridge {
 
   private var lastDelivered: PicoSpaceState = PicoSpaceState.UNKNOWN
 
-  // The request whose result is still owed. The SDK reports a result only
-  // when its framework call returns, so a request can stay here until the
-  // next one replaces it.
-  private val pending = AtomicReference<((Throwable?) -> Unit)?>(null)
+  // The request whose result is still owed, with the object that made it. The
+  // SDK reports a result only when its framework call returns, so a request
+  // can stay here until the next request or exit settles it.
+  private val pending = AtomicReference<Pair<Any, (Throwable?) -> Unit>?>(null)
 
   /** `ContextExt.getSelfSpaceState`. UNKNOWN when the SDK can't be asked or the read throws. */
   fun spaceState(context: Context): PicoSpaceState {
@@ -51,24 +51,27 @@ internal object SpatialSpaceBridge {
   /**
    * Opens this module's Stage and calls [complete] once with null when the OS
    * allowed it, or with the reason it did not. Completes at once when the app
-   * is in Full Space already. A request still waiting when another arrives is
-   * completed with CANCELLED.
+   * is in Full Space already, along with any request still waiting. A request
+   * still waiting when another has to be sent is completed with CANCELLED.
+   * [owner] is what [cancelPendingRequest] matches on.
    */
-  fun requestFullSpace(activity: Activity, complete: (Throwable?) -> Unit) {
+  fun requestFullSpace(activity: Activity, owner: Any, complete: (Throwable?) -> Unit) {
     SpatialContainerBridge.notReadyError("requestFullSpace")?.let {
       complete(it)
       return
     }
     val context = activity.applicationContext
     if (spaceState(context) == PicoSpaceState.FULL_SPACE) {
+      pending.getAndSet(null)?.second?.invoke(null)
       complete(null)
       return
     }
-    pending.getAndSet(complete)?.invoke(
+    val request = owner to complete
+    pending.getAndSet(request)?.second?.invoke(
       IllegalStateException("CANCELLED: a newer requestFullSpace call replaced this one before the OS answered.")
     )
     val settle = { failure: Throwable? ->
-      if (pending.compareAndSet(complete, null)) complete(failure)
+      if (pending.compareAndSet(request, null)) complete(failure)
       notifyIfChanged(context)
     }
     try {
@@ -99,9 +102,11 @@ internal object SpatialSpaceBridge {
     }
   }
 
-  /** Completes the request still waiting, if any, with CANCELLED. */
-  fun cancelPendingRequest(why: String) {
-    pending.getAndSet(null)?.invoke(IllegalStateException("CANCELLED: $why"))
+  /** Completes the request still waiting with CANCELLED, if [owner] made it. */
+  fun cancelPendingRequest(owner: Any, why: String) {
+    val request = pending.get() ?: return
+    if (request.first !== owner || !pending.compareAndSet(request, null)) return
+    request.second(IllegalStateException("CANCELLED: $why"))
   }
 
   /**
@@ -110,6 +115,9 @@ internal object SpatialSpaceBridge {
    */
   fun exitFullSpace(context: Context): Throwable? {
     SpatialContainerBridge.notReadyError("exitFullSpace")?.let { return it }
+    pending.getAndSet(null)?.second?.invoke(
+      IllegalStateException("CANCELLED: exitFullSpace was called before the OS answered.")
+    )
     if (spaceState(context) == PicoSpaceState.SHARED_SPACE) return null
     val closed = try {
       SpatialContainerCalls.closeStage(STAGE_NAME)
@@ -142,22 +150,23 @@ internal object SpatialSpaceBridge {
     listeners = listeners - id
   }
 
-  // Runs on whichever thread the SDK reports on. The lock covers only the
-  // comparison, so no listener is called while it is held.
+  // Runs on whichever thread the SDK reports on. The read and the comparison
+  // share the lock so two threads can't record their reads out of order; the
+  // listeners are called after it is released.
   private fun notifyIfChanged(context: Context) {
     val current = listeners.values
     if (current.isEmpty()) return
-    val state = spaceState(context)
-    if (!markDelivered(state)) return
+    val state = readIfChanged(context) ?: return
     current.forEach { listener ->
       runCatching { listener(state) }.onFailure { SpatialContainerBridge.recordFailure("space state listener", it) }
     }
   }
 
   @Synchronized
-  private fun markDelivered(state: PicoSpaceState): Boolean {
-    if (state == lastDelivered) return false
+  private fun readIfChanged(context: Context): PicoSpaceState? {
+    val state = spaceState(context)
+    if (state == lastDelivered) return null
     lastDelivered = state
-    return true
+    return state
   }
 }
