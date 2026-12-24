@@ -197,6 +197,11 @@ describe('wrapNativeCall', () => {
       'java.lang.IllegalStateException: PPS_ENUM_UNAVAILABLE: could not read',
       'SERVICE_UNAVAILABLE',
     ],
+    ['java.lang.IllegalStateException: NOT_IN_FULL_SPACE: eye tracking', 'NOT_SUPPORTED'],
+    ['java.lang.IllegalStateException: DEVICE_NOT_SUPPORTED: eye tracking', 'NOT_SUPPORTED'],
+    ['java.lang.IllegalStateException: NOT_SPATIAL_PLATFORM: eye tracking', 'NOT_SUPPORTED'],
+    ['java.lang.IllegalStateException: WITHOUT_PERMISSION: eye tracking', 'PERMISSION_DENIED'],
+    ['java.lang.IllegalStateException: SDK_NOT_LINKED: eye tracking', 'SERVICE_UNAVAILABLE'],
     ['com.margelo.nitro.expopico.account.PicoCancelledException: CANCELLED: login', 'CANCELLED'],
     [
       'com.margelo.nitro.expopico.iap.PicoPurchaseCancelledException: PURCHASE_CANCELLED: purchase',

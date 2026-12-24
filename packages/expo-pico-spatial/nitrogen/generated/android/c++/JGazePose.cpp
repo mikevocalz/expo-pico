@@ -7,6 +7,7 @@
 
 #include <ExpoPicoSpatial/private/JGazePose.hpp>
 #include <ExpoPicoSpatial/private/JSpatialVec3.hpp>
+#include <ExpoPicoSpatial/private/JSpatialQuat.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
@@ -16,14 +17,15 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::spatial::JGazePose> JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JGazePose>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::spatial::JGazePose::create(JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "position"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "direction"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "valid"))));
+    return margelo::nitro::expopico::spatial::JGazePose::create(JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "position"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialQuat>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rotation"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "direction"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "timestamp"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JGazePose>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::spatial::JGazePose> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "position"), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::toJSI(runtime, value->getPosition()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "rotation"), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialQuat>>::toJSI(runtime, value->getRotation()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "direction"), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::toJSI(runtime, value->getDirection()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "valid"), JSIConverter<jboolean>::toJSI(runtime, value->getValid()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "timestamp"), JSIConverter<jdouble>::toJSI(runtime, value->getTimestamp()));
     return object;
   }
 
@@ -31,7 +33,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "position"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "direction"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "valid")));
+    return JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "position"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialQuat>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rotation"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "direction"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "timestamp")));
   }
 
 } // namespace margelo::nitro

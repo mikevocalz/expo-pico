@@ -232,6 +232,26 @@ jobs:
           "$nm_bin" -D --defined-only "$so/lib/arm64-v8a/libExpoPicoCore.so" | tee "$so/syms.txt" | grep -E 'expo_pico_icon_mesh_(size|fill)|iconMeshFill'
           grep -q ' T expo_pico_icon_mesh_fill' "$so/syms.txt"
 
+  # Runs the real pinned PICO CLI: --help for every subcommand and flag that
+  # scripts/pico/ passes, plus its no-device payloads. The fetch is its own
+  # step, so a registry outage fails there and a removed flag fails in the test.
+  pico-cli-contract:
+    runs-on: ubuntu-latest
+    env:
+      PICO_CLI_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+      - run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Fetch the pinned PICO CLI (a failure here is the npm registry)
+        run: |
+          pin=$(node -e "import('./scripts/pico-cli.mjs').then((m) => console.log(m.PICO_CLI_PACKAGE))")
+          npx --yes "$pin" --version
+      - name: CLI command contract
+        run: yarn test:pico-contract
+
   # The pico flavor, built the way an app developer builds it: export a PICO
   # app ID, prebuild, assemble. The ID here is registered for no package, so
   # the APK compiles and links but PICO OS would close it at launch
@@ -274,3 +294,5 @@ jobs:
           if grep -iE '"(com\.oculus|oculus\.|horizonos|com\.meta\.)' pico.txt; then exit 1; fi
           grep -q 'expo.modules.pico.IMMERSIVE_ACTIVITY' pico.txt
           grep -q 'expo.modules.pico.PicoPanelActivity' pico.txt
+      # The same APK through the automation layer: ABI, manifest, OpenXR loader, 16 KB alignment.
+      - run: yarn pico:artifact --json

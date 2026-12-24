@@ -27,6 +27,7 @@
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <ExpoPicoSpatial/private/JSpatialLayoutBridgeStatus.hpp>
+#include <ExpoPicoSpatial/private/JTrackingSupportState.hpp>
 #include <ExpoPicoSpatial/private/JGazePose.hpp>
 #include <ExpoPicoSpatial/private/JSceneMeshRaw.hpp>
 #include <ExpoPicoSpatial/private/JSpatialPose.hpp>
@@ -35,7 +36,7 @@
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <ExpoPicoSpatial/private/JCallback_void_SceneMeshRaw.hpp>
 #include <ExpoPicoSpatial/private/JCallback_void_std__unordered_map_std__string__double_.hpp>
-#include <ExpoPicoSpatial/private/JCallback_void_std__vector_SpatialBodyJoint_.hpp>
+#include <ExpoPicoSpatial/private/JCallback_void_std__vector_SpatialBodyJoint__double.hpp>
 #include <ExpoPicoSpatial/private/JSpatialBodyJoint.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
@@ -93,10 +94,8 @@ namespace margelo::nitro::expopico::spatial {
     jni::local_ref<JPicoContainerType> getContainerType();
     jni::local_ref<JOptional<jni::JString>> getSpatialSdkVersion();
     jni::local_ref<JSpatialCapabilities> getCapabilities();
-    jboolean getEyeGazeAvailable();
     jboolean getSceneMeshAvailable();
     jboolean getFaceTrackingAvailable();
-    jboolean getBodyTrackingAvailable();
 
   public:
     // Methods
@@ -107,12 +106,14 @@ namespace margelo::nitro::expopico::spatial {
     jni::local_ref<JSpatialLayoutBridgeStatus> getLayoutBridgeStatus();
     jboolean openWindowContainer(const jni::local_ref<jni::JString>& id, const jni::local_ref<JOptional<jni::JString>>& tag);
     jboolean closeWindowContainer(const jni::local_ref<jni::JString>& id, const jni::local_ref<JOptional<jni::JString>>& tag);
+    jni::local_ref<JTrackingSupportState> getEyeGazeSupportState();
     jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JGazePose>>>> getGazeSnapshot();
     jdouble addGazeListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_GazePose::JavaPart>>& listener);
     jni::local_ref<JTypedPromise<jni::local_ref<JSceneMeshRaw>>> getSceneMesh();
     jdouble addSceneMeshUpdateListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_SceneMeshRaw::JavaPart>>& listener);
     jdouble addFaceListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_std__unordered_map_std__string__double_::JavaPart>>& listener);
-    jdouble addBodyListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_std__vector_SpatialBodyJoint_::JavaPart>>& listener);
+    jni::local_ref<JTrackingSupportState> getBodyTrackingSupportState();
+    jdouble addBodyListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_std__vector_SpatialBodyJoint__double::JavaPart>>& listener);
     void removeListener(jdouble id);
 
   public:

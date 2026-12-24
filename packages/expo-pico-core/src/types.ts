@@ -219,8 +219,11 @@ export type PicoDeclaredCapabilities = {
  * Per-capability three-layer snapshot:
  *   - `declared`:               was it flipped on at prebuild?
  *   - `systemFeatureAvailable`: does the device report it? (null when no feature key)
- *   - `sdkAvailable`:           did a PICO SDK class resolve on the classpath?
- *   - `fullyAvailable`:         all three green — safe to use the runtime API.
+ *   - `sdkAvailable`:           did a PICO SDK class resolve on the classpath? For
+ *                               passthrough and controller haptics: does the linked
+ *                               Viro renderer build have the call?
+ *   - `fullyAvailable`:         all three green and this package implements the
+ *                               capability — safe to use the runtime API.
  */
 export interface PicoCapabilitySnapshotEntry {
   name: PicoCapabilityName;

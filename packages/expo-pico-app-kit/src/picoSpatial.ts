@@ -1,10 +1,9 @@
-// Pico Spatial SDK wrapper — window container resize, eye gaze, scene
-// mesh, face tracking, body tracking. These ride the legacy PVR-prefixed
-// Spatial SDK 1.x AAR (`com.pvr.spatial:spatial-sdk:1.0.0`), which is
-// NOT on public Maven — distinct from the modern PPS artifacts that
-// expo-pico-core resolves automatically. Each helper degrades gracefully
-// when the legacy Spatial SDK AAR isn't on the classpath: listeners stay
-// quiet, snapshot getters return null, async calls resolve to false.
+// Wrapper over @expo-pico/spatial: window container resize, eye gaze, scene
+// mesh, face tracking, body tracking. Eye gaze and body tracking are backed
+// by the public PICO Spatial SDK 6 tracking artifact; the other surfaces
+// have no native implementation yet. Each helper degrades when its surface
+// is unavailable: listeners stay quiet, snapshot getters resolve null, async
+// calls resolve to false.
 
 import { getPicoCapabilities } from './picoCapabilities';
 
@@ -64,15 +63,15 @@ export async function setWindowContainerProperties(props: WindowProperties): Pro
 
 export type GazePose = {
   position: { x: number; y: number; z: number };
+  rotation: { x: number; y: number; z: number; w: number };
   direction: { x: number; y: number; z: number };
-  valid: boolean;
+  timestamp: number;
 };
 
+// Not gated on getPicoCapabilities(): that snapshot is cached, and eye
+// tracking becomes supported later, once the app is in Full Space and the
+// permission is granted. A listener registered early starts receiving then.
 export function onGaze(cb: (g: GazePose) => void): Subscription {
-  if (!getPicoCapabilities().eyeGaze) {
-    warnOnce('eyeGaze', 'Spatial SDK AAR not on classpath — no gaze data will arrive.');
-    return NULL_SUB;
-  }
   try {
     const s = spatial();
     const sub = s.addGazeListener?.(cb);
@@ -82,10 +81,10 @@ export function onGaze(cb: (g: GazePose) => void): Subscription {
   }
 }
 
-export function getGazeSnapshot(): GazePose | null {
-  if (!getPicoCapabilities().eyeGaze) return null;
+/** Latest gaze frame, or null when eye tracking is unavailable or has no frame yet. */
+export async function getGazeSnapshot(): Promise<GazePose | null> {
   try {
-    return spatial()?.getGazeSnapshot?.() ?? null;
+    return (await spatial()?.getGazeSnapshot?.()) ?? null;
   } catch {
     return null;
   }
@@ -141,16 +140,13 @@ export function onFace(cb: (b: FaceBlendShapes) => void): Subscription {
 // ───────── Body tracking ─────────
 
 export type BodyJoint = {
+  /** The PICO Spatial SDK joint name, for example `left-wrist`. */
   name: string;
   position: [number, number, number];
   rotation: [number, number, number, number];
 };
 
-export function onBody(cb: (joints: BodyJoint[]) => void): Subscription {
-  if (!getPicoCapabilities().bodyTracking) {
-    warnOnce('bodyTracking', 'Spatial SDK AAR not on classpath — body pose unavailable.');
-    return NULL_SUB;
-  }
+export function onBody(cb: (joints: BodyJoint[], timestamp: number) => void): Subscription {
   try {
     const sub = spatial()?.addBodyListener?.(cb);
     return sub && typeof sub.remove === 'function' ? sub : NULL_SUB;

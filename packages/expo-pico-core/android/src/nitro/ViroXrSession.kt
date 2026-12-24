@@ -35,7 +35,7 @@ internal class ViroXrSession private constructor(val view: View) {
   }
 
   companion object {
-    private const val VIEW_CLASS_NAME = "com.viro.core.ViroViewOpenXR"
+    const val VIEW_CLASS_NAME = "com.viro.core.ViroViewOpenXR"
 
     /** Loaded without running its static initializer. Null when the app has no Viro renderer. */
     private val viewClass: Class<*>? by lazy {
@@ -56,6 +56,9 @@ internal class ViroXrSession private constructor(val view: View) {
       resolved
     }
 
+    /** Whether the linked renderer build has [method]. Safe on any thread. */
+    fun has(method: ViroXrMethod): Boolean = methods.containsKey(method)
+
     /**
      * Whether a [call] to [method] can be attempted now: the linked renderer
      * build has the method and the immersive activity is alive.
@@ -65,7 +68,7 @@ internal class ViroXrSession private constructor(val view: View) {
      * activity yet; [current] rejects until it has.
      */
     fun canCall(method: ViroXrMethod): Boolean =
-      methods.containsKey(method) && ImmersiveActivityTracker.immersiveActivity() != null
+      has(method) && ImmersiveActivityTracker.immersiveActivity() != null
 
     /**
      * The session for the immersive activity's Viro view. UI thread only.

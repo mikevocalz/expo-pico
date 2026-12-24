@@ -9,8 +9,7 @@
 
 #include <fbjni/fbjni.h>
 #include <NitroModules/JSIConverter.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
+#include <ExpoPicoSpatial/private/JBodyJointName.hpp>
 #include <ExpoPicoSpatial/private/JSpatialVec3.hpp>
 #include <ExpoPicoSpatial/private/JSpatialQuat.hpp>
 
@@ -22,14 +21,14 @@ namespace margelo::nitro::expopico::spatial {
   struct JSpatialBodyJoint final : public jni::JavaClass<JSpatialBodyJoint> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/spatial/SpatialBodyJoint;";
 
-    static jni::local_ref<JSpatialBodyJoint> create(jni::alias_ref<jni::JString> name, jni::alias_ref<JSpatialVec3> position, jni::alias_ref<JSpatialQuat> rotation) {
+    static jni::local_ref<JSpatialBodyJoint> create(jni::alias_ref<JBodyJointName> name, jni::alias_ref<JSpatialVec3> position, jni::alias_ref<JSpatialQuat> rotation) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JSpatialBodyJoint(jni::alias_ref<jni::JString>, jni::alias_ref<JSpatialVec3>, jni::alias_ref<JSpatialQuat>)>("fromCpp");
+      static const auto create = clazz->getStaticMethod<JSpatialBodyJoint(jni::alias_ref<JBodyJointName>, jni::alias_ref<JSpatialVec3>, jni::alias_ref<JSpatialQuat>)>("fromCpp");
       return create(clazz, name, position, rotation);
     }
 
-    jni::local_ref<jni::JString> getName() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("name");
+    jni::local_ref<JBodyJointName> getName() const {
+      static const auto field = javaClassStatic()->getField<JBodyJointName>("name");
       return getFieldValue(field);
     }
 

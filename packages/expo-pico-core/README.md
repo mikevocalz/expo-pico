@@ -140,6 +140,20 @@ Values marked _(seam)_ are best-known key names pending PICO doc confirmation. E
 | `windows.translucentMainWindow` | `boolean` | `true`  | Translucent main window on PICO builds. See [PICO OS 5 window rules](#pico-os-5-window-rules). |
 | `windows.panelActivity`         | `boolean` | `true`  | Declare `PicoPanelActivity` with its own `pico.vr.position`, for `PicoPanelHost.openPanel()`.  |
 
+### 2D panel
+
+Written to `.MainActivity` and `<application>` in the `pico` / `dual` manifests. Option names match `expo-horizon-core`.
+
+| Option          | Type      | Default | Description                                                     |
+| --------------- | --------- | ------- | --------------------------------------------------------------- |
+| `defaultWidth`  | `string`  | —       | Initial panel width, e.g. `"1024dp"`.                           |
+| `defaultHeight` | `string`  | —       | Initial panel height, e.g. `"640dp"`.                           |
+| `minWidth`      | `string`  | —       | Smallest width the panel may be resized to, e.g. `"600dp"`.     |
+| `minHeight`     | `string`  | —       | Smallest height the panel may be resized to, e.g. `"400dp"`.    |
+| `allowBackup`   | `boolean` | `false` | Allow Android backups. The `mobile` flavor keeps its own value. |
+
+Dimensions must be positive dp strings; anything else stops prebuild with the option's name. `minWidth` and `minHeight` have not been checked on a headset.
+
 ### Toolchain
 
 | Option                    | Type      | Default               | Description                                                                |
@@ -173,6 +187,8 @@ import {
   // Platform / device
   isPicoBuild,
   isPicoDevice,
+  getPicoOsVersion,
+  isPicoOsVersionAtLeast,
   getPicoTargetProfile,
   // XR mode + app type
   getXrMode,
@@ -211,6 +227,12 @@ console.log(getPicoRuntimeInfo());
 //   ...
 // }
 
+// PICO OS version as numbers; null off PICO hardware.
+getPicoOsVersion(); // { major: 5, minor: 15, patch: 7 }
+if (isPicoOsVersionAtLeast('5.15')) {
+  // false on phones and Quest, so shared code can call it unguarded
+}
+
 const report = await getPicoDiagnostics();
 if (report.summary.hasError) {
   console.error(formatDiagnostics(report));
@@ -221,7 +243,7 @@ All device / identity / SDK getters are synchronous. They read compile-time cons
 
 ## Capability runtime
 
-Every prebuild capability flag (eye tracking, passthrough, foveated rendering, boundary, scene mesh, controller haptics, …) has a matching runtime API. Flags that aren't enabled at prebuild time or that the device doesn't support return `null`, `false`, or empty lists, so callers destructure safely without branching.
+Every prebuild capability flag (eye tracking, passthrough, foveated rendering, boundary, scene mesh, controller haptics, …) has a matching runtime API. Most of the XR methods have no native code yet and reject with `NOT_IMPLEMENTED` on a PICO build, so check `capabilities.isAvailable(name)` before calling them.
 
 ```ts
 import { capabilities } from 'expo-pico-core';
@@ -230,18 +252,21 @@ import { capabilities } from 'expo-pico-core';
 const decl = capabilities.getDeclared();
 // { handTracking: true, passthrough: true, eyeTracking: false, ... }
 
-// Three-layer snapshot: declared × systemFeature × sdk × fullyAvailable.
+// Snapshot: declared × systemFeature × sdk × fullyAvailable. fullyAvailable is
+// also false while this package has no native code for the capability.
 const snapshot = await capabilities.getSnapshot();
 
 // Display surfaces. setRefreshRate and setFoveationLevel reject with
-// NOT_IMPLEMENTED in this release.
+// NOT_IMPLEMENTED in this release:
 await capabilities.display.setRefreshRate(90);
 const rates = await capabilities.display.getSupportedRefreshRates();
 await capabilities.display.setFoveationLevel('high');
 // Inside the immersive scene only; calls the Viro renderer's OpenXR view.
 await capabilities.display.setPassthroughEnabled(true);
 
-// Tracking surfaces (PICO SDK gated; null when SDK absent):
+// Tracking, boundary, scene, the controller list and Motion Tracker have no native code
+// in this release: isAvailable() is false and the calls reject with
+// NOT_IMPLEMENTED, so gate every one of them.
 if (await capabilities.isAvailable('eyeTracking')) {
   await capabilities.eye.enable();
   const pose = await capabilities.eye.getPose();

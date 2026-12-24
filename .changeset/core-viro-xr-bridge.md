@@ -17,4 +17,6 @@ Behaviour changes to check in your app:
 - Haptic `durationMs` must be a finite number above 0. Other values reject with `INVALID_ARGUMENT:`.
 - `capabilities.display.isPassthroughActive()` resolves the value this package last requested for the live immersive view, or `null` when it has requested none. The renderer has no getter for the composited state.
 
+- `capabilities.isAvailable('passthrough')` and `capabilities.isAvailable('controllerHaptics')` can now be `true`. In the snapshot their `sdkAvailable` reports whether the linked Viro renderer build has the call, and `sdkClassFound` is `com.viro.core.ViroViewOpenXR` where it was the legacy `PXR_Plugin` class. They do not say whether the app is in the immersive scene; `isPassthroughAvailable()` and `isHapticsAvailable()` do.
+
 `@expo-pico/app-kit`: `haptics.*` and `haptics.isAvailable()` ask `@expo-pico/core` on every call. They read a boot-time snapshot before, which would stay `false` once availability depends on being in the immersive scene.
