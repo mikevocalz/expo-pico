@@ -22,43 +22,43 @@ data class PicoAuthScopeResult(
   val authorizedScopes: Array<String>,
   @DoNotStrip
   @Keep
-  val accessToken: String,
+  val accessToken: String?,
   @DoNotStrip
   @Keep
-  val refreshToken: String,
+  val refreshToken: String?,
   @DoNotStrip
   @Keep
-  val idToken: String,
+  val idToken: String?,
   @DoNotStrip
   @Keep
-  val authCode: String,
+  val authCode: String?,
   @DoNotStrip
   @Keep
-  val userId: String,
+  val userId: String?,
   @DoNotStrip
   @Keep
-  val displayName: String
+  val displayName: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is PicoAuthScopeResult) return false
     return this.authorizedScopes.contentDeepEquals(other.authorizedScopes)
-      && this.accessToken == other.accessToken
-      && this.refreshToken == other.refreshToken
-      && this.idToken == other.idToken
-      && this.authCode == other.authCode
-      && this.userId == other.userId
-      && this.displayName == other.displayName
+      && (this.accessToken == null && other.accessToken == null || this.accessToken != null && other.accessToken != null && this.accessToken == other.accessToken)
+      && (this.refreshToken == null && other.refreshToken == null || this.refreshToken != null && other.refreshToken != null && this.refreshToken == other.refreshToken)
+      && (this.idToken == null && other.idToken == null || this.idToken != null && other.idToken != null && this.idToken == other.idToken)
+      && (this.authCode == null && other.authCode == null || this.authCode != null && other.authCode != null && this.authCode == other.authCode)
+      && (this.userId == null && other.userId == null || this.userId != null && other.userId != null && this.userId == other.userId)
+      && (this.displayName == null && other.displayName == null || this.displayName != null && other.displayName != null && this.displayName == other.displayName)
   }
 
   override fun hashCode(): Int {
     var result = this.authorizedScopes.contentDeepHashCode()
-    result = 31 * result + this.accessToken.hashCode()
-    result = 31 * result + this.refreshToken.hashCode()
-    result = 31 * result + this.idToken.hashCode()
-    result = 31 * result + this.authCode.hashCode()
-    result = 31 * result + this.userId.hashCode()
-    result = 31 * result + this.displayName.hashCode()
+    result = 31 * result + (if (this.accessToken != null) this.accessToken.hashCode() else 0)
+    result = 31 * result + (if (this.refreshToken != null) this.refreshToken.hashCode() else 0)
+    result = 31 * result + (if (this.idToken != null) this.idToken.hashCode() else 0)
+    result = 31 * result + (if (this.authCode != null) this.authCode.hashCode() else 0)
+    result = 31 * result + (if (this.userId != null) this.userId.hashCode() else 0)
+    result = 31 * result + (if (this.displayName != null) this.displayName.hashCode() else 0)
     return result
   }
 
@@ -70,7 +70,7 @@ data class PicoAuthScopeResult(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(authorizedScopes: Array<String>, accessToken: String, refreshToken: String, idToken: String, authCode: String, userId: String, displayName: String): PicoAuthScopeResult {
+    private fun fromCpp(authorizedScopes: Array<String>, accessToken: String?, refreshToken: String?, idToken: String?, authCode: String?, userId: String?, displayName: String?): PicoAuthScopeResult {
       return PicoAuthScopeResult(authorizedScopes, accessToken, refreshToken, idToken, authCode, userId, displayName)
     }
   }

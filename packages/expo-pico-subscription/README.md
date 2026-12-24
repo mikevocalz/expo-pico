@@ -1,6 +1,6 @@
 # expo-pico-subscription
 
-[![partial](https://img.shields.io/badge/PPS_1.x-partial-946200?style=flat-square)](../../README.md#packages)
+[![live](https://img.shields.io/badge/PPS_1.x-live-1F6F3F?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
 PICO platform subscription billing and entitlement for Expo apps.
@@ -28,7 +28,7 @@ if (isAccountAvailable()) {
 ## Status
 
 - Maturity: alpha
-- PICO Platform Service SDK (PPS) linkage: live on `picoDebug` builds. `IapClient` + entitlement helpers from `com.pico.pps:platform-service-iap:1.1.2` (and `…:entitlement:1.0.0`) are pulled automatically from the public Bytedance Maven repo by `expo-pico-core`'s plugin, so no AAR drop is needed. Bridge methods only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time.
+- PICO Platform Service SDK (PPS) linkage: live on `picoDebug` builds. `IapClient` from `com.pico.pps:platform-service-iap:1.1.2` is pulled automatically from the public Bytedance Maven repo by `expo-pico-core`'s plugin, so no AAR drop is needed. Bridge methods only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time.
 - Platform: Android only.
 - Runtime target: PICO OS 6 (PICO 4, 4 Ultra, Swan), New Architecture.
 
@@ -47,10 +47,9 @@ if (isPlatformSdkPresent()) {
 
 Or run `npx expo-pico-doctor --fail-on-warning` before prebuild to catch misconfigs early.
 
-Handles subscription product queries, subscription flows and entitlement
-verification. Kept separate from `expo-pico-iap` because subscriptions have
-a distinct lifecycle (renewal, grace periods, entitlement windows) that does not
-apply to one-time consumable/durable products.
+Reads renewing products, opens the purchase dialog for one, and reads the
+subscription state PPS reports for a SKU. PPS serves all three through its IAP
+client; this package is the subscription-shaped view of it.
 
 ## Installation
 
@@ -78,18 +77,50 @@ import {
   getSubscriptionProducts,
   subscribe,
   getSubscriptionEntitlement,
-  getActiveSubscriptions,
+  getSubscriptions,
 } from '@expo-pico/subscription';
 ```
+
+| Function                          | PPS call                                                                                           | Result                                                              |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `isSubscriptionAvailable()`       | `PicoIapClient.getIapClient(context)`                                                              | `true` when the client resolves.                                    |
+| `getSubscriptionSdkVersion()`     | none                                                                                               | The pinned artifact version, or `'unavailable'`.                    |
+| `getSubscriptionProducts(skus)`   | `IapClient.getProductList(skus, bodyParams)`, every page                                           | The products with `isContinuous` set, as `SubscriptionProduct[]`.   |
+| `subscribe({ sku })`              | `getProductList`, then `IapClient.purchaseProduct(Product, Map)`                                   | `void`. Rejects with `PRODUCT_NOT_FOUND` or `PURCHASE_CANCELLED`.   |
+| `getSubscriptionEntitlement(sku)` | `IapClient.queryProductSubscriptionStatus(sku)`                                                    | `SubscriptionEntitlement`.                                          |
+| `getSubscriptions()`              | `IapClient.getPurchasedProductList(bodyParams)`, every page, then one status call per distinct SKU | `SubscriptionEntitlement[]`, without SKUs PPS reports no state for. |
 
 ### Check entitlement
 
 ```ts
 const entitlement = await getSubscriptionEntitlement('premium_monthly');
-if (entitlement.status === 'active') {
+if (entitlement.status === 'valid' || entitlement.status === 'grace-period') {
   // unlock premium features
 }
 ```
+
+`SubscriptionEntitlement` is the PPS status response field for field:
+
+| Field          | PPS field      | Notes                                                                                                   |
+| -------------- | -------------- | ------------------------------------------------------------------------------------------------------- |
+| `sku`          | `sku`          | The SKU you asked for when PPS names none.                                                              |
+| `status`       | `status`       | `'default' \| 'valid' \| 'invalid' \| 'grace-period' \| 'pause' \| 'expired' \| 'cancel'`               |
+| `periodType`   | `periodType`   | `'invalid' \| 'none' \| 'hour' \| 'day' \| 'week' \| 'month' \| 'quarter' \| 'year'`                    |
+| `cancelReason` | `cancelReason` | `'default' \| 'user-cancels-expiration' \| 'deductionfailed-expired' \| 'no-main-application-interest'` |
+| `startTime`    | `startTime`    | As sent. The artifact does not state the unit.                                                          |
+| `endTime`      | `endTime`      | As sent. The artifact does not state the unit.                                                          |
+| `outerId`      | `outerID`      | The developer-side id configured for the product.                                                       |
+| `isFreeTrial`  | `IsFreeTrial`  |                                                                                                         |
+| `nextPeriod`   | `nextPeriod`   | As sent. The artifact does not say what it counts.                                                      |
+
+Every field but `sku` is absent when PPS sent none. The three unions list the
+members of the PPS enums in the 1.1.2 artifact, lowercased; a value outside
+them arrives as absent.
+
+`SubscriptionProduct` is `{ sku, title?, description?, formattedPrice?, price?,
+priceMicros?, originalPrice?, currency?, periodType?, trialPeriodUnit?,
+trialPeriodValue? }`. `periodType` and `trialPeriodUnit` are integers here:
+`Product` types them as `Integer` with no enum beside them.
 
 ### Subscribe
 
@@ -99,8 +130,8 @@ const entitlement = await getSubscriptionEntitlement('premium_monthly');
 ```
 
 `subscribe()` resolves with nothing once the PICO purchase dialog completes and
-rejects with `PURCHASE_CANCELLED` when the user backs out. Read the entitlement
-afterwards for the period.
+rejects with `PURCHASE_CANCELLED` when the user closes it. Read the entitlement
+afterwards.
 
 ### Manage or cancel
 
@@ -117,10 +148,46 @@ import { launchStore } from '@expo-pico/social';
 await launchStore();
 ```
 
-`cancelSubscription()` was removed in 3.0.0. It always rejected with
-`NOT_IN_PPS_1_0`. Replace the call with a "Manage subscription" button that
-calls `launchStore()`, then re-read `getSubscriptionEntitlement(sku)` when the
-app returns to the foreground.
+`cancelSubscription()` was removed in 3.0.0 because it rejected on every call.
+Replace it with a "Manage subscription" button that calls `launchStore()`, then
+re-read `getSubscriptionEntitlement(sku)` when the app returns to the
+foreground.
+
+## Changed in 3.0
+
+- `getActiveSubscriptions()` is now `getSubscriptions()` and resolves
+  `SubscriptionEntitlement[]`. It includes expired and cancelled subscriptions;
+  filter on `status`.
+- `EntitlementStatus` is now `SubscriptionStatus`, the PPS enum member for
+  member: `'active'` is `'valid'`, `'in-grace'` is `'grace-period'`, `'paused'`
+  is `'pause'`, `'cancelled'` is `'cancel'`. `'not-subscribed'` merged PPS's
+  `default` and `invalid`; both are now reported as themselves.
+- `ActiveSubscription` and `SubscriptionEntitlement.currentSubscription` are
+  gone. Their fields are on `SubscriptionEntitlement`: `currentPeriodStartMs`
+  is `startTime`, and `currentPeriodEndMs` and `expiresAtMs` are `endTime`, all
+  without the times-1000 the bridge assumed. `orderId` and `purchaseToken` were
+  both `outerID`; read `outerId`. `autoRenewing` was `nextPeriod > 0`, a guess;
+  read `nextPeriod`.
+- `SubscriptionPeriod` and `SubscriptionProduct.period` are gone. The mapping
+  turned every unknown period into `'monthly'`. Read `periodType`.
+- `SubscriptionProduct.trialDays` is now `trialPeriodUnit` and
+  `trialPeriodValue`. `introductoryFormattedPrice` is now `originalPrice`.
+- `SubscriptionProduct.title`, `description`, `formattedPrice`, `priceMicros`
+  and `currency` are optional. They used to read `''` or `0` when PPS sent
+  nothing.
+- `SubscribeOptions.promoCode` is gone. The 1.1.2 client reads no `promoCode`
+  key from the purchase extras, so the option did nothing.
+
+## Limitations
+
+- The app cannot cancel, pause or change a subscription. See above.
+- `getSubscriptions()` makes one status call per purchased SKU, because PPS
+  has no call that lists subscriptions.
+- PICO publishes no description of what each `status` means for access. Decide
+  which members unlock content in your app, and confirm on a headset.
+- `startTime`, `endTime` and `nextPeriod` are passed through as PPS sends them.
+  Their units have not been read on a headset.
+- Not run on a headset.
 
 ## Subscription vs IAP
 

@@ -10,6 +10,8 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -17,14 +19,14 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::achievements::JUnlockAchievementResult> JSIConverter<jni::local_ref<margelo::nitro::expopico::achievements::JUnlockAchievementResult>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::achievements::JUnlockAchievementResult::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "apiName"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "justUnlocked"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "unlockedAtMs"))));
+    return margelo::nitro::expopico::achievements::JUnlockAchievementResult::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "apiName"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "justUnlocked"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "unlockedAtMs"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::achievements::JUnlockAchievementResult>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::achievements::JUnlockAchievementResult> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "apiName"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getApiName()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "justUnlocked"), JSIConverter<jboolean>::toJSI(runtime, value->getJustUnlocked()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "unlockedAtMs"), JSIConverter<jdouble>::toJSI(runtime, value->getUnlockedAtMs()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "unlockedAtMs"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getUnlockedAtMs()));
     return object;
   }
 
@@ -32,7 +34,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "apiName"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "justUnlocked"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "unlockedAtMs")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "apiName"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "justUnlocked"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "unlockedAtMs")));
   }
 
 } // namespace margelo::nitro

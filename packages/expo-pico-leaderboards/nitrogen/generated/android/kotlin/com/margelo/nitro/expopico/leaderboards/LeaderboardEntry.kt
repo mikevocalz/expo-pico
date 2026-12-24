@@ -25,45 +25,45 @@ data class LeaderboardEntry(
   val score: Double,
   @DoNotStrip
   @Keep
-  val supplementaryMetric: Double?,
+  val displayScore: String?,
+  @DoNotStrip
+  @Keep
+  val supplementaryMetric: Double,
   @DoNotStrip
   @Keep
   val extraData: String?,
   @DoNotStrip
   @Keep
-  val userId: String,
+  val userId: String?,
   @DoNotStrip
   @Keep
-  val displayName: String,
+  val displayName: String?,
   @DoNotStrip
   @Keep
-  val isCurrentUser: Boolean,
-  @DoNotStrip
-  @Keep
-  val updatedAtMs: Double
+  val updatedAtMs: Double?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is LeaderboardEntry) return false
     return this.rank.toBits() == other.rank.toBits()
       && this.score.toBits() == other.score.toBits()
-      && (this.supplementaryMetric == null && other.supplementaryMetric == null || this.supplementaryMetric != null && other.supplementaryMetric != null && this.supplementaryMetric.toBits() == other.supplementaryMetric.toBits())
+      && (this.displayScore == null && other.displayScore == null || this.displayScore != null && other.displayScore != null && this.displayScore == other.displayScore)
+      && this.supplementaryMetric.toBits() == other.supplementaryMetric.toBits()
       && (this.extraData == null && other.extraData == null || this.extraData != null && other.extraData != null && this.extraData == other.extraData)
-      && this.userId == other.userId
-      && this.displayName == other.displayName
-      && this.isCurrentUser == other.isCurrentUser
-      && this.updatedAtMs.toBits() == other.updatedAtMs.toBits()
+      && (this.userId == null && other.userId == null || this.userId != null && other.userId != null && this.userId == other.userId)
+      && (this.displayName == null && other.displayName == null || this.displayName != null && other.displayName != null && this.displayName == other.displayName)
+      && (this.updatedAtMs == null && other.updatedAtMs == null || this.updatedAtMs != null && other.updatedAtMs != null && this.updatedAtMs.toBits() == other.updatedAtMs.toBits())
   }
 
   override fun hashCode(): Int {
     var result = this.rank.hashCode()
     result = 31 * result + this.score.hashCode()
-    result = 31 * result + (if (this.supplementaryMetric != null) this.supplementaryMetric.hashCode() else 0)
+    result = 31 * result + (if (this.displayScore != null) this.displayScore.hashCode() else 0)
+    result = 31 * result + this.supplementaryMetric.hashCode()
     result = 31 * result + (if (this.extraData != null) this.extraData.hashCode() else 0)
-    result = 31 * result + this.userId.hashCode()
-    result = 31 * result + this.displayName.hashCode()
-    result = 31 * result + this.isCurrentUser.hashCode()
-    result = 31 * result + this.updatedAtMs.hashCode()
+    result = 31 * result + (if (this.userId != null) this.userId.hashCode() else 0)
+    result = 31 * result + (if (this.displayName != null) this.displayName.hashCode() else 0)
+    result = 31 * result + (if (this.updatedAtMs != null) this.updatedAtMs.hashCode() else 0)
     return result
   }
 
@@ -75,8 +75,8 @@ data class LeaderboardEntry(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(rank: Double, score: Double, supplementaryMetric: Double?, extraData: String?, userId: String, displayName: String, isCurrentUser: Boolean, updatedAtMs: Double): LeaderboardEntry {
-      return LeaderboardEntry(rank, score, supplementaryMetric, extraData, userId, displayName, isCurrentUser, updatedAtMs)
+    private fun fromCpp(rank: Double, score: Double, displayScore: String?, supplementaryMetric: Double, extraData: String?, userId: String?, displayName: String?, updatedAtMs: Double?): LeaderboardEntry {
+      return LeaderboardEntry(rank, score, displayScore, supplementaryMetric, extraData, userId, displayName, updatedAtMs)
     }
   }
 }

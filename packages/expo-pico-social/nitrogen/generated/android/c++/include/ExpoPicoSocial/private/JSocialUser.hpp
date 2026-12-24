@@ -13,7 +13,6 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
-#include <ExpoPicoSocial/private/JPresenceStatus.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
@@ -25,10 +24,10 @@ namespace margelo::nitro::expopico::social {
   struct JSocialUser final : public jni::JavaClass<JSocialUser> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/social/SocialUser;";
 
-    static jni::local_ref<JSocialUser> create(jni::alias_ref<jni::JString> userId, jni::alias_ref<jni::JString> displayName, jni::alias_ref<JOptional<jni::JString>> avatarUrl, jni::alias_ref<JPresenceStatus> presenceStatus, jni::alias_ref<JOptional<jni::JString>> presenceRichText, jboolean isInSameApp) {
+    static jni::local_ref<JSocialUser> create(jni::alias_ref<jni::JString> userId, jni::alias_ref<JOptional<jni::JString>> displayName, jni::alias_ref<JOptional<jni::JString>> avatarUrl, jni::alias_ref<JOptional<jni::JDouble>> presenceStatus, jni::alias_ref<JOptional<jni::JBoolean>> isJoinable, jni::alias_ref<JOptional<jni::JString>> presenceDestinationApiName, jni::alias_ref<JOptional<jni::JString>> presenceLobbySessionId, jni::alias_ref<JOptional<jni::JString>> presenceMatchSessionId, jni::alias_ref<JOptional<jni::JString>> presenceExtra, jni::alias_ref<JOptional<jni::JString>> presenceDeepLinkMessage, jni::alias_ref<JOptional<jni::JString>> presencePackage) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JSocialUser(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JPresenceStatus>, jni::alias_ref<JOptional<jni::JString>>, jboolean)>("fromCpp");
-      return create(clazz, userId, displayName, avatarUrl, presenceStatus, presenceRichText, isInSameApp);
+      static const auto create = clazz->getStaticMethod<JSocialUser(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JBoolean>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, userId, displayName, avatarUrl, presenceStatus, isJoinable, presenceDestinationApiName, presenceLobbySessionId, presenceMatchSessionId, presenceExtra, presenceDeepLinkMessage, presencePackage);
     }
 
     jni::local_ref<jni::JString> getUserId() const {
@@ -36,8 +35,8 @@ namespace margelo::nitro::expopico::social {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDisplayName() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("displayName");
+    jni::local_ref<JOptional<jni::JString>> getDisplayName() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("displayName");
       return getFieldValue(field);
     }
 
@@ -46,18 +45,43 @@ namespace margelo::nitro::expopico::social {
       return getFieldValue(field);
     }
 
-    jni::local_ref<JPresenceStatus> getPresenceStatus() const {
-      static const auto field = javaClassStatic()->getField<JPresenceStatus>("presenceStatus");
+    jni::local_ref<JOptional<jni::JDouble>> getPresenceStatus() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("presenceStatus");
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<jni::JString>> getPresenceRichText() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("presenceRichText");
+    jni::local_ref<JOptional<jni::JBoolean>> getIsJoinable() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("isJoinable");
       return getFieldValue(field);
     }
 
-    jboolean getIsInSameApp() const {
-      static const auto field = javaClassStatic()->getField<jboolean>("isInSameApp");
+    jni::local_ref<JOptional<jni::JString>> getPresenceDestinationApiName() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("presenceDestinationApiName");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getPresenceLobbySessionId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("presenceLobbySessionId");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getPresenceMatchSessionId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("presenceMatchSessionId");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getPresenceExtra() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("presenceExtra");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getPresenceDeepLinkMessage() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("presenceDeepLinkMessage");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getPresencePackage() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("presencePackage");
       return getFieldValue(field);
     }
   };

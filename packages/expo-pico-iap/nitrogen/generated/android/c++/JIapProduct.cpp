@@ -8,9 +8,10 @@
 #include <ExpoPicoIap/private/JIapProduct.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <ExpoPicoIap/private/JIapProductType.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -18,18 +19,19 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::iap::JIapProduct> JSIConverter<jni::local_ref<margelo::nitro::expopico::iap::JIapProduct>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::iap::JIapProduct::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currency"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::iap::JIapProductType>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "type"))));
+    return margelo::nitro::expopico::iap::JIapProduct::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "price"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currency"))), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isContinuous"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::iap::JIapProduct>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::iap::JIapProduct> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "sku"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getSku()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "title"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getTitle()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "description"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getDescription()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getFormattedPrice()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"), JSIConverter<jdouble>::toJSI(runtime, value->getPriceMicros()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "currency"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getCurrency()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "type"), JSIConverter<jni::local_ref<margelo::nitro::expopico::iap::JIapProductType>>::toJSI(runtime, value->getType()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "title"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getTitle()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "description"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDescription()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getFormattedPrice()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "price"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getPrice()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getPriceMicros()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "currency"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getCurrency()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "isContinuous"), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::toJSI(runtime, value->getIsContinuous()));
     return object;
   }
 
@@ -37,7 +39,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currency"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::iap::JIapProductType>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "type")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "price"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currency"))) && JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isContinuous")));
   }
 
 } // namespace margelo::nitro

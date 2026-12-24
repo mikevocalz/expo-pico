@@ -6,10 +6,10 @@ import {
 import { PicoSubscription, type SubscribeOptions } from './PicoSubscription.nitro';
 
 export type {
-  SubscriptionPeriod,
-  EntitlementStatus,
+  SubscriptionStatus,
+  SubscriptionPeriodType,
+  SubscriptionCancelReason,
   SubscriptionProduct,
-  ActiveSubscription,
   SubscriptionEntitlement,
   SubscribeOptions,
 } from './types';
@@ -33,9 +33,10 @@ export async function getSubscriptionProducts(skus: string[]) {
   return wrapNativeCall(PKG, 'getSubscriptionProducts', native()!.getSubscriptionProducts(skus));
 }
 
-export async function getActiveSubscriptions() {
-  guardService(isSubscriptionAvailable(), PKG, 'getActiveSubscriptions');
-  return wrapNativeCall(PKG, 'getActiveSubscriptions', native()!.getActiveSubscriptions());
+/** The subscription state of every purchased SKU PPS reports one for. */
+export async function getSubscriptions() {
+  guardService(isSubscriptionAvailable(), PKG, 'getSubscriptions');
+  return wrapNativeCall(PKG, 'getSubscriptions', native()!.getSubscriptions());
 }
 
 export async function getSubscriptionEntitlement(sku: string) {
@@ -47,7 +48,7 @@ export async function getSubscriptionEntitlement(sku: string) {
   );
 }
 
-/** Opens the PICO purchase dialog for `options.sku`. Rejects with `PURCHASE_CANCELLED` when the user backs out. */
+/** Opens the PICO purchase dialog for `options.sku`. Rejects with `PURCHASE_CANCELLED` when the user closes it. */
 export async function subscribe(options: SubscribeOptions): Promise<void> {
   guardService(isSubscriptionAvailable(), PKG, 'subscribe');
   await wrapNativeCall(PKG, 'subscribe', native()!.subscribe(options));

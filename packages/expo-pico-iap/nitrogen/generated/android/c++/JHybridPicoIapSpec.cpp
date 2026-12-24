@@ -15,9 +15,7 @@
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <ExpoPicoIap/private/JConsumeResult.hpp>
 #include <ExpoPicoIap/private/JIapPurchase.hpp>
-#include <ExpoPicoIap/private/JPurchaseResult.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -96,9 +94,9 @@ namespace margelo::nitro::expopico::iap {
     auto __result = __method(_javaPart, CxxPart::getClass(), skus);
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JConsumeResult>>> JHybridPicoIapSpec::consumePurchase(const jni::local_ref<jni::JString>& purchaseToken) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JConsumeResult>>>(jni::alias_ref<jni::JString> /* purchaseToken */)>("consumePurchase");
-    auto __result = __method(_javaPart, CxxPart::getClass(), purchaseToken);
+  jni::local_ref<JTypedPromise<void>> JHybridPicoIapSpec::consumePurchase(const jni::local_ref<jni::JString>& sku) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* sku */)>("consumePurchase");
+    auto __result = __method(_javaPart, CxxPart::getClass(), sku);
     return __result;
   }
   jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JIapPurchase>>>> JHybridPicoIapSpec::getPurchaseHistory() {
@@ -106,8 +104,8 @@ namespace margelo::nitro::expopico::iap {
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JPurchaseResult>>> JHybridPicoIapSpec::purchase(const jni::local_ref<jni::JString>& sku) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JPurchaseResult>>>(jni::alias_ref<jni::JString> /* sku */)>("purchase");
+  jni::local_ref<JTypedPromise<jni::local_ref<JIapPurchase>>> JHybridPicoIapSpec::purchase(const jni::local_ref<jni::JString>& sku) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JIapPurchase>>>(jni::alias_ref<jni::JString> /* sku */)>("purchase");
     auto __result = __method(_javaPart, CxxPart::getClass(), sku);
     return __result;
   }

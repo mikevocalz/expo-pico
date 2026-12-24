@@ -11,12 +11,12 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <ExpoPicoAchievements/private/JAchievementType.hpp>
 #include <ExpoPicoAchievements/private/JAchievementVisibility.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::expopico::achievements {
 
@@ -26,9 +26,9 @@ namespace margelo::nitro::expopico::achievements {
   struct JAchievement final : public jni::JavaClass<JAchievement> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/achievements/Achievement;";
 
-    static jni::local_ref<JAchievement> create(jni::alias_ref<jni::JString> apiName, jni::alias_ref<jni::JString> title, jni::alias_ref<jni::JString> description, jni::alias_ref<JAchievementType> type, jni::alias_ref<JAchievementVisibility> visibility, jni::alias_ref<JOptional<jni::JDouble>> target, jni::alias_ref<JOptional<jni::JDouble>> bitfieldLength, jni::alias_ref<JOptional<jni::JString>> iconUrl, jboolean isUnlocked, jni::alias_ref<JOptional<jni::JDouble>> unlockedAtMs, jdouble progress) {
+    static jni::local_ref<JAchievement> create(jni::alias_ref<jni::JString> apiName, jni::alias_ref<JOptional<jni::JString>> title, jni::alias_ref<JOptional<jni::JString>> description, jni::alias_ref<JAchievementType> type, jni::alias_ref<JAchievementVisibility> visibility, jni::alias_ref<JOptional<jni::JDouble>> target, jni::alias_ref<JOptional<jni::JDouble>> bitfieldLength, jni::alias_ref<JOptional<jni::JString>> iconUrl, jboolean isUnlocked, jni::alias_ref<JOptional<jni::JDouble>> unlockedAtMs, jdouble progress) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JAchievement(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JAchievementType>, jni::alias_ref<JAchievementVisibility>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JString>>, jboolean, jni::alias_ref<JOptional<jni::JDouble>>, jdouble)>("fromCpp");
+      static const auto create = clazz->getStaticMethod<JAchievement(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JAchievementType>, jni::alias_ref<JAchievementVisibility>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JString>>, jboolean, jni::alias_ref<JOptional<jni::JDouble>>, jdouble)>("fromCpp");
       return create(clazz, apiName, title, description, type, visibility, target, bitfieldLength, iconUrl, isUnlocked, unlockedAtMs, progress);
     }
 
@@ -37,13 +37,13 @@ namespace margelo::nitro::expopico::achievements {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getTitle() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("title");
+    jni::local_ref<JOptional<jni::JString>> getTitle() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("title");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDescription() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("description");
+    jni::local_ref<JOptional<jni::JString>> getDescription() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("description");
       return getFieldValue(field);
     }
 

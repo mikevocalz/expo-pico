@@ -1,6 +1,6 @@
 # expo-pico-rooms
 
-[![read-only](https://img.shields.io/badge/PPS_1.x-read--only-946200?style=flat-square)](../../README.md#packages)
+[![live](https://img.shields.io/badge/PPS_1.x-live-1F6F3F?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
 Reads the PICO friends-and-rooms feed: the signed-in user's friends, each with

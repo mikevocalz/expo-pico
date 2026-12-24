@@ -17,7 +17,8 @@ import com.facebook.proguard.annotations.DoNotStrip
 @Keep
 enum class LeaderboardStartAt(@DoNotStrip @Keep val value: Int) {
   TOP(0),
-  CENTERED_ON_VIEWER(1);
+  CENTERED_ON_VIEWER(1),
+  CENTERED_ON_VIEWER_OR_TOP(2);
 
   /**
    * Get the String value this LeaderboardStartAt represents.
@@ -27,6 +28,7 @@ enum class LeaderboardStartAt(@DoNotStrip @Keep val value: Int) {
       when (this) {
         TOP -> "top"
         CENTERED_ON_VIEWER -> "centered-on-viewer"
+        CENTERED_ON_VIEWER_OR_TOP -> "centered-on-viewer-or-top"
       }
 
   override fun toString(): String = stringValue
@@ -40,6 +42,7 @@ enum class LeaderboardStartAt(@DoNotStrip @Keep val value: Int) {
       when (value) {
         "top" -> TOP
         "centered-on-viewer" -> CENTERED_ON_VIEWER
+        "centered-on-viewer-or-top" -> CENTERED_ON_VIEWER_OR_TOP
         else -> null
       }
   }

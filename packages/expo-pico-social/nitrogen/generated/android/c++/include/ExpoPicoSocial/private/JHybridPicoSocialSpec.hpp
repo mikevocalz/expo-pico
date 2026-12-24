@@ -21,7 +21,6 @@
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <ExpoPicoSocial/private/JFriendListResult.hpp>
 #include <ExpoPicoSocial/private/JFriendshipStatus.hpp>
-#include <ExpoPicoSocial/private/JFriendRequest.hpp>
 #include <ExpoPicoSocial/private/JSentInvite.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
@@ -29,10 +28,11 @@
 #include <ExpoPicoSocial/private/JDestinationListResult.hpp>
 #include <ExpoPicoSocial/private/JInvitableUsersResult.hpp>
 #include <ExpoPicoSocial/private/JSentInviteListResult.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
+#include <ExpoPicoSocial/private/JSocialPageCursor.hpp>
 #include <ExpoPicoSocial/private/JPresenceOptions.hpp>
 #include <ExpoPicoSocial/private/JInviteOptions.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <ExpoPicoSocial/private/JLaunchAppOptions.hpp>
 #include <ExpoPicoSocial/private/JCallback_void_PicoLaunchDetails.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
@@ -92,20 +92,25 @@ namespace margelo::nitro::expopico::social {
   public:
     // Methods
     jni::local_ref<JTypedPromise<jni::local_ref<JSocialUser>>> getCurrentUser();
-    jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>> getFriendList(const jni::local_ref<JOptional<jni::JDouble>>& pageSize, const jni::local_ref<JOptional<jni::JString>>& pageToken);
+    jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>> getFriendList();
+    jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>> getNextFriendList(const jni::local_ref<JSocialPageCursor>& cursor);
     jni::local_ref<JTypedPromise<jni::local_ref<JFriendshipStatus>>> getFriendshipStatus(const jni::local_ref<jni::JString>& userId);
-    jni::local_ref<JTypedPromise<jni::local_ref<JFriendRequest>>> sendFriendRequest(const jni::local_ref<jni::JString>& userId);
-    jni::local_ref<JTypedPromise<void>> setPresence(const jni::local_ref<JPresenceOptions>& options);
-    jni::local_ref<JTypedPromise<void>> clearPresence();
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> sendFriendRequest(const jni::local_ref<jni::JString>& userId);
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> setPresence(const jni::local_ref<JPresenceOptions>& options);
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> clearPresence();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JSentInvite>>>> sendInvites(const jni::local_ref<JInviteOptions>& options);
     jni::local_ref<JPicoLaunchDetails> getLaunchDetails();
-    jni::local_ref<JTypedPromise<jni::local_ref<JDestinationListResult>>> getDestinations(const jni::local_ref<JOptional<jni::JString>>& pageToken);
-    jni::local_ref<JTypedPromise<jni::local_ref<JInvitableUsersResult>>> getInvitableUsers(const jni::local_ref<JOptional<jni::JArrayClass<jni::JString>>>& suggestedUserIds, const jni::local_ref<JOptional<jni::JString>>& pageToken);
-    jni::local_ref<JTypedPromise<jni::local_ref<JSentInviteListResult>>> getSentInvites(const jni::local_ref<JOptional<jni::JString>>& pageToken);
+    jni::local_ref<JTypedPromise<jni::local_ref<JDestinationListResult>>> getDestinations();
+    jni::local_ref<JTypedPromise<jni::local_ref<JDestinationListResult>>> getNextDestinations(const jni::local_ref<JSocialPageCursor>& cursor);
+    jni::local_ref<JTypedPromise<jni::local_ref<JInvitableUsersResult>>> getInvitableUsers(const jni::local_ref<JOptional<jni::JArrayClass<jni::JString>>>& suggestedUserIds);
+    jni::local_ref<JTypedPromise<jni::local_ref<JInvitableUsersResult>>> getNextInvitableUsers(const jni::local_ref<JSocialPageCursor>& cursor);
+    jni::local_ref<JTypedPromise<jni::local_ref<JSentInviteListResult>>> getSentInvites();
+    jni::local_ref<JTypedPromise<jni::local_ref<JSentInviteListResult>>> getNextSentInvites(const jni::local_ref<JSocialPageCursor>& cursor);
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> launchApp(const jni::local_ref<JLaunchAppOptions>& options);
     jdouble addLaunchDetailsListener(const jni::local_ref<JCallback<margelo::nitro::expopico::social::JCallback_void_PicoLaunchDetails::JavaPart>>& listener);
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> launchPresenceInvitePanel();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> launchInviteUserJoinRoomFlow(const jni::local_ref<jni::JString>& roomId);
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> launchInviteUserJoinChallengeFlow(const jni::local_ref<jni::JString>& challengeId);
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> launchStore();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> shareVideo(const jni::local_ref<jni::JString>& videoPath, const jni::local_ref<jni::JString>& description);
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> shareImages(const jni::local_ref<jni::JArrayClass<jni::JString>>& imagePaths);

@@ -15,7 +15,13 @@ runPackageContractTests({
   api: api as unknown as Record<string, unknown>,
   availabilityMethod: 'isAccountAvailable',
   versionMethod: 'getAccountSdkVersion',
-  asyncMethods: ['getUserProfile', 'login', 'getAccessToken', 'logout'],
+  asyncMethods: [
+    'getUserProfile',
+    'login',
+    'getAccessToken',
+    'logout',
+    ['getIDTokenInfo', 'id-token', true],
+  ],
   listenerMethods: [],
 });
 

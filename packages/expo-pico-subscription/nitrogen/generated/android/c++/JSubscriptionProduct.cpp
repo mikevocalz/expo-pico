@@ -8,11 +8,10 @@
 #include <ExpoPicoSubscription/private/JSubscriptionProduct.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroModules/JNIConverter+Primitives.hpp>
-#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <ExpoPicoSubscription/private/JSubscriptionPeriod.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -20,20 +19,22 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::subscription::JSubscriptionProduct> JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JSubscriptionProduct>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::subscription::JSubscriptionProduct::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currency"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JSubscriptionPeriod>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "period"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "trialDays"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "introductoryFormattedPrice"))));
+    return margelo::nitro::expopico::subscription::JSubscriptionProduct::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "price"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "originalPrice"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currency"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "periodType"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "trialPeriodUnit"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "trialPeriodValue"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JSubscriptionProduct>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::subscription::JSubscriptionProduct> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "sku"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getSku()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "title"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getTitle()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "description"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getDescription()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getFormattedPrice()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"), JSIConverter<jdouble>::toJSI(runtime, value->getPriceMicros()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "currency"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getCurrency()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "period"), JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JSubscriptionPeriod>>::toJSI(runtime, value->getPeriod()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "trialDays"), JSIConverter<jdouble>::toJSI(runtime, value->getTrialDays()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "introductoryFormattedPrice"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getIntroductoryFormattedPrice()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "title"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getTitle()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "description"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDescription()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getFormattedPrice()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "price"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getPrice()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getPriceMicros()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "originalPrice"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getOriginalPrice()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "currency"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getCurrency()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "periodType"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getPeriodType()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "trialPeriodUnit"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getTrialPeriodUnit()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "trialPeriodValue"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getTrialPeriodValue()));
     return object;
   }
 
@@ -41,7 +42,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currency"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JSubscriptionPeriod>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "period"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "trialDays"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "introductoryFormattedPrice")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "formattedPrice"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "price"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "priceMicros"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "originalPrice"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currency"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "periodType"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "trialPeriodUnit"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "trialPeriodValue")));
   }
 
 } // namespace margelo::nitro

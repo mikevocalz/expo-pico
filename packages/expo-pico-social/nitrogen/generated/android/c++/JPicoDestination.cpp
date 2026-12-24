@@ -8,6 +8,8 @@
 #include <ExpoPicoSocial/private/JPicoDestination.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -15,14 +17,14 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::social::JPicoDestination> JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JPicoDestination>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::social::JPicoDestination::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "apiName"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "deepLinkMessage"))));
+    return margelo::nitro::expopico::social::JPicoDestination::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "apiName"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "deepLinkMessage"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JPicoDestination>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::social::JPicoDestination> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "apiName"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getApiName()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "displayName"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getDisplayName()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "deepLinkMessage"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getDeepLinkMessage()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "displayName"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDisplayName()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "deepLinkMessage"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDeepLinkMessage()));
     return object;
   }
 
@@ -30,7 +32,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "apiName"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "deepLinkMessage")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "apiName"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "deepLinkMessage")));
   }
 
 } // namespace margelo::nitro

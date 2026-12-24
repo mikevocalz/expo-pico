@@ -41,11 +41,6 @@ namespace margelo::nitro::expopico::leaderboards {
           static const auto instance_FRIENDS = jni::make_global(clazz->getStaticFieldValue(field_FRIENDS));
           return instance_FRIENDS;
         }
-        case 2: {
-          static const auto field_VIEWER_AND_FRIENDS = clazz->getStaticField<JLeaderboardFilter>("VIEWER_AND_FRIENDS");
-          static const auto instance_VIEWER_AND_FRIENDS = jni::make_global(clazz->getStaticFieldValue(field_VIEWER_AND_FRIENDS));
-          return instance_VIEWER_AND_FRIENDS;
-        }
         default: [[unlikely]]
           throw std::invalid_argument("Invalid LeaderboardFilter value: " + std::to_string(value));
       }

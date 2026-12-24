@@ -18,13 +18,21 @@ Run these before opening a PR:
 yarn prettier:check
 yarn lint
 yarn typecheck
+yarn audit:native-bridge:strict
 yarn test
+yarn test:scripts
 yarn build
 yarn test:pack
 yarn example:prebuild:android
 yarn example:assemble:mobile
 yarn example:assemble:pico
 ```
+
+The two `example:assemble` commands are the only compile check for the Kotlin
+under `packages/*/android/src/nitro`. The generated Nitro specs need the
+Android SDK, React Native and the Nitro module on the classpath, so nothing
+short of a Gradle build typechecks them. CI runs the same builds in its
+Android jobs (`mobile`, `quest` and `pico` flavors).
 
 ## Validation Work
 

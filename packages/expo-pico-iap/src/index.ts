@@ -5,13 +5,7 @@ import {
 } from '@expo-pico/platform-service-common';
 import { PicoIap } from './PicoIap.nitro';
 
-export type {
-  IapProduct,
-  IapProductType,
-  IapPurchase,
-  ConsumeResult,
-  PurchaseResult,
-} from './types';
+export type { IapProduct, IapPurchase } from './types';
 
 const PKG = '@expo-pico/iap';
 
@@ -32,9 +26,10 @@ export async function getProducts(skus: string[]) {
   return wrapNativeCall(PKG, 'getProducts', native()!.getProducts(skus));
 }
 
-export async function consumePurchase(purchaseToken: string) {
+/** Consumes the purchased product `sku` so it can be bought again. */
+export async function consumePurchase(sku: string): Promise<void> {
   guardService(isIapAvailable(), PKG, 'consumePurchase');
-  return wrapNativeCall(PKG, 'consumePurchase', native()!.consumePurchase(purchaseToken));
+  await wrapNativeCall(PKG, 'consumePurchase', native()!.consumePurchase(sku));
 }
 
 export async function getPurchaseHistory() {
@@ -47,7 +42,7 @@ export async function isProductPurchased(sku: string) {
   return wrapNativeCall(PKG, 'isProductPurchased', native()!.isProductPurchased(sku));
 }
 
-/** Seam — PICO requires the OS storefront UI; no headless purchase path exists. */
+/** Opens the PICO purchase dialog for `sku`. Rejects with `PURCHASE_CANCELLED` when the user closes it. */
 export async function purchase(sku: string) {
   guardService(isIapAvailable(), PKG, 'purchase');
   return wrapNativeCall(PKG, 'purchase', native()!.purchase(sku));

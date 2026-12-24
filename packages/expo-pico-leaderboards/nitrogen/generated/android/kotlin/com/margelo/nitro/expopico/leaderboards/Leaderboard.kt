@@ -22,23 +22,33 @@ data class Leaderboard(
   val apiName: String,
   @DoNotStrip
   @Keep
-  val title: String,
+  val id: String?,
   @DoNotStrip
   @Keep
-  val sortOrder: LeaderboardSortOrder
+  val destinationApiName: String?,
+  @DoNotStrip
+  @Keep
+  val destinationDisplayName: String?,
+  @DoNotStrip
+  @Keep
+  val destinationDeeplinkMessage: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is Leaderboard) return false
     return this.apiName == other.apiName
-      && this.title == other.title
-      && this.sortOrder == other.sortOrder
+      && (this.id == null && other.id == null || this.id != null && other.id != null && this.id == other.id)
+      && (this.destinationApiName == null && other.destinationApiName == null || this.destinationApiName != null && other.destinationApiName != null && this.destinationApiName == other.destinationApiName)
+      && (this.destinationDisplayName == null && other.destinationDisplayName == null || this.destinationDisplayName != null && other.destinationDisplayName != null && this.destinationDisplayName == other.destinationDisplayName)
+      && (this.destinationDeeplinkMessage == null && other.destinationDeeplinkMessage == null || this.destinationDeeplinkMessage != null && other.destinationDeeplinkMessage != null && this.destinationDeeplinkMessage == other.destinationDeeplinkMessage)
   }
 
   override fun hashCode(): Int {
     var result = this.apiName.hashCode()
-    result = 31 * result + this.title.hashCode()
-    result = 31 * result + this.sortOrder.hashCode()
+    result = 31 * result + (if (this.id != null) this.id.hashCode() else 0)
+    result = 31 * result + (if (this.destinationApiName != null) this.destinationApiName.hashCode() else 0)
+    result = 31 * result + (if (this.destinationDisplayName != null) this.destinationDisplayName.hashCode() else 0)
+    result = 31 * result + (if (this.destinationDeeplinkMessage != null) this.destinationDeeplinkMessage.hashCode() else 0)
     return result
   }
 
@@ -50,8 +60,8 @@ data class Leaderboard(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(apiName: String, title: String, sortOrder: LeaderboardSortOrder): Leaderboard {
-      return Leaderboard(apiName, title, sortOrder)
+    private fun fromCpp(apiName: String, id: String?, destinationApiName: String?, destinationDisplayName: String?, destinationDeeplinkMessage: String?): Leaderboard {
+      return Leaderboard(apiName, id, destinationApiName, destinationDisplayName, destinationDeeplinkMessage)
     }
   }
 }

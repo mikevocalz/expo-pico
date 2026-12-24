@@ -43,7 +43,7 @@ abstract class HybridPicoSubscriptionSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun getActiveSubscriptions(): Promise<Array<ActiveSubscription>>
+  abstract fun getSubscriptions(): Promise<Array<SubscriptionEntitlement>>
 
   @DoNotStrip
   @Keep

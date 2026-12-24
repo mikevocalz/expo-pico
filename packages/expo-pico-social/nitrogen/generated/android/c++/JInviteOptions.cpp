@@ -10,10 +10,6 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <NitroModules/JNIConverter+Map.hpp>
-#include <NitroModules/JSIConverter+JMap.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -21,14 +17,13 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::social::JInviteOptions> JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JInviteOptions>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::social::JInviteOptions::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName"))), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userIds"))), JSIConverter<jni::local_ref<JOptional<jni::JMap<jni::JString, jni::JString>>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "data"))));
+    return margelo::nitro::expopico::social::JInviteOptions::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName"))), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userIds"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JInviteOptions>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::social::JInviteOptions> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getDestinationApiName()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "userIds"), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::toJSI(runtime, value->getUserIds()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "data"), JSIConverter<jni::local_ref<JOptional<jni::JMap<jni::JString, jni::JString>>>>::toJSI(runtime, value->getData()));
     return object;
   }
 
@@ -36,7 +31,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName"))) && JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userIds"))) && JSIConverter<jni::local_ref<JOptional<jni::JMap<jni::JString, jni::JString>>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "data")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName"))) && JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userIds")));
   }
 
 } // namespace margelo::nitro

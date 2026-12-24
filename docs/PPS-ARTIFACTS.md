@@ -171,8 +171,8 @@ Derived from the packages actually installed, de-duplicated:
 
 `social` and `rooms` both need `friend`; installing both emits one
 `friend` line. `iap` and `subscription` both need `iap`; same.
-`rtc` and `storage` map to nothing because no such artifact exists on the
-repo — see [PPS-WIRING-GAPS.md](./PPS-WIRING-GAPS.md).
+There is no rtc or storage package: no such artifact exists on the repo. See
+[PPS-WIRING-GAPS.md](./PPS-WIRING-GAPS.md).
 
 If detection finds nothing — a resolver that cannot see `node_modules`, or
 only `@expo-pico/core` installed — the plugin falls back to all eleven. A
@@ -209,13 +209,3 @@ Three checks cover this file:
 | `pps-artifact-shadowed-by-libs` | warning  | `android/app/libs` holds a file Maven already supplies. Excluded from the build, so it is inert — but it is not doing what its presence suggests.                                                                                      |
 | `pps-block-injected-twice`      | error    | The plugin's dependency block appears more than once in `app/build.gradle`. Every artifact is declared twice.                                                                                                                          |
 | `pps-coordinate-version-skew`   | warning  | A `com.pico.pps` coordinate is requested at an unpinned version. Inside the plugin's block, an older plugin wrote it and `npx expo prebuild` rewrites it. Elsewhere, the pin overrides it, so the version written there has no effect. |
-
-## Still open
-
-`implementation project(':expo-pico-core')` in the sibling packages
-currently resolves through Expo Modules autolinking, which generates the
-`include ':expo-pico-core'` line in the app's `settings.gradle`. **Nitro
-does not provide that.** The Nitro migration has to settle how siblings
-reach core before the Kotlin lands — see
-[NITRO-ANDROID.md](./NITRO-ANDROID.md). It is a resolution failure, not a
-duplication one, but it is the same seam.

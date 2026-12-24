@@ -25,6 +25,7 @@ namespace margelo::nitro {
     switch (hashString(string)) {
       case hashString("top"): return 0;
       case hashString("centered-on-viewer"): return 1;
+      case hashString("centered-on-viewer-or-top"): return 2;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum LeaderboardStartAt - invalid value!");
     }
@@ -34,6 +35,7 @@ namespace margelo::nitro {
     switch (value->value()) {
       case 0: return createJSIString<"top">(runtime);
       case 1: return createJSIString<"centered-on-viewer">(runtime);
+      case 2: return createJSIString<"centered-on-viewer-or-top">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert LeaderboardStartAt to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -45,6 +47,7 @@ namespace margelo::nitro {
     switch (hashString(string)) {
       case hashString("top"): return true;
       case hashString("centered-on-viewer"): return true;
+      case hashString("centered-on-viewer-or-top"): return true;
       default: return false;
     }
   }

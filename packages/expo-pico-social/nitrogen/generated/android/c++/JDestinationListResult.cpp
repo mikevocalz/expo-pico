@@ -9,8 +9,7 @@
 #include <ExpoPicoSocial/private/JPicoDestination.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
+#include <ExpoPicoSocial/private/JSocialPageCursor.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
@@ -20,13 +19,13 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::social::JDestinationListResult> JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JDestinationListResult>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::social::JDestinationListResult::create(JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JPicoDestination>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinations"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextPageToken"))));
+    return margelo::nitro::expopico::social::JDestinationListResult::create(JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JPicoDestination>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinations"))), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::social::JSocialPageCursor>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextCursor"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JDestinationListResult>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::social::JDestinationListResult> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "destinations"), JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JPicoDestination>>>::toJSI(runtime, value->getDestinations()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "nextPageToken"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getNextPageToken()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "nextCursor"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::social::JSocialPageCursor>>>::toJSI(runtime, value->getNextCursor()));
     return object;
   }
 
@@ -34,7 +33,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JPicoDestination>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinations"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextPageToken")));
+    return JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JPicoDestination>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinations"))) && JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::social::JSocialPageCursor>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextCursor")));
   }
 
 } // namespace margelo::nitro

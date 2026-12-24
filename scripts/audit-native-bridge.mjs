@@ -9,12 +9,16 @@
  *   - Nitro 0.x API (`NitroModules.createHybridObject`, the `autolinking` block in
  *     nitro.json, `androidCxxLibName`).
  *   - Nitro packages that are not pinned to the one V1 version the workspace uses.
+ *   - Platform-service methods that reject as unimplemented and listeners that
+ *     never fire (see lib/unbacked-surface.mjs for the package list).
  *
  * `--strict` exits non-zero when anything is reported.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { findUnbackedSurface } from './lib/unbacked-surface.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const strict = process.argv.includes('--strict');
@@ -40,7 +44,7 @@ function walk(dir) {
       walk(full);
       continue;
     }
-    const rel = relative(root, full);
+    const rel = relative(root, full).split('\\').join('/');
     if (rel.includes('__jest_stubs__') || rel.includes('__tests__')) continue;
     if (!/\.(json|ts|tsx|js|mjs|gradle|kt|kts|java)$/.test(name)) continue;
     const text = readFileSync(full, 'utf8');
@@ -50,6 +54,7 @@ function walk(dir) {
       ? text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
       : text;
     for (const { re, why } of SOURCE_RULES) if (re.test(code)) hits.push(`${rel}: ${why}`);
+    hits.push(...findUnbackedSurface(rel, text));
     // The example may read third-party Expo modules (expo-horizon-core);
     // only @expo-pico package sources must not.
     if (/^packages\/.*\/src\//.test(rel) && /requireOptionalNativeModule/.test(text)) {
@@ -90,10 +95,13 @@ for (const [where, v] of versions) {
 }
 
 const unique = [...new Set(hits)].sort();
-console.log(`Native bridge audit (Nitro V1 only): ${unique.length} finding(s)`);
+console.log(`Native bridge audit: ${unique.length} finding(s)`);
 for (const hit of unique) console.log(` - ${hit}`);
 
 if (strict && unique.length) {
-  console.error('\nStrict audit failed: every native bridge must be Nitro V1.');
+  console.error(
+    '\nStrict audit failed: every native bridge must be Nitro V1, and no ' +
+      'platform-service method may reject as unimplemented.'
+  );
   process.exit(1);
 }
