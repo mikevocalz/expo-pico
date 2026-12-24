@@ -29,8 +29,6 @@ const NONE = {
     haptics: false,
     windowContainer: false,
     eyeGaze: false,
-    sceneMesh: false,
-    faceTracking: false,
     bodyTracking: false,
     spatialAudio: true, // Viro always supports ViroSpatialSound
     handTracking: true, // Viro onHandUpdate works on Pico via OpenXR
@@ -95,14 +93,30 @@ function buildCapabilities() {
             ? Boolean(m.getSpatialCapabilities?.()?.spatialSdkAvailable)
             : false),
         eyeGaze: probeOne('eyeGaze', () => require('@expo-pico/spatial'), (m) => safeBoolean(m.isEyeGazeAvailable)),
-        sceneMesh: probeOne('sceneMesh', () => require('@expo-pico/spatial'), (m) => safeBoolean(m.isSceneMeshAvailable)),
-        faceTracking: probeOne('faceTracking', () => require('@expo-pico/spatial'), (m) => safeBoolean(m.isFaceTrackingAvailable)),
         bodyTracking: probeOne('bodyTracking', () => require('@expo-pico/spatial'), (m) => safeBoolean(m.isBodyTrackingAvailable)),
     };
+}
+let watchingSpaceState = false;
+// eyeGaze and bodyTracking are only true in Full Space, so the snapshot is
+// rebuilt whenever @expo-pico/spatial reports a space-state change. The
+// subscription lasts for the life of the app.
+function watchSpaceState() {
+    if (watchingSpaceState)
+        return;
+    try {
+        require('@expo-pico/spatial').addSpaceStateListener(() => {
+            cached = buildCapabilities();
+        });
+        watchingSpaceState = true;
+    }
+    catch {
+        // @expo-pico/spatial is not installed, so there is nothing to watch.
+    }
 }
 function getPicoCapabilities() {
     if (!cached)
         cached = buildCapabilities();
+    watchSpaceState();
     return cached;
 }
 function refreshPicoCapabilities() {

@@ -11,8 +11,6 @@ export type PicoCapabilities = {
     haptics: boolean;
     windowContainer: boolean;
     eyeGaze: boolean;
-    sceneMesh: boolean;
-    faceTracking: boolean;
     bodyTracking: boolean;
     spatialAudio: boolean;
     handTracking: boolean;

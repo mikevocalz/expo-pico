@@ -14,8 +14,8 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
 
 - `bootPico(options)`. Call once at app start. Probes every
   `expo-pico-*` native module via reflection, caches the result,
-  applies the requested 2D panel dimensions via
-  `setWindowContainerProperties` when the Spatial SDK is present.
+  applies the requested window size via
+  `setWindowContainerProperties` when the Spatial SDK is linked.
 - `getPicoCapabilities()`. Synchronous snapshot of every
   capability. Renders dimmed UI for absent SDKs without an async hop.
 - `haptics.{tap,confirm,warn,grab,drop}(hand)`. Semantic haptic
@@ -24,14 +24,15 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
   Safe no-op outside the immersive scene and on a renderer build without
   `ViroViewOpenXR.triggerHaptic` (the `@reactvision/react-viro` 3.5.0
   renderer has none). `haptics.isAvailable()` reads the current answer.
-- `onGaze / onSceneMeshUpdate / onFace / onBody`. Event listeners
-  that return a `Subscription` (or a `NULL_SUB` no-op when
-  `@expo-pico/spatial` is absent). `onGaze` and `onBody` deliver once
-  the PICO Spatial SDK reports the stream as supported; the other two
-  have no native delivery yet. `getGazeSnapshot()` returns a Promise.
-- `createAnchor / requestFullSpace / setWindowContainerProperties`.
-  Async Spatial SDK calls. Return `null` or `false` instead of
-  throwing when the SDK isn't on the classpath.
+- `onGaze / onBody`. Event listeners that return a `Subscription` (or a
+  `NULL_SUB` no-op when `@expo-pico/spatial` is absent). They deliver once
+  the PICO Spatial SDK reports the stream as supported, which needs Full
+  Space. `getGazeSnapshot()` returns a Promise.
+- `requestFullSpace / exitFullSpace / setWindowContainerProperties`.
+  Async Spatial SDK calls. Resolve `false` instead of throwing when the
+  SDK isn't linked or the call is refused. A successful space change
+  rebuilds the capability cache, so `eyeGaze` and `bodyTracking` are
+  current afterwards.
 - `account / iap / achievement / leaderboard / friend / push / social`.
   Lazy Proxy wrappers over each PPS module. Calling a method when
   the bridge is absent returns a rejected Promise so app code's
@@ -43,10 +44,8 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
 
 ## What it doesn't do
 
-- Doesn't ship the auth-gated Pico Native SDK or Spatial SDK AARs.
-  Those have to be downloaded from
-  [developer.picoxr.com](https://developer.picoxr.com) and dropped
-  into your app's `android/app/libs/`.
+- Doesn't ship any SDK archive. The PICO Spatial SDK comes from Maven
+  through the `@expo-pico/spatial` plugin's `enableSpatialSdk` option.
 - Doesn't change capability detection logic. That lives in
   `expo-pico-core`'s `PicoDevice.classPresent()`, which each package's
   HybridObject calls. This package just composes their JS surfaces.
@@ -101,12 +100,7 @@ import { bootPico } from '@expo-pico/app-kit';
 
 export default function RootLayout() {
   useEffect(() => {
-    bootPico({
-      width: 1280,
-      height: 800,
-      minWidth: 800,
-      minHeight: 560,
-    });
+    bootPico({ widthDp: 1280, heightDp: 800 });
   }, []);
   // …
 }
@@ -126,8 +120,6 @@ In dev (`__DEV__`) the boot logs the capability table:
   no  haptics
   no  windowContainer
   no  eyeGaze
-  no  sceneMesh
-  no  faceTracking
   no  bodyTracking
   yes spatialAudio
   yes handTracking
@@ -147,13 +139,11 @@ the Bytedance Maven repo and declares the matching
 The `haptics` row is read once at boot, on the 2D panel, where it is `no`.
 Haptics need no AAR; use `haptics.isAvailable()` inside the immersive scene.
 
-Five rows (`windowContainer`, `eyeGaze`, `sceneMesh`, `faceTracking`,
-`bodyTracking`) go live once you:
-
-1. Sign in to developer.picoxr.com
-2. Download the PICO Spatial SDK AARs
-3. Drop the .aar files into `android/app/libs/`
-4. Rebuild
+`windowContainer`, `eyeGaze` and `bodyTracking` need no drop-in either:
+set `enableSpatialSdk: true` on the `@expo-pico/spatial` plugin and it
+links the public PICO Spatial SDK 6.3.4 artifacts. `eyeGaze` and
+`bodyTracking` turn true once the app is in Full Space and the SDK reports
+the stream as supported.
 
 `expo-pico-core` already adds a `fileTree` over `android/app/libs/` on the
 PICO flavors. It excludes the PPS artifacts it resolves from Maven, so a

@@ -26,11 +26,11 @@ export type PicoCapabilities = {
   // Controller haptics through @expo-pico/core. This snapshot is taken on the
   // 2D panel, where it is false; haptics.isAvailable() reads the live answer.
   haptics: boolean;
-  // Pico Spatial SDK (window/gaze/mesh/face/body) — auth-gated AAR
+  // PICO Spatial SDK 6 (window/gaze/body), linked by enableSpatialSdk.
+  // eyeGaze and bodyTracking are true only while the SDK reports the
+  // stream as supported, which needs Full Space.
   windowContainer: boolean;
   eyeGaze: boolean;
-  sceneMesh: boolean;
-  faceTracking: boolean;
   bodyTracking: boolean;
   // Always-on capabilities (no AAR needed)
   spatialAudio: boolean;
@@ -52,8 +52,6 @@ const NONE: PicoCapabilities = {
   haptics: false,
   windowContainer: false,
   eyeGaze: false,
-  sceneMesh: false,
-  faceTracking: false,
   bodyTracking: false,
   spatialAudio: true, // Viro always supports ViroSpatialSound
   handTracking: true, // Viro onHandUpdate works on Pico via OpenXR
@@ -171,16 +169,6 @@ function buildCapabilities(): PicoCapabilities {
       () => require('@expo-pico/spatial'),
       (m) => safeBoolean(m.isEyeGazeAvailable)
     ),
-    sceneMesh: probeOne(
-      'sceneMesh',
-      () => require('@expo-pico/spatial'),
-      (m) => safeBoolean(m.isSceneMeshAvailable)
-    ),
-    faceTracking: probeOne(
-      'faceTracking',
-      () => require('@expo-pico/spatial'),
-      (m) => safeBoolean(m.isFaceTrackingAvailable)
-    ),
     bodyTracking: probeOne(
       'bodyTracking',
       () => require('@expo-pico/spatial'),
@@ -189,8 +177,26 @@ function buildCapabilities(): PicoCapabilities {
   };
 }
 
+let watchingSpaceState = false;
+
+// eyeGaze and bodyTracking are only true in Full Space, so the snapshot is
+// rebuilt whenever @expo-pico/spatial reports a space-state change. The
+// subscription lasts for the life of the app.
+function watchSpaceState(): void {
+  if (watchingSpaceState) return;
+  try {
+    require('@expo-pico/spatial').addSpaceStateListener(() => {
+      cached = buildCapabilities();
+    });
+    watchingSpaceState = true;
+  } catch {
+    // @expo-pico/spatial is not installed, so there is nothing to watch.
+  }
+}
+
 export function getPicoCapabilities(): PicoCapabilities {
   if (!cached) cached = buildCapabilities();
+  watchSpaceState();
   return cached;
 }
 

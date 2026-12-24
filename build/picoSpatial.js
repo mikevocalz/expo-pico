@@ -1,20 +1,15 @@
 "use strict";
-// Wrapper over @expo-pico/spatial: window container resize, eye gaze, scene
-// mesh, face tracking, body tracking. Eye gaze and body tracking are backed
-// by the public PICO Spatial SDK 6 tracking artifact; the other surfaces
-// have no native implementation yet. Each helper degrades when its surface
-// is unavailable: listeners stay quiet, snapshot getters resolve null, async
-// calls resolve to false.
+// Wrapper over @expo-pico/spatial: window container properties, Full Space,
+// eye gaze and body tracking, all backed by the public PICO Spatial SDK 6
+// artifacts. Each helper degrades when its surface is unavailable: listeners
+// stay quiet, snapshot getters resolve null, async calls resolve to false.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.setWindowContainerProperties = setWindowContainerProperties;
 exports.onGaze = onGaze;
 exports.getGazeSnapshot = getGazeSnapshot;
-exports.getSceneMesh = getSceneMesh;
-exports.onSceneMeshUpdate = onSceneMeshUpdate;
-exports.onFace = onFace;
 exports.onBody = onBody;
 exports.requestFullSpace = requestFullSpace;
-exports.createAnchor = createAnchor;
+exports.exitFullSpace = exitFullSpace;
 const picoCapabilities_1 = require("./picoCapabilities");
 const NULL_SUB = { remove: () => { } };
 let spatialModuleCache;
@@ -36,14 +31,18 @@ function warnOnce(feature, reason) {
     warnedTable[feature] = true;
     console.warn(`[pico/spatial] ${feature}: ${reason}`);
 }
+/**
+ * Resizes, minimizes or restores the window hosting the app. Resolves false
+ * when the Spatial SDK is not linked or `@expo-pico/spatial` rejects, for
+ * example for a size outside the OS limits.
+ */
 async function setWindowContainerProperties(props) {
     if (!(0, picoCapabilities_1.getPicoCapabilities)().windowContainer) {
-        warnOnce('windowContainer', 'Spatial SDK AAR not on classpath. Manifest <layout> defaults apply on first install; subsequent launches use Pico spatial-container cache. Drop pico-spatial-sdk-*.aar into android/app/libs/ to enable runtime resize.');
+        warnOnce('windowContainer', 'PICO Spatial SDK is not linked, so the manifest <layout> size applies. Set enableSpatialSdk: true on the @expo-pico/spatial plugin to resize at runtime.');
         return false;
     }
     try {
-        const s = spatial();
-        await s.setWindowContainerProperties?.(props);
+        await spatial().setWindowContainerProperties(props);
         return true;
     }
     catch {
@@ -72,42 +71,6 @@ async function getGazeSnapshot() {
         return null;
     }
 }
-async function getSceneMesh() {
-    if (!(0, picoCapabilities_1.getPicoCapabilities)().sceneMesh) {
-        warnOnce('sceneMesh', 'Spatial SDK AAR not on classpath — room mesh unavailable.');
-        return null;
-    }
-    try {
-        return (await spatial()?.getSceneMesh?.()) ?? null;
-    }
-    catch {
-        return null;
-    }
-}
-function onSceneMeshUpdate(cb) {
-    if (!(0, picoCapabilities_1.getPicoCapabilities)().sceneMesh)
-        return NULL_SUB;
-    try {
-        const sub = spatial()?.addSceneMeshUpdateListener?.(cb);
-        return sub && typeof sub.remove === 'function' ? sub : NULL_SUB;
-    }
-    catch {
-        return NULL_SUB;
-    }
-}
-function onFace(cb) {
-    if (!(0, picoCapabilities_1.getPicoCapabilities)().faceTracking) {
-        warnOnce('faceTracking', 'Spatial SDK AAR not on classpath — face blendshapes unavailable.');
-        return NULL_SUB;
-    }
-    try {
-        const sub = spatial()?.addFaceListener?.(cb);
-        return sub && typeof sub.remove === 'function' ? sub : NULL_SUB;
-    }
-    catch {
-        return NULL_SUB;
-    }
-}
 function onBody(cb) {
     try {
         const sub = spatial()?.addBodyListener?.(cb);
@@ -118,26 +81,28 @@ function onBody(cb) {
     }
 }
 // ───────── Space transitions ─────────
-async function requestFullSpace() {
+// Eye and body tracking only report `supported` in Full Space, so the cached
+// capability snapshot is rebuilt after each transition.
+async function changeSpace(method) {
     if (!(0, picoCapabilities_1.getPicoCapabilities)().windowContainer)
         return false;
     try {
-        await spatial()?.requestFullSpace?.();
+        await spatial()[method]();
         return true;
     }
     catch {
         return false;
     }
+    finally {
+        (0, picoCapabilities_1.refreshPicoCapabilities)();
+    }
 }
-async function createAnchor(pose) {
-    if (!(0, picoCapabilities_1.getPicoCapabilities)().windowContainer)
-        return null;
-    try {
-        const result = await spatial()?.createSpatialAnchor?.(pose);
-        return result ?? null;
-    }
-    catch {
-        return null;
-    }
+/** Asks PICO OS for Full Space. Resolves true once the OS allows it. */
+function requestFullSpace() {
+    return changeSpace('requestFullSpace');
+}
+/** Leaves the Full Space `requestFullSpace` entered. */
+function exitFullSpace() {
+    return changeSpace('exitFullSpace');
 }
 //# sourceMappingURL=picoSpatial.js.map

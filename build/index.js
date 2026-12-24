@@ -7,7 +7,7 @@
 // — you can write app code unconditionally and let the boot-time
 // capability table decide what UI to render.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.useIncomingNotification = exports.usePushToken = exports.useNotificationPermission = exports.onNotificationOpened = exports.onNotificationReceived = exports.registerForPush = exports.requestNotificationPermissions = exports.getNotificationPermissionStatus = exports.picoNotifications = exports.useRtcChannel = exports.rtcOnUserLeft = exports.rtcOnUserJoined = exports.rtcSetVolume = exports.rtcSetMuted = exports.rtcLeave = exports.rtcJoin = exports.picoRtc = exports.useStorageEntry = exports.removeStorageEntry = exports.setJSON = exports.getJSON = exports.setBoolean = exports.getBoolean = exports.setNumber = exports.getNumber = exports.setString = exports.getString = exports.picoStorage = exports.subscription = exports.social = exports.push = exports.friend = exports.leaderboard = exports.achievement = exports.iap = exports.account = exports.createAnchor = exports.requestFullSpace = exports.onBody = exports.onFace = exports.onSceneMeshUpdate = exports.getSceneMesh = exports.getGazeSnapshot = exports.onGaze = exports.setWindowContainerProperties = exports.haptics = exports.logPicoCapabilities = exports.refreshPicoCapabilities = exports.getPicoCapabilities = exports.bootPico = void 0;
+exports.useIncomingNotification = exports.usePushToken = exports.useNotificationPermission = exports.onNotificationOpened = exports.onNotificationReceived = exports.registerForPush = exports.requestNotificationPermissions = exports.getNotificationPermissionStatus = exports.picoNotifications = exports.useRtcChannel = exports.rtcOnUserLeft = exports.rtcOnUserJoined = exports.rtcSetVolume = exports.rtcSetMuted = exports.rtcLeave = exports.rtcJoin = exports.picoRtc = exports.useStorageEntry = exports.removeStorageEntry = exports.setJSON = exports.getJSON = exports.setBoolean = exports.getBoolean = exports.setNumber = exports.getNumber = exports.setString = exports.getString = exports.picoStorage = exports.subscription = exports.social = exports.push = exports.friend = exports.leaderboard = exports.achievement = exports.iap = exports.account = exports.exitFullSpace = exports.requestFullSpace = exports.onBody = exports.getGazeSnapshot = exports.onGaze = exports.setWindowContainerProperties = exports.haptics = exports.logPicoCapabilities = exports.refreshPicoCapabilities = exports.getPicoCapabilities = exports.bootPico = void 0;
 var picoBoot_1 = require("./picoBoot");
 Object.defineProperty(exports, "bootPico", { enumerable: true, get: function () { return picoBoot_1.bootPico; } });
 var picoCapabilities_1 = require("./picoCapabilities");
@@ -20,12 +20,9 @@ var picoSpatial_1 = require("./picoSpatial");
 Object.defineProperty(exports, "setWindowContainerProperties", { enumerable: true, get: function () { return picoSpatial_1.setWindowContainerProperties; } });
 Object.defineProperty(exports, "onGaze", { enumerable: true, get: function () { return picoSpatial_1.onGaze; } });
 Object.defineProperty(exports, "getGazeSnapshot", { enumerable: true, get: function () { return picoSpatial_1.getGazeSnapshot; } });
-Object.defineProperty(exports, "getSceneMesh", { enumerable: true, get: function () { return picoSpatial_1.getSceneMesh; } });
-Object.defineProperty(exports, "onSceneMeshUpdate", { enumerable: true, get: function () { return picoSpatial_1.onSceneMeshUpdate; } });
-Object.defineProperty(exports, "onFace", { enumerable: true, get: function () { return picoSpatial_1.onFace; } });
 Object.defineProperty(exports, "onBody", { enumerable: true, get: function () { return picoSpatial_1.onBody; } });
 Object.defineProperty(exports, "requestFullSpace", { enumerable: true, get: function () { return picoSpatial_1.requestFullSpace; } });
-Object.defineProperty(exports, "createAnchor", { enumerable: true, get: function () { return picoSpatial_1.createAnchor; } });
+Object.defineProperty(exports, "exitFullSpace", { enumerable: true, get: function () { return picoSpatial_1.exitFullSpace; } });
 var picoServices_1 = require("./picoServices");
 Object.defineProperty(exports, "account", { enumerable: true, get: function () { return picoServices_1.account; } });
 Object.defineProperty(exports, "iap", { enumerable: true, get: function () { return picoServices_1.iap; } });

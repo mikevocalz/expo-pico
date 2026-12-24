@@ -23,17 +23,10 @@ export {
   onGaze,
   getGazeSnapshot,
   type GazePose,
-  getSceneMesh,
-  onSceneMeshUpdate,
-  type SceneMesh,
-  onFace,
-  type FaceBlendShapes,
   onBody,
   type BodyJoint,
   requestFullSpace,
-  createAnchor,
-  type AnchorPose,
-  type SpatialAnchor,
+  exitFullSpace,
   type Subscription,
 } from './picoSpatial';
 
