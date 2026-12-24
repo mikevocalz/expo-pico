@@ -16,6 +16,7 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TrackingUnavailableError = void 0;
 exports.getSpaceState = getSpaceState;
+exports.addSpaceStateListener = addSpaceStateListener;
 exports.getContainerType = getContainerType;
 exports.getSpatialCapabilities = getSpatialCapabilities;
 exports.getSpatialSdkVersion = getSpatialSdkVersion;
@@ -24,18 +25,14 @@ exports.getLayoutBridgeStatus = getLayoutBridgeStatus;
 exports.getSpatialLayoutReadiness = getSpatialLayoutReadiness;
 exports.openWindowContainer = openWindowContainer;
 exports.closeWindowContainer = closeWindowContainer;
-exports.createSpatialAnchor = createSpatialAnchor;
+exports.getWindowContainerConstraints = getWindowContainerConstraints;
 exports.setWindowContainerProperties = setWindowContainerProperties;
 exports.requestFullSpace = requestFullSpace;
+exports.exitFullSpace = exitFullSpace;
 exports.getEyeGazeSupportState = getEyeGazeSupportState;
 exports.isEyeGazeAvailable = isEyeGazeAvailable;
 exports.addGazeListener = addGazeListener;
 exports.getGazeSnapshot = getGazeSnapshot;
-exports.getSceneMesh = getSceneMesh;
-exports.addSceneMeshUpdateListener = addSceneMeshUpdateListener;
-exports.isSceneMeshAvailable = isSceneMeshAvailable;
-exports.addFaceListener = addFaceListener;
-exports.isFaceTrackingAvailable = isFaceTrackingAvailable;
 exports.getBodyTrackingSupportState = getBodyTrackingSupportState;
 exports.isBodyTrackingAvailable = isBodyTrackingAvailable;
 exports.addBodyListener = addBodyListener;
@@ -51,22 +48,11 @@ Object.defineProperty(exports, "TrackingUnavailableError", { enumerable: true, g
 const layout_1 = require("./layout");
 const PKG = '@expo-pico/spatial';
 const NO_CAPABILITIES = {
-    spaceStates: false,
-    spatialAnchors: false,
-    sceneUnderstanding: false,
-    passthrough: false,
-    handTracking: false,
     spatialSdkAvailable: false,
+    spaceStates: false,
 };
 function native() {
     return (0, platform_service_common_1.resolveHybridObject)('PicoSpatial', () => new PicoSpatial_nitro_1.PicoSpatial());
-}
-function toTypedMesh(raw) {
-    return {
-        vertices: new Float32Array(raw.vertices),
-        indices: new Uint32Array(raw.indices),
-        normals: raw.normals ? new Float32Array(raw.normals) : undefined,
-    };
 }
 function subscribe(register) {
     const hybrid = native();
@@ -77,16 +63,34 @@ function subscribe(register) {
 }
 // ─── Space / container state ─────────────────────────────────────────────────
 /**
- * Configured starting space state; live space transitions are not implemented.
+ * The space the app is in right now. Reads the PICO Spatial SDK's
+ * `ContextExt.getSelfSpaceState` on every call.
  *
- * - 'shared-space': other apps visible; this one runs in a WindowContainer
- * - 'full-space': exclusive use of the spatial environment
- * - 'unknown': not PICO OS 6, or not yet determined
+ * `unknown` when the SDK reports it, when the Spatial SDK is not linked, on a
+ * device that is not PICO OS 6, and without the native module.
  */
 function getSpaceState() {
-    const s = native()?.spaceState;
-    return s === 'shared-space' || s === 'full-space' ? s : 'unknown';
+    const hybrid = native();
+    if (!hybrid || typeof hybrid.getSpaceState !== 'function')
+        return 'unknown';
+    return hybrid.getSpaceState();
 }
+/**
+ * Calls `cb` with the new space state after {@linkcode requestFullSpace} or
+ * {@linkcode exitFullSpace} changes it, and when the Stage that
+ * `requestFullSpace` opened reports a state event and the space state read
+ * then differs from the last value delivered.
+ *
+ * PICO Spatial SDK 6.3.4 has no space-state callback. A change this package
+ * did not cause and that produces no event on its Stage reaches
+ * {@linkcode getSpaceState} and not this listener.
+ *
+ * Call `remove()` on the returned subscription to stop delivery.
+ */
+function addSpaceStateListener(cb) {
+    return subscribe((h) => h.addSpaceStateListener(cb));
+}
+/** The container mode the app was built with (`containerMode` in the @expo-pico/core plugin). */
 function getContainerType() {
     const c = native()?.containerType;
     return c === 'window-container' || c === 'stage' ? c : 'none';
@@ -149,8 +153,8 @@ function callWindowContainer(method, id, options) {
     };
 }
 /**
- * Opens a PICO OS 6 WindowContainer named `id` hosting the app's current
- * activity. On PICO OS 5, phones, or builds without the Spatial SDK
+ * Registers a PICO OS 6 WindowContainer named `id` hosting the app's current
+ * activity with the SDK, if it is not registered yet, and opens it. On PICO OS 5, phones, or builds without the Spatial SDK
  * (`enableSpatialSdk`), returns `{ ok: false, reason }` and never throws.
  *
  * `ok: true` means the SDK call returned without throwing. The SDK gives no
@@ -163,29 +167,101 @@ function openWindowContainer(id, options = {}) {
 function closeWindowContainer(id, options = {}) {
     return callWindowContainer('closeWindowContainer', id, options);
 }
-// ─── Spatial anchors ─────────────────────────────────────────────────────────
+// ─── Window properties ───────────────────────────────────────────────────────
 /**
- * Creates a spatial anchor at the given pose.
+ * The size range the OS allows for the WindowContainer hosting the app's
+ * current activity, from the SDK's `getWindowContainerSystemConstraints`.
  *
- * The current native bridge rejects with NOT_IMPLEMENTED. Installing an SDK
- * or enabling plugin flags does not implement this API. A missing native
- * module still rejects with SERVICE_UNAVAILABLE.
+ * `null` without the native module or the Spatial SDK, on a device that is
+ * not PICO OS 6, and when the SDK holds no container for the activity.
  */
-async function createSpatialAnchor(pose) {
-    (0, platform_service_common_1.guardService)(native() != null, PKG, 'createSpatialAnchor');
-    const result = await (0, platform_service_common_1.wrapNativeCall)(PKG, 'createSpatialAnchor', native().createSpatialAnchor(pose));
-    return {
-        anchorId: result.anchorId || result.id || 'unknown',
-        persisted: result.persisted,
-    };
+function getWindowContainerConstraints() {
+    const hybrid = native();
+    if (!hybrid || typeof hybrid.getWindowContainerConstraints !== 'function')
+        return null;
+    return hybrid.getWindowContainerConstraints() ?? null;
 }
+function assertInRange(what, value, min, max) {
+    if (value >= min && value <= max)
+        return;
+    throw (0, platform_service_common_1.invalidArgumentError)(PKG, 'setWindowContainerProperties', `${what} ${value} is outside the ${min} to ${max} dp the OS allows`);
+}
+/**
+ * Resizes, minimizes or restores the WindowContainer hosting the app's current
+ * activity, with the SDK's `resizeWindowContainer`,
+ * `minimizeWindowContainerById` and `restoreWindowContainerById`.
+ *
+ * A size is checked against {@linkcode getWindowContainerConstraints} before
+ * the SDK is called. The SDK keeps the container's depth.
+ *
+ * @throws {PicoServiceError} `INVALID_ARGUMENT` when `props` sets nothing,
+ * when only one of `widthDp` and `heightDp` is set, when either is not a whole number, or when the size is
+ * outside the OS limits. `NOT_FOUND` when the SDK holds no container for the
+ * activity. `NOT_SUPPORTED` when `minimized` is set outside Full Space, and on
+ * a device that is not PICO OS 6. `SERVICE_UNAVAILABLE` without the native
+ * module or the Spatial SDK.
+ */
 async function setWindowContainerProperties(props) {
-    (0, platform_service_common_1.guardService)(native() != null, PKG, 'setWindowContainerProperties');
-    await (0, platform_service_common_1.wrapNativeCall)(PKG, 'setWindowContainerProperties', native().setWindowContainerProperties(props));
+    const method = 'setWindowContainerProperties';
+    const hybrid = native();
+    (0, platform_service_common_1.guardService)(hybrid != null, PKG, method);
+    const { widthDp, heightDp } = props;
+    if (widthDp === undefined && heightDp === undefined && props.minimized === undefined) {
+        throw (0, platform_service_common_1.invalidArgumentError)(PKG, method, 'set a size, minimized, or both');
+    }
+    if ((widthDp === undefined) !== (heightDp === undefined)) {
+        throw (0, platform_service_common_1.invalidArgumentError)(PKG, method, 'widthDp and heightDp have to be set together');
+    }
+    if (widthDp !== undefined && heightDp !== undefined) {
+        if (!Number.isInteger(widthDp) || !Number.isInteger(heightDp)) {
+            throw (0, platform_service_common_1.invalidArgumentError)(PKG, method, 'widthDp and heightDp have to be whole numbers');
+        }
+        const limits = hybrid.getWindowContainerConstraints();
+        if (limits) {
+            assertInRange('widthDp', widthDp, limits.minWidthDp, limits.maxWidthDp);
+            assertInRange('heightDp', heightDp, limits.minHeightDp, limits.maxHeightDp);
+        }
+    }
+    await (0, platform_service_common_1.wrapNativeCall)(PKG, method, hybrid.setWindowContainerProperties(props));
 }
+// ─── Full Space ──────────────────────────────────────────────────────────────
+/**
+ * Asks PICO OS to move the app into Full Space. Registers a Stage that hosts
+ * the app's current activity and opens it with the SDK's
+ * `SpatialContainerManager.openStageForResult`. Resolves when the OS answers
+ * `OpenResult.Allowed`, or at once when the app is in Full Space already.
+ *
+ * The Stage exists so tracking data flows. Rendering stays with Viro and
+ * OpenXR.
+ *
+ * The promise stays pending if the OS never answers: the SDK swallows a
+ * failure of its own framework call. A later `requestFullSpace()` rejects the
+ * earlier promise with `CANCELLED`.
+ *
+ * @throws {PicoServiceError} `PERMISSION_DENIED` when the OS answers
+ * `OpenResult.NotAllowed`. `UNKNOWN` when it answers `OpenResult.Failure`; the
+ * message carries the SDK result code. `CANCELLED` when a newer request
+ * replaced this one. `NOT_SUPPORTED` on a device that is not PICO OS 6.
+ * `INITIALIZATION_FAILED` when there is no foreground activity.
+ * `SERVICE_UNAVAILABLE` without the native module or the Spatial SDK.
+ */
 async function requestFullSpace() {
     (0, platform_service_common_1.guardService)(native() != null, PKG, 'requestFullSpace');
     await (0, platform_service_common_1.wrapNativeCall)(PKG, 'requestFullSpace', native().requestFullSpace());
+}
+/**
+ * Leaves Full Space by closing the Stage {@linkcode requestFullSpace} opened,
+ * with the SDK's `SpatialContainerApis.closeSpatialContainer`. Resolves when
+ * that returns true, or at once when the app is in Shared Space already.
+ *
+ * @throws {PicoServiceError} `UNKNOWN` when the SDK returns false, which is
+ * what happens for a Full Space this package did not open.
+ * `NOT_SUPPORTED` on a device that is not PICO OS 6. `SERVICE_UNAVAILABLE`
+ * without the native module or the Spatial SDK.
+ */
+async function exitFullSpace() {
+    (0, platform_service_common_1.guardService)(native() != null, PKG, 'exitFullSpace');
+    await (0, platform_service_common_1.wrapNativeCall)(PKG, 'exitFullSpace', native().exitFullSpace());
 }
 function supportState(method) {
     const hybrid = native();
@@ -197,8 +273,8 @@ function supportState(method) {
 /**
  * Whether eye tracking can deliver data right now, and if not, why. Reads the
  * PICO Spatial SDK's `EyeTrackingProvider.supportState`. The answer changes
- * while the app runs: entering Full Space or granting the permission moves it
- * to `supported`.
+ * while the app runs: entering Full Space with {@linkcode requestFullSpace}
+ * or granting the permission moves it to `supported`.
  */
 function getEyeGazeSupportState() {
     return supportState('getEyeGazeSupportState');
@@ -238,36 +314,6 @@ async function getGazeSnapshot() {
     if (state !== 'supported')
         throw new TrackingUnavailableError_1.TrackingUnavailableError(PKG, 'getGazeSnapshot', state);
     return (await (0, platform_service_common_1.wrapNativeCall)(PKG, 'getGazeSnapshot', hybrid.getGazeSnapshot())) ?? null;
-}
-// ─── Scene mesh ──────────────────────────────────────────────────────────────
-/**
- * Current scene mesh. Native returns flat number arrays; they are normalised
- * here to Float32Array / Uint32Array.
- *
- * The current native bridge rejects with NOT_IMPLEMENTED. A missing native
- * module rejects with SERVICE_UNAVAILABLE.
- */
-async function getSceneMesh() {
-    // Let the native method distinguish unfinished wiring from a missing SDK.
-    // A false capability flag alone does not mean the SDK is absent.
-    (0, platform_service_common_1.guardService)(native() != null, PKG, 'getSceneMesh');
-    const raw = await (0, platform_service_common_1.wrapNativeCall)(PKG, 'getSceneMesh', native().getSceneMesh());
-    return toTypedMesh(raw);
-}
-/** Payload is normalised to typed arrays before the callback fires. */
-function addSceneMeshUpdateListener(cb) {
-    return subscribe((h) => h.addSceneMeshUpdateListener((raw) => cb(toTypedMesh(raw))));
-}
-function isSceneMeshAvailable() {
-    return native()?.sceneMeshAvailable ?? false;
-}
-// ─── Face tracking ───────────────────────────────────────────────────────────
-/** Returns a removable subscription. Native delivery is not implemented, so it never fires. */
-function addFaceListener(cb) {
-    return subscribe((h) => h.addFaceListener(cb));
-}
-function isFaceTrackingAvailable() {
-    return native()?.faceTrackingAvailable ?? false;
 }
 // ─── Body tracking ───────────────────────────────────────────────────────────
 /**

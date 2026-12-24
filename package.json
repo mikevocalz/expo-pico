@@ -85,8 +85,8 @@
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
-  "gitHead": "9ced4cea4c14cfe8420c4a7b7a6199b9992997e3",
+  "gitHead": "37d32f6c4569f00dfcc4011a6f45c93ac25c4273",
   "expoPico": {
-    "sourceCommit": "9ced4cea4c14cfe8420c4a7b7a6199b9992997e3"
+    "sourceCommit": "37d32f6c4569f00dfcc4011a6f45c93ac25c4273"
   }
 }
