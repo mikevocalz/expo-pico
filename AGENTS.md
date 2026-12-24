@@ -11,6 +11,7 @@
 ## PICO CLI and skills
 
 - The repository wrapper pins `@picoxr/pico-cli@1.0.0` in `scripts/pico-cli.mjs`. Keep the pin, usage text, tests and documentation aligned.
+- `yarn pico:<command>` (`scripts/pico/`) runs that pinned CLI with input validation, JSON output and CI exit codes; see [docs/PICO-CLI-AUTOMATION.md](docs/PICO-CLI-AUTOMATION.md).
 - The wrapper's device operations require an explicit serial. Preserve argument validation, no-shell process execution, bounded output paths and failure propagation.
 - User-level `pico-cli setup` is an opt-in workstation operation. Never run it in CI, postinstall, prebuild or automated repository setup.
 - Use general PICO skills where relevant: `pico-cli`, `pico-cli-device-target`, `pico-cli-screenshot`, `pico-emulator-usage`, `pico-env-doctor`, `knowledge-query`, `pico-app-performance-check`, `pico-app-function`, `capture-camera`, `pico-project-icon`, and `pico-openusd-mesh`.
