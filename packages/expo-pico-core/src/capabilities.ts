@@ -22,10 +22,9 @@ import type {
  * Unified capability runtime surface.
  *
  * This module is the public TypeScript contract for every capability the
- * prebuild plugin declares. Everything is optional at the device/SDK
- * layer: methods either return the real value (PICO device + SDK present)
- * or null / false (mobile emulator, non-PICO target, or SDK-less PICO
- * build).
+ * prebuild plugin declares. Methods with no native code in this release
+ * reject with NOT_IMPLEMENTED on a PICO build, so gate calls on
+ * `isAvailable()`. Getters return null when the native module is absent.
  *
  * Consumer pattern:
  *
@@ -96,7 +95,8 @@ export function getDeclaredTargetDevices(): string[] {
 // ─── Snapshot ────────────────────────────────────────────────────────
 
 /**
- * Full three-layer capability snapshot (declared × systemFeature × sdk).
+ * Full capability snapshot (declared × systemFeature × sdk). `fullyAvailable`
+ * also requires that this package implements the capability.
  * Preferred entry point for a diagnostics panel.
  */
 export async function getCapabilitySnapshot(): Promise<PicoCapabilitySnapshotEntry[]> {
@@ -104,9 +104,9 @@ export async function getCapabilitySnapshot(): Promise<PicoCapabilitySnapshotEnt
 }
 
 /**
- * Single-capability availability check. Returns `true` when declared,
- * device supports it, and the SDK class resolves; `false` when any
- * layer is missing; `null` when the capability name is unknown.
+ * Single-capability availability check. Returns `true` when this
+ * package implements it, it was declared, the device supports it, and the SDK
+ * class resolves; `false` when any of those is missing; `null` when the capability name is unknown.
  */
 export async function isCapabilityAvailable(name: PicoCapabilityName): Promise<boolean | null> {
   return ExpoPicoModule.isCapabilityAvailable(name);
