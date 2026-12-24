@@ -1,5 +1,30 @@
 # @expo-pico/template
 
+## 0.3.0
+
+### Minor Changes
+
+- 616b8e5: Build against `react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887`. The Nitro peer floor moves to that release, so apps on an older Nitro nightly must upgrade `react-native-nitro-modules` and `nitro-core` together. The generated bindings are unchanged from nightly.141.
+
+### Patch Changes
+
+- ceb526b: `@expo-pico/app-kit` now declares `@expo/config-plugins`, which its `plugins/withPicoCompat` and `plugins/withPicoPostpatch` entry points require. Under an isolated install (pnpm) the plugins could fail to load without it.
+
+  `@expo-pico/template` no longer depends on `expo-status-bar` or `expo-modules-core`. The template imports `StatusBar` from `react-native` and never imported either package; `expo` supplies `expo-modules-core` itself.
+
+- c302b8a: Move to the current Expo SDK 59 patch set: `expo` 59.0.7, `expo-modules-core` 59.0.6 and `@expo/config-plugins` 59.0.4. The config plugins now depend on `@expo/config-plugins@~59.0.4`. The template pins `expo@~59.0.7`.
+- Updated dependencies [627ce68]
+- Updated dependencies [9127dce]
+- Updated dependencies [f87a072]
+- Updated dependencies [c302b8a]
+- Updated dependencies [d955bea]
+- Updated dependencies [a9efd0e]
+- Updated dependencies [616b8e5]
+- Updated dependencies [4ad12b3]
+- Updated dependencies [ee548bc]
+- Updated dependencies [3e3fc5c]
+  - @expo-pico/core@3.0.0
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,5 +1,146 @@
 # @expo-pico/core
 
+## 3.0.0
+
+### Major Changes
+
+- 627ce68: `@expo-pico/core` now targets `@reactvision/react-viro` 3.6.0, wires hand tracking and foveation to the Viro renderer, and drops every XR export that had no native call behind it.
+
+  Now real, inside the immersive scene:
+
+  - `capabilities.hand.enable()` and `disable()` call `ViroViewOpenXR.setHandTrackingEnabled(boolean)`. The 3.6.0 renderer and the `mikevocalz/virocore` fork both have it.
+  - `capabilities.display.setFoveationLevel()` calls `ViroViewOpenXR.setFoveationLevel(int, boolean)`. Only the fork has it; on 3.6.0 the call rejects with `NOT_SUPPORTED:`. `'dynamic'` maps to the highest level with the runtime allowed to scale it.
+  - `capabilities.isAvailable('handTracking')` and `capabilities.isAvailable('foveatedRendering')` can now be `true`. Their `sdkAvailable` reports whether the linked renderer build has the method.
+  - Controller haptics are unchanged: published react-viro 3.6.0 has no haptics method, so `pulseHaptic()` and `capabilities.controllers.triggerHaptic()` still need the fork.
+
+  None of this has been run on a headset or an emulator. The method lists come from `javap` on the 3.6.0 renderer AAR and from the fork's `ViroViewOpenXR.java`.
+
+  Removed, with what to use instead:
+
+  - `capabilities.hand.getPose()`, `PicoHandPose`, `PicoHandPoseSide`: use `onHandUpdate` on react-viro's `ViroXRSceneNavigator`. The renderer keeps one hand listener in a private field and react-viro owns it, so a second listener from this package would cut react-viro's off.
+  - `capabilities.display.getCurrentRefreshRate()` and `setRefreshRate()`: declare rates with the `refreshRates` plugin option. `getSupportedRefreshRates()` still reads them back.
+  - `capabilities.display.getFoveationLevel()`: keep the level you passed to `setFoveationLevel()`. No renderer build has a getter.
+  - `capabilities.eye`, `capabilities.face`, `capabilities.body`, `capabilities.motionTracker`, `PicoEyePose`, `PicoBodyJoint`, `PicoMotionTracker`: no replacement in this package. `ensureEyeTrackingPermission()` still asks for the eye permission.
+  - `capabilities.boundary`: no replacement in this package. react-viro exports `requestSpaceSetup` for the room setup flow.
+  - `capabilities.scene`, `PicoDetectedPlane`: use react-viro's plane and anchor components. `ensureSpatialDataPermission()` still asks for the permission, and the immersive root still asks on mount.
+  - `capabilities.controllers.list()`, `PicoController`: use react-viro's controller events.
+  - `capabilities.spatialAudio`: use react-viro's `ViroSpatialSound`.
+  - `addPassthroughDialListener()`, `PassthroughLevelEvent`, `Subscription`: no replacement. No renderer build reports the passthrough dial, so the listener never fired.
+  - `PicoRuntime` members for all of the above, `PicoRuntime.removeListener()`, and the spec types `PicoVec3`, `PicoQuat`, `PicoExtent`, `PicoJoint`, `PicoControllerHand`, `PicoTrackerAttachment`.
+  - The `storage` and `rtc` keys of `getPlatformSdkProbe()`: `@expo-pico/storage` and `@expo-pico/rtc` no longer exist.
+
+  Plugin options keep their names and still write the manifest entries. For capabilities with no runtime call here (eye, face and body tracking, boundary, scene understanding, scene mesh, PICO Sense controller, motion tracker, spatial audio), `capabilities.isAvailable()` resolves `false`.
+
+  react-viro 3.6.0 declares `expo >=58.0.0 <59.0.0` and `react-native >=0.88.0 <0.89.0` as peers. This repository builds it on Expo 59 and React Native 0.89.1; `docs/VIRO-PICO-INTEGRATION.md` records what that relies on.
+
+- ee548bc: `getPicoCapabilities()` in `@expo-pico/app-kit` no longer reports capabilities nothing checked. Not run on a headset.
+
+  **`@expo-pico/app-kit`**
+
+  - `spatialAudio` and `controllers` are removed from `PicoCapabilities`. Both were the constant `true` on every build, a phone build included. Spatial audio has no probe in `@expo-pico/core` (its capability was removed in 3.0); for controllers read `haptics`, or `haptics.isAvailable()` inside the immersive scene.
+  - `handTracking` and `passthrough` were the constant `true` too. They now hold `isCapabilityAvailable('handTracking')` and `isCapabilityAvailable('passthrough')` from `@expo-pico/core`: the app declared the capability, the headset reports its system feature, and the linked Viro renderer has the call. That check is asynchronous, so both are `false` until `bootPico()` resolves. An app that read them before boot, or on a build that does not declare the capability, now gets `false`.
+  - Added `loadPicoCapabilities()`, which resolves with the snapshot once those two answers are in. `bootPico()` awaits it.
+  - The dev capability log prints `yes` and `no` in place of emoji marks.
+
+  **`@expo-pico/platform-service-common`**
+
+  - `NOT_IMPLEMENTED` is removed from `PicoErrorCode`, and `notImplementedError()` is removed. No package throws the code any more: every method that used it was removed in 3.0, and `yarn audit:native-bridge:strict` fails on a new one. Code that matches on `'NOT_IMPLEMENTED'` can drop that branch. A native message that starts with `NOT_IMPLEMENTED:` now normalizes to `UNKNOWN`.
+  - The `NOT_IN_PPS_1_0` and `UNSUPPORTED_FILTER` native prefixes no longer map to `NOT_SUPPORTED`. No Kotlin source rejects with either.
+
+  **`@expo-pico/spatial`**
+
+  - `PicoSpatialLayoutReadiness.legacySpatialRuntimePresent` and the `legacySpatialAnchors` key of `getSpatialSdkProbe()` are removed. They reported whether `com.picovr.spatial.SpatialAnchorManager` was on the classpath, a class from a pre-OS 6 SDK that no build of this package links, for the anchor API removed earlier in 3.0. Nothing read the flag.
+
+  **`@expo-pico/core`**
+
+  - `getPlatformSdkVersion()` and `getPicoRuntimeInfo().platformSdkVersion` returned the literal string `"present"` whenever any PICO SDK class was linked. They now return the `VERSION_NAME` of the first PICO SDK `BuildConfig` on the classpath (`"1.1.2"` with PICO Platform Service 1.1.2), or `null` when the linked SDK has no version constant. Use `isPlatformSdkPresent()` for presence.
+  - The runtime diagnostics finding for `pico-os5` with an uninitialized runtime had the id `os6.uninitialized`. It is now `os5.uninitialized`.
+  - The runtime `identity.missing` finding is `info`, as it already was in `expo-pico-doctor`. It was `error`, which set `report.summary.hasError` on an app that had launched and only lacked platform-service credentials.
+  - An App Function call's 30 second answer timeout is cancelled once the call settles. It used to stay queued on the main looper, holding the call and its callback, until it fired.
+
+### Minor Changes
+
+- 9127dce: Passthrough and controller haptics in `@expo-pico/core` now call the Viro renderer's OpenXR view (`com.viro.core.ViroViewOpenXR`) in the immersive activity. They used to reject with `NOT_IMPLEMENTED`.
+
+  - `setPassthrough()`, `capabilities.display.setPassthroughEnabled()` and `PicoRuntime.setPassthroughLevel()` work with the `@reactvision/react-viro` 3.6.0 renderer and the `mikevocalz/virocore` fork.
+  - `pulseHaptic()` and `capabilities.controllers.triggerHaptic()` work with the `mikevocalz/virocore` fork. The 3.6.0 renderer has no `ViroViewOpenXR.triggerHaptic`, so they reject there.
+  - Not run on a headset yet. The reflection lookup and the haptic argument mapping are covered by JVM tests against fake view classes.
+
+  Behaviour changes to check in your app:
+
+  - These calls work inside the immersive scene only. Elsewhere the rejection message starts with `SERVICE_UNAVAILABLE:`. On a renderer build without the call it starts with `NOT_SUPPORTED:`.
+  - `isHapticsAvailable()` and `isPassthroughAvailable()` (and `PicoRuntime.hapticsAvailable` / `passthroughAvailable`) were always `false`. They are now `true` while the immersive activity is alive and the renderer build has the call, so the value changes as the app enters and leaves the immersive scene. Read it when needed instead of caching it.
+  - `pulseHaptic()` and `setPassthrough()` no longer throw `surface not available` before reaching native code. They call native and pass its coded rejection through.
+  - Haptic `durationMs` must be a finite number above 0. Other values reject with `INVALID_ARGUMENT:`.
+  - `capabilities.display.isPassthroughActive()` resolves the value this package last requested for the live immersive view, or `null` when it has requested none. The renderer has no getter for the composited state.
+
+  - `capabilities.isAvailable('passthrough')` and `capabilities.isAvailable('controllerHaptics')` can now be `true`. In the snapshot their `sdkAvailable` reports whether the linked Viro renderer build has the call, and `sdkClassFound` is `com.viro.core.ViroViewOpenXR` where it was the legacy `PXR_Plugin` class. They do not say whether the app is in the immersive scene; `isPassthroughAvailable()` and `isHapticsAvailable()` do.
+
+  `@expo-pico/app-kit`: `haptics.*` and `haptics.isAvailable()` ask `@expo-pico/core` on every call. They read a boot-time snapshot before, which would stay `false` once availability depends on being in the immersive scene.
+
+- a9efd0e: Capability checks no longer report features that have no native code. `spatialAudio` and `foveatedRendering` came back `fullyAvailable: true` whenever they were declared, although their calls reject with `NOT_IMPLEMENTED`. The snapshot now also asks the device for the feature names the plugin writes (`pico.hardware.handtracking` and so on), with the older `picovr.software.*` names still accepted.
+
+  New options that match `expo-horizon-core`: `minWidth`, `minHeight` and `allowBackup`. New `getPicoOsVersion()` and `isPicoOsVersionAtLeast()`. `defaultWidth`, `defaultHeight` and the two minimums must be positive dp strings; prebuild now stops on anything else.
+
+- 616b8e5: Build against `react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887`. The Nitro peer floor moves to that release, so apps on an older Nitro nightly must upgrade `react-native-nitro-modules` and `nitro-core` together. The generated bindings are unchanged from nightly.141.
+
+### Patch Changes
+
+- f87a072: The pico and dual variants no longer package `libpxrplatformloader.so`. It comes from `com.pico.pps:pps_platform_java_base` with 4 KB `PT_LOAD` alignment and nothing loads it: the artifact's only `System.loadLibrary` call is for `pxrplatformloader4j`, and that library does not depend on this one. `libpxrplatformloader4j.so` is still packaged and still 4 KB aligned; see `docs/PPS-16KB-BLOCKER.md`. Run `npx expo prebuild` to pick up the Gradle rule.
+- c302b8a: Move to the current Expo SDK 59 patch set: `expo` 59.0.7, `expo-modules-core` 59.0.6 and `@expo/config-plugins` 59.0.4. The config plugins now depend on `@expo/config-plugins@~59.0.4`. The template pins `expo@~59.0.7`.
+- d955bea: The Gradle fallbacks in `android/build.gradle` now match React Native 0.89.1's version catalog: AGP 9.2.1, Kotlin 2.3.21, compileSdk 37 and NDK 28.2.13676358 (were 8.9.1, 2.1.20, 36 and 27.1.12297006). An Expo 59 app already overrides all four through `rootProject.ext`, so its build does not change. The fallbacks only apply to a project that sets none of them.
+- 4ad12b3: The PICO flavor manifest now carries the `<application>` meta-data PICO's own SDKs write next to each capability, all with the value `1`: `handtracking` and `controller` for `handTracking`, `picovr.software.eye_tracking` for `eyeTracking`, `PICO.swift.feature` for `bodyTracking`, `enable_spatial_anchor` for `spatialData`, `enable_scene_anchor` for `sceneUnderstanding` and `enable_mesh_anchor` for `sceneMesh`. Before this the plugin wrote the permissions without them. `withPicoOpenXrLoader` also adds the two `<queries>` intents from the Khronos loader manifest, `org.khronos.openxr.OpenXRRuntimeService` and `org.khronos.openxr.OpenXRApiLayerService`. Not yet run on a headset.
+- 3e3fc5c: Every export with no PICO Platform Service call behind it is gone. Each one either returned a constant, rejected on every call, or was a listener that never fired. Signatures were checked with `javap` against the pinned `com.pico.pps` 1.1.2 artifacts. Not run on a headset.
+
+  **`@expo-pico/rtc` and `@expo-pico/storage` are removed.** PICO publishes no RTC or player cloud-storage artifact, so every method in both packages rejected and `isRtcAvailable()` / `isStorageAvailable()` were always `false`. Remove both from `package.json` and from the `plugins` list in your app config.
+
+  - Voice: use `rtcJoin`, `rtcLeave`, `rtcSetMuted`, `rtcOnUserJoined`, `rtcOnUserLeft` and `useRtcChannel` from `@expo-pico/app-kit`, which run on Fishjam. The rtc plugin's only job was adding `android.permission.RECORD_AUDIO`; declare it in your app config.
+  - Storage: use `picoStorage`, `getString` / `setString` and `useStorageEntry` from `@expo-pico/app-kit`, an MMKV store on the device. For state that follows a player across headsets, write to your own backend keyed by `getUserProfile().userId`.
+
+  **`@expo-pico/account`**
+
+  - `getAccountLinkStatus()` and `PicoAccountLinkStatus`: `ISignInClient` has no account-link call and the method returned `'unsupported'` every time. Use `getAuthorizedScopes()` to read what the user granted the app.
+
+  **`@expo-pico/subscription`**
+
+  - `cancelSubscription()`: `IapClient` has no cancel call. Open the PICO Store with `launchStore()` from `@expo-pico/social`, where the user manages the subscription, then re-read `getSubscriptionEntitlement(sku)`.
+
+  **`@expo-pico/social`**
+
+  - `getPendingFriendRequests()`, `acceptFriendRequest()`, `declineFriendRequest()`, `removeFriend()`, `blockUser()`, `unblockUser()`: `IFriendClient` has none of these. The user does them in the PICO system UI.
+  - `addFriendPresenceChangedListener()`: call `getFriendList()` when you need current presence.
+  - `addFriendRequestReceivedListener()`: no replacement. `ISocialClient` has no such callback.
+  - `addInviteReceivedListener()`: read `getLaunchDetails()` at startup and subscribe with `addLaunchDetailsListener()`, checking `launchType === 'invite'`.
+  - `FriendPresenceChangedEvent` and `InviteReceivedEvent` types are gone.
+  - `FriendshipStatus` is now `'friends' | 'not-friends'` and `PresenceStatus` is `'online' | 'offline'`. PPS reports nothing finer, and `setPresence` sent `'away'` and `'busy'` as plain not-joinable.
+
+  **`@expo-pico/rooms`**
+
+  The package now reads the friends-and-rooms feed and does nothing else.
+
+  - `createRoom()`, `joinRoom()`, `leaveRoom()`, `kickUser()`, `updateRoomData()`, `requestMatchmaking()`, `cancelMatchmaking()`: PICO publishes no client for these. Run rooms and matchmaking on your own server, keyed by the account `userId`.
+  - `getRoomSessionState()`: it returned a constant. Take session state from your room server.
+  - `addRoomUpdatedListener()`, `addRoomUserJoinedListener()`, `addRoomUserLeftListener()`, `addMatchmakingFoundListener()`: none ever fired. Take events from your room server; for voice presence use `rtcOnUserJoined` / `rtcOnUserLeft` from `@expo-pico/app-kit`.
+  - `getFriendsAndRooms()` now resolves `{ entries, nextCursor? }` in place of `RoomInfo[]`. Each entry is `{ user?, room? }`, where `user` is the friend. Pass `nextCursor` to the new `getNextFriendsAndRooms(cursor)` for the following page.
+  - `RoomInfo` carries only what the PPS message has: `roomId`, `applicationId`, `name`, `description`, `type`, `maxUsers`, `joinPolicy`, `isLocked`. `members`, `memberCount` and `data` are gone. `maxMembers` is now `maxUsers` and is absent when PPS sends none. `joinPolicy` is the integer PPS sends; the old string names were a guess.
+  - `getRoomInfo()` reads every page of the feed before rejecting with `NOT_FOUND`.
+  - Types removed with the methods: `RoomMember`, `RoomMemberRole`, `RoomJoinPolicy`, `RoomLeaveReason`, `RoomConnectionState`, `RoomSessionState`, `CreateRoomOptions`, `JoinRoomResult`, `MatchmakingOptions`, `RoomUpdatedEvent`, `RoomUserJoinedEvent`, `RoomUserLeftEvent`, `MatchmakingFoundEvent`.
+
+  **`@expo-pico/app-kit`**
+
+  - `rtc` and `storage` service wrappers: removed with their packages. Use `picoRtc` and `picoStorage`.
+  - `getStringFresh()`, `syncToCloud()`, `hydrateFromCloud()` and the `hydrateStorage` option of `bootPico()`: they sat behind a capability that was never true. `getString()` is the read; there is nothing to sync.
+  - `PicoCapabilities.storage`: removed. `PicoCapabilities.rtc` stays and reports whether the Fishjam client loads.
+  - `@expo-pico/rtc` and `@expo-pico/storage` are no longer peer dependencies.
+
+  **`@expo-pico/platform-service-common`**
+
+  - `runPackageContractTests` no longer takes `seamMethods`. No package has a `NOT_IMPLEMENTED` seam left to test.
+
+  **`@expo-pico/core`**
+
+  - The plugin's native package list and PPS service map no longer name the two removed packages.
+
 ## 2.0.0
 
 ### Major Changes

@@ -1,5 +1,100 @@
 # @expo-pico/spatial
 
+## 3.0.0
+
+### Major Changes
+
+- ee548bc: `getPicoCapabilities()` in `@expo-pico/app-kit` no longer reports capabilities nothing checked. Not run on a headset.
+
+  **`@expo-pico/app-kit`**
+
+  - `spatialAudio` and `controllers` are removed from `PicoCapabilities`. Both were the constant `true` on every build, a phone build included. Spatial audio has no probe in `@expo-pico/core` (its capability was removed in 3.0); for controllers read `haptics`, or `haptics.isAvailable()` inside the immersive scene.
+  - `handTracking` and `passthrough` were the constant `true` too. They now hold `isCapabilityAvailable('handTracking')` and `isCapabilityAvailable('passthrough')` from `@expo-pico/core`: the app declared the capability, the headset reports its system feature, and the linked Viro renderer has the call. That check is asynchronous, so both are `false` until `bootPico()` resolves. An app that read them before boot, or on a build that does not declare the capability, now gets `false`.
+  - Added `loadPicoCapabilities()`, which resolves with the snapshot once those two answers are in. `bootPico()` awaits it.
+  - The dev capability log prints `yes` and `no` in place of emoji marks.
+
+  **`@expo-pico/platform-service-common`**
+
+  - `NOT_IMPLEMENTED` is removed from `PicoErrorCode`, and `notImplementedError()` is removed. No package throws the code any more: every method that used it was removed in 3.0, and `yarn audit:native-bridge:strict` fails on a new one. Code that matches on `'NOT_IMPLEMENTED'` can drop that branch. A native message that starts with `NOT_IMPLEMENTED:` now normalizes to `UNKNOWN`.
+  - The `NOT_IN_PPS_1_0` and `UNSUPPORTED_FILTER` native prefixes no longer map to `NOT_SUPPORTED`. No Kotlin source rejects with either.
+
+  **`@expo-pico/spatial`**
+
+  - `PicoSpatialLayoutReadiness.legacySpatialRuntimePresent` and the `legacySpatialAnchors` key of `getSpatialSdkProbe()` are removed. They reported whether `com.picovr.spatial.SpatialAnchorManager` was on the classpath, a class from a pre-OS 6 SDK that no build of this package links, for the anchor API removed earlier in 3.0. Nothing read the flag.
+
+  **`@expo-pico/core`**
+
+  - `getPlatformSdkVersion()` and `getPicoRuntimeInfo().platformSdkVersion` returned the literal string `"present"` whenever any PICO SDK class was linked. They now return the `VERSION_NAME` of the first PICO SDK `BuildConfig` on the classpath (`"1.1.2"` with PICO Platform Service 1.1.2), or `null` when the linked SDK has no version constant. Use `isPlatformSdkPresent()` for presence.
+  - The runtime diagnostics finding for `pico-os5` with an uninitialized runtime had the id `os6.uninitialized`. It is now `os5.uninitialized`.
+  - The runtime `identity.missing` finding is `info`, as it already was in `expo-pico-doctor`. It was `error`, which set `report.summary.hasError` on an app that had launched and only lacked platform-service credentials.
+  - An App Function call's 30 second answer timeout is cancelled once the call settles. It used to stay queued on the main looper, holding the call and its callback, until it fired.
+
+- 6b51808: Eye gaze and body tracking in `@expo-pico/spatial` now call the PICO Spatial SDK tracking artifact (`com.pico.spatial.tracking:tracking:6.3.4`). `addGazeListener` and `addBodyListener` start `EyeTrackingProvider` and `BodyTrackingProvider` on the first listener, deliver their frames, and stop the provider when the last listener is removed. `getGazeSnapshot()` returns the provider's latest frame. This compiles against the artifact and is covered by tests with fakes. It has not been run on a headset or emulator.
+
+  Breaking changes:
+
+  - `GazePose` loses `valid`, which the SDK has no source for, and gains `rotation` and `timestamp`. `direction` is now computed from the SDK rotation.
+  - `BodyJoint.name` is the `BodyJointName` union of the SDK's 24 joint names instead of `string`. Body listeners receive the frame timestamp as a second argument.
+  - `getGazeSnapshot()` rejects with `TrackingUnavailableError` when the native module is present and eye tracking is not supported. It used to resolve `null`.
+  - The native `eyeGazeAvailable` and `bodyTrackingAvailable` properties are replaced by `getEyeGazeSupportState()` and `getBodyTrackingSupportState()`, which report `supported`, `device-not-supported`, `not-in-full-space`, `without-permission`, `sdk-not-linked`, `not-spatial-platform`, `native-module-unavailable` or `unknown`. `isEyeGazeAvailable()` and `isBodyTrackingAvailable()` keep working and read the new state.
+  - `@expo-pico/app-kit`: `getGazeSnapshot()` returns a Promise, `GazePose` matches the new shape, and `onGaze`/`onBody` no longer return a no-op subscription when the cached capability snapshot says unsupported.
+
+  The spatial plugin's `enableSpatialSdk` block now links the tracking artifact too, and upgrades a block written by an earlier release in place.
+
+  `@expo-pico/platform-service-common` maps the native tracking prefixes `NOT_IN_FULL_SPACE`, `DEVICE_NOT_SUPPORTED`, `NOT_SPATIAL_PLATFORM`, `WITHOUT_PERMISSION` and `SDK_NOT_LINKED` to error codes.
+
+- 5bf61b2: `@expo-pico/spatial` now calls PICO Spatial SDK 6.3.4 for Full Space and window properties, and drops every export that had no native code behind it. This compiles against the artifacts and is covered by tests with fakes. It has not been run on a headset or emulator.
+
+  New and now real:
+
+  - `requestFullSpace()` registers a Stage hosting the current activity and opens it with `SpatialContainerManager.openStageForResult`. It resolves on `OpenResult.Allowed` and rejects with `PERMISSION_DENIED` (`NotAllowed`), `UNKNOWN` (`Failure`), `CANCELLED` (replaced by a newer request), `NOT_SUPPORTED`, `INITIALIZATION_FAILED` or `SERVICE_UNAVAILABLE`. `exitFullSpace()` closes that Stage.
+  - `getSpaceState()` reads `ContextExt.getSelfSpaceState` on every call. It used to return the configured `spatialMode`; read `getSpatialMode()` from `@expo-pico/core` for that.
+  - `addSpaceStateListener(cb)` reports space-state changes seen after `requestFullSpace`, `exitFullSpace` and the state events of the Stage this package opened. The SDK has no space-state callback, so other changes reach `getSpaceState()` only.
+  - `setWindowContainerProperties({ widthDp, heightDp, minimized })` calls `resizeWindowContainer`, `minimizeWindowContainerById` and `restoreWindowContainerById` for the window hosting the app. Sizes are checked against the new `getWindowContainerConstraints()`.
+  - `openWindowContainer` registers the container name with the SDK before opening it. Without that the SDK threw `WindowContainer(<id>) not registered` and the call returned `{ ok: false }`.
+  - `getSpatialSdkVersion()` returns the linked SDK's version string (`6.3.4`) instead of `"present"`.
+  - `getSpatialCapabilities()` returns `spatialSdkAvailable` and `spaceStates`, both read at runtime.
+
+  Removed, because PICO Spatial SDK 6.3.4 has no face tracking, scene mesh or anchor API:
+
+  - `createSpatialAnchor`, `SpatialAnchorHandle`, `SpatialPose`.
+  - `getSceneMesh`, `addSceneMeshUpdateListener`, `isSceneMeshAvailable`, `SceneMesh`, `SceneMeshRaw`.
+  - `addFaceListener`, `isFaceTrackingAvailable`, `FaceBlendShapes`.
+  - `SpatialCapabilities.spatialAnchors`, `sceneUnderstanding`, `passthrough` and `handTracking`, which were hard-coded `false`.
+  - `WindowContainerProperties.width`, `height`, `depthOffset` and `resizable`. Use `widthDp` and `heightDp`; the SDK has no runtime setter for the other two.
+  - `ExpoPicoSpatialModuleInterface`, `ExpoPicoSceneMeshModuleInterface` and `ExpoPicoFaceTrackingModuleInterface`.
+
+  If PICO's OpenXR runtime offers these as extensions, the Viro/OpenXR immersive path is where an app would reach them. This repository does not bind them.
+
+  `@expo-pico/app-kit`:
+
+  - Removed `getSceneMesh`, `onSceneMeshUpdate`, `SceneMesh`, `onFace`, `FaceBlendShapes`, `createAnchor`, `AnchorPose`, `SpatialAnchor`, and the `sceneMesh` and `faceTracking` capability flags.
+  - `WindowProperties`, and so `bootPico(options)`, is now `{ widthDp?, heightDp?, minimized? }`.
+  - Added `exitFullSpace()`. A successful `requestFullSpace()` or `exitFullSpace()`, and any space-state change `@expo-pico/spatial` reports, rebuilds the capability cache, so `getPicoCapabilities().eyeGaze` and `.bodyTracking` are current after entering Full Space.
+
+### Minor Changes
+
+- 616b8e5: Build against `react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887`. The Nitro peer floor moves to that release, so apps on an older Nitro nightly must upgrade `react-native-nitro-modules` and `nitro-core` together. The generated bindings are unchanged from nightly.141.
+
+### Patch Changes
+
+- c302b8a: Move to the current Expo SDK 59 patch set: `expo` 59.0.7, `expo-modules-core` 59.0.6 and `@expo/config-plugins` 59.0.4. The config plugins now depend on `@expo/config-plugins@~59.0.4`. The template pins `expo@~59.0.7`.
+- d955bea: The Gradle fallbacks in `android/build.gradle` now match React Native 0.89.1's version catalog: AGP 9.2.1, Kotlin 2.3.21, compileSdk 37 and NDK 28.2.13676358 (were 8.9.1, 2.1.20, 36 and 27.1.12297006). An Expo 59 app already overrides all four through `rootProject.ext`, so its build does not change. The fallbacks only apply to a project that sets none of them.
+- Updated dependencies [627ce68]
+- Updated dependencies [9127dce]
+- Updated dependencies [f87a072]
+- Updated dependencies [c302b8a]
+- Updated dependencies [d955bea]
+- Updated dependencies [a9efd0e]
+- Updated dependencies [616b8e5]
+- Updated dependencies [4ad12b3]
+- Updated dependencies [171ddfb]
+- Updated dependencies [ee548bc]
+- Updated dependencies [3e3fc5c]
+- Updated dependencies [6b51808]
+  - @expo-pico/core@3.0.0
+  - @expo-pico/platform-service-common@3.0.0
+
 ## 2.0.0
 
 ### Minor Changes
