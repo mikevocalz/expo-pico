@@ -1,39 +1,15 @@
 import { type Subscription } from '@expo-pico/platform-service-common';
-import { type PresenceOptions, type InviteOptions, type FriendRequest, type FriendPresenceChangedEvent, type InviteReceivedEvent, type PicoLaunchDetails, type LaunchAppOptions } from './PicoSocial.nitro';
-export type { FriendshipStatus, PresenceStatus, SocialUser, FriendRequest, FriendListResult, SentInvite, InviteOptions, PresenceOptions, FriendPresenceChangedEvent, InviteReceivedEvent, PicoLaunchDetails, } from './types';
+import { type PresenceOptions, type InviteOptions, type PicoLaunchDetails, type LaunchAppOptions } from './PicoSocial.nitro';
+export type { FriendshipStatus, PresenceStatus, SocialUser, FriendRequest, FriendListResult, SentInvite, InviteOptions, PresenceOptions, PicoLaunchDetails, } from './types';
 export declare function isSocialAvailable(): boolean;
 export declare function getSocialSdkVersion(): string;
 export declare function getCurrentUser(): Promise<import("./PicoSocial.nitro").SocialUser>;
 export declare function getFriendList(pageSize?: number, pageToken?: string): Promise<import("./PicoSocial.nitro").FriendListResult>;
 export declare function getFriendshipStatus(userId: string): Promise<import("./PicoSocial.nitro").FriendshipStatus>;
-export declare function sendFriendRequest(userId: string): Promise<FriendRequest>;
-export declare function getPendingFriendRequests(): Promise<FriendRequest[]>;
-export declare function acceptFriendRequest(requestId: string): Promise<void>;
-export declare function declineFriendRequest(requestId: string): Promise<void>;
-export declare function removeFriend(userId: string): Promise<void>;
-export declare function blockUser(userId: string): Promise<void>;
-export declare function unblockUser(userId: string): Promise<void>;
+export declare function sendFriendRequest(userId: string): Promise<import("./PicoSocial.nitro").FriendRequest>;
 export declare function setPresence(options: PresenceOptions): Promise<void>;
 export declare function clearPresence(): Promise<void>;
 export declare function sendInvites(options: InviteOptions): Promise<import("./PicoSocial.nitro").SentInvite[]>;
-/**
- * Unavailable on PPS 1.x: warns once with `NOT_IN_PPS_1_0` and never fires.
- * PPS has no presence-change push. Call `getFriendList()` when you need the
- * current friend list.
- */
-export declare function addFriendPresenceChangedListener(_listener: (event: FriendPresenceChangedEvent) => void): Subscription;
-/**
- * Unavailable on PPS 1.x: warns once with `NOT_IN_PPS_1_0` and never fires.
- * PPS has no friend-request push, and no API to list incoming requests.
- */
-export declare function addFriendRequestReceivedListener(_listener: (request: FriendRequest) => void): Subscription;
-/**
- * Unavailable on PPS 1.x: warns once with `NOT_IN_PPS_1_0` and never fires.
- * An accepted invite reaches the app as a launch instead: read
- * `getLaunchDetails()` at startup and subscribe with
- * `addLaunchDetailsListener()`, then check for `launchType === 'invite'`.
- */
-export declare function addInviteReceivedListener(_listener: (event: InviteReceivedEvent) => void): Subscription;
 /**
  * Why this app instance was launched — an invite, a deep link, or a normal
  * open. Synchronous and never throws: when PPS is absent it reports a normal

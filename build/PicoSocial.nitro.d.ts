@@ -1,6 +1,15 @@
 import { type HybridObject } from 'react-native-nitro-modules';
-export type FriendshipStatus = 'friends' | 'pending-sent' | 'pending-received' | 'not-friends' | 'blocked';
-export type PresenceStatus = 'online' | 'away' | 'busy' | 'offline';
+/**
+ * Whether a user is in the signed-in user's friend list, as returned by
+ * {@link PicoSocial.getFriendshipStatus}. PICO reports no pending or blocked
+ * state to an app.
+ */
+export type FriendshipStatus = 'friends' | 'not-friends';
+/**
+ * Presence of a {@link SocialUser}, and the value {@link PresenceOptions.status}
+ * takes. PICO models presence as joinable or not, so there are two states.
+ */
+export type PresenceStatus = 'online' | 'offline';
 export interface SocialUser {
     userId: string;
     displayName: string;
@@ -38,23 +47,6 @@ export interface PresenceOptions {
     richText?: string;
     destinationApiName?: string;
 }
-export interface FriendPresenceChangedEvent {
-    userId: string;
-    previousStatus: PresenceStatus;
-    currentStatus: PresenceStatus;
-    richText?: string;
-}
-export interface InviteReceivedEvent {
-    inviteId: string;
-    fromUser: SocialUser;
-    destinationApiName: string;
-    data: Record<string, string>;
-}
-/**
- * accept/decline/block/unblock were removed in PPS 1.x. They stay on the
- * interface as typed seams returning NOT_IN_PPS_1_0 so a future PPS release
- * can wire them without a breaking API change.
- */
 /** Why the app was launched. `normal` means the user opened it directly. */
 export type PicoLaunchType = 'unknown' | 'normal' | 'invite' | 'coordinated' | 'deeplink';
 /** Outcome of a coordinated/invite launch. */
@@ -113,12 +105,6 @@ export declare class PicoSocial extends HybridObject {
     getFriendList(pageSize?: number, pageToken?: string): Promise<FriendListResult>;
     getFriendshipStatus(userId: string): Promise<FriendshipStatus>;
     sendFriendRequest(userId: string): Promise<FriendRequest>;
-    getPendingFriendRequests(): Promise<FriendRequest[]>;
-    acceptFriendRequest(requestId: string): Promise<void>;
-    declineFriendRequest(requestId: string): Promise<void>;
-    removeFriend(userId: string): Promise<void>;
-    blockUser(userId: string): Promise<void>;
-    unblockUser(userId: string): Promise<void>;
     setPresence(options: PresenceOptions): Promise<void>;
     clearPresence(): Promise<void>;
     sendInvites(options: InviteOptions): Promise<SentInvite[]>;
@@ -149,6 +135,7 @@ export declare class PicoSocial extends HybridObject {
     shareVideo(videoPath: string, description: string): Promise<boolean>;
     /** Shares up to a handful of images to the PICO social feed. */
     shareImages(imagePaths: string[]): Promise<boolean>;
+    /** Removes a listener registered with {@link PicoSocial.addLaunchDetailsListener}. */
     removeListener(id: number): void;
 }
 export * from '#nitro/PicoSocial';

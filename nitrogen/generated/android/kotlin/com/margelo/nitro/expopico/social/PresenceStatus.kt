@@ -17,9 +17,7 @@ import com.facebook.proguard.annotations.DoNotStrip
 @Keep
 enum class PresenceStatus(@DoNotStrip @Keep val value: Int) {
   ONLINE(0),
-  AWAY(1),
-  BUSY(2),
-  OFFLINE(3);
+  OFFLINE(1);
 
   /**
    * Get the String value this PresenceStatus represents.
@@ -28,8 +26,6 @@ enum class PresenceStatus(@DoNotStrip @Keep val value: Int) {
     get() =
       when (this) {
         ONLINE -> "online"
-        AWAY -> "away"
-        BUSY -> "busy"
         OFFLINE -> "offline"
       }
 
@@ -43,8 +39,6 @@ enum class PresenceStatus(@DoNotStrip @Keep val value: Int) {
     fun fromString(value: String): PresenceStatus? =
       when (value) {
         "online" -> ONLINE
-        "away" -> AWAY
-        "busy" -> BUSY
         "offline" -> OFFLINE
         else -> null
       }

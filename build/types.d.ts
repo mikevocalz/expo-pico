@@ -1,2 +1,2 @@
-export type { FriendshipStatus, PresenceStatus, SocialUser, FriendRequest, FriendListResult, SentInvite, InviteOptions, PresenceOptions, FriendPresenceChangedEvent, InviteReceivedEvent, PicoLaunchType, PicoLaunchResult, PicoLaunchDetails, PicoDestination, InvitableUsersResult, SentInviteListResult, DestinationListResult, LaunchAppOptions, PicoSocial, } from './PicoSocial.nitro';
+export type { FriendshipStatus, PresenceStatus, SocialUser, FriendRequest, FriendListResult, SentInvite, InviteOptions, PresenceOptions, PicoLaunchType, PicoLaunchResult, PicoLaunchDetails, PicoDestination, InvitableUsersResult, SentInviteListResult, DestinationListResult, LaunchAppOptions, PicoSocial, } from './PicoSocial.nitro';
 //# sourceMappingURL=types.d.ts.map
