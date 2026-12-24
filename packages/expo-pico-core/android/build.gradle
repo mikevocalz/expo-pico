@@ -187,6 +187,11 @@ android {
             // autolinking script applied at the bottom of this file.
             java.srcDirs = ["src/nitro"]
         }
+        // JVM unit tests for code that needs no Android runtime. Run with
+        // `./gradlew :expo-pico_core:testPicoDebugUnitTest` from an app.
+        test {
+            java.srcDirs = ["src/test"]
+        }
     }
 
     lint {
@@ -205,6 +210,7 @@ dependencies {
     implementation project(":react-native-nitro-modules")
     // ComponentActivity and OnBackPressedCallback for PicoPanelActivity.
     implementation "androidx.activity:activity:${safeExtGet('androidxActivityVersion', '1.8.2')}"
+    testImplementation "junit:junit:4.13.2"
 
     // Platform-service dependencies are resolved from Maven by the config
     // plugin in the app's PICO flavor. This module has no compile-time

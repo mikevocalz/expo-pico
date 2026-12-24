@@ -112,6 +112,7 @@
     "android/build.gradle",
     "android/CMakeLists.txt",
     "android/src",
+    "!android/src/test",
     "android/eskiu-runtime",
     "android/one-launcher-tile.gradle",
     "android/pico-window-positions.gradle",
