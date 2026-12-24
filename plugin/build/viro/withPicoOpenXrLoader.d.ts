@@ -31,10 +31,10 @@ import { ConfigPlugin } from '@expo/config-plugins';
  *      — for `targetSdkVersion >= 30` package-visibility, so the loader can
  *        resolve the broker ContentProvider.
  *
- * Diagnostic value: even after applying all three, Viro's `xrCreateInstance`
- * still segfaults on PICO due to an upstream virocore C++ issue (see
- * `docs/VIRO-ON-PICO.md`). This plugin only closes the manifest-level gap;
- * a virocore source patch is required for end-to-end VR rendering on PICO.
+ * These entries are necessary, not sufficient. This plugin only closes the
+ * manifest-level gap; whether the session then opens depends on the renderer
+ * build. See `docs/VIRO-PICO-INTEGRATION.md`, and `docs/FAQ.md` ("Nothing
+ * renders in the headset") for the failures that look alike.
  *
  * Idempotent and merge-safe — re-running prebuild won't duplicate entries.
  *

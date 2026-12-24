@@ -35,10 +35,10 @@ const withPicoFlavorEntries_1 = require("../withPicoFlavorEntries");
  *      — for `targetSdkVersion >= 30` package-visibility, so the loader can
  *        resolve the broker ContentProvider.
  *
- * Diagnostic value: even after applying all three, Viro's `xrCreateInstance`
- * still segfaults on PICO due to an upstream virocore C++ issue (see
- * `docs/VIRO-ON-PICO.md`). This plugin only closes the manifest-level gap;
- * a virocore source patch is required for end-to-end VR rendering on PICO.
+ * These entries are necessary, not sufficient. This plugin only closes the
+ * manifest-level gap; whether the session then opens depends on the renderer
+ * build. See `docs/VIRO-PICO-INTEGRATION.md`, and `docs/FAQ.md` ("Nothing
+ * renders in the headset") for the failures that look alike.
  *
  * Idempotent and merge-safe — re-running prebuild won't duplicate entries.
  *
@@ -62,7 +62,7 @@ const withPicoOpenXrLoader = (config) => {
         return config;
     });
     // pvr.app.type=vr is PICO meta-data. PICO's runtime gates xrCreateInstance
-    // on it (XR_ERROR_VALIDATION_FAILURE without it; see docs/VIRO-ON-PICO.md).
+    // on it (XR_ERROR_VALIDATION_FAILURE without it; see docs/FAQ.md, "Nothing renders").
     // Routed by withPicoFlavorMetaData: with a pico flavor, core's launcher
     // contract always writes pvr.app.type from appType there and that value
     // wins; the mobile flavor does not get it. With no pico flavor but a quest

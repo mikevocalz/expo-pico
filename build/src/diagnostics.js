@@ -98,8 +98,11 @@ function buildDiagnosticsReport(build, runtime) {
     if (isPicoRuntime && build.appType !== '2d' && !build.hasPlatformIdentity) {
         findings.push({
             id: 'identity.missing',
-            severity: 'error',
-            message: `Immersive build (xrMode=${build.xrMode}) has no platform identity.`,
+            // Same severity as the doctor's finding of this id. A report is only
+            // ever built by an app that launched, so the missing identity did not
+            // stop it; what it costs is the platform-service calls.
+            severity: 'info',
+            message: `Immersive build (xrMode=${build.xrMode}) has no platform identity. Account, achievements, IAP and the other platform-service calls will fail.`,
             hint: 'Set platformService.picoAppId (and picoAppKey) in your app.config plugin options.',
         });
     }
@@ -114,7 +117,7 @@ function buildDiagnosticsReport(build, runtime) {
     }
     if (build.xrMode === 'pico-os5' && !build.os5RuntimeInitialized) {
         findings.push({
-            id: 'os6.uninitialized',
+            id: 'os5.uninitialized',
             severity: 'info',
             message: 'xrMode=pico-os5 but PicoOs5Runtime.initialize has not run yet.',
         });

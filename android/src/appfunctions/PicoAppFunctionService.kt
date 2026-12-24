@@ -21,7 +21,10 @@ import com.facebook.react.ReactApplication
  * Each request goes to JS through [PicoAppFunctionDispatcher]. The platform
  * may have started the process only for this call, so the service also starts
  * the React host; the call waits in the dispatcher until the bundle registers
- * a listener, and fails after [ANSWER_TIMEOUT_MS] if nothing answers.
+ * a listener, and fails after [ANSWER_TIMEOUT_MS] if nothing answers. The
+ * timeout stays because the answer comes from outside this process's control:
+ * the bundle may never load, or may register no handler. It is removed from
+ * the main looper as soon as the call settles.
  */
 @RequiresApi(36)
 class PicoAppFunctionService : AppFunctionService() {
@@ -35,6 +38,8 @@ class PicoAppFunctionService : AppFunctionService() {
     callback: OutcomeReceiver<ExecuteAppFunctionResponse, AppFunctionException>,
   ) {
     val functionId = request.functionIdentifier
+    // Handler token for this call's timeout, so settling can remove it.
+    val timeoutToken = Any()
     val call =
       PicoAppFunctionCall(
         functionId = functionId,
@@ -48,10 +53,11 @@ class PicoAppFunctionService : AppFunctionService() {
           callback.onResult(ExecuteAppFunctionResponse(document))
         },
         onFailure = { errorCode, message -> callback.onError(AppFunctionException(errorCode, message)) },
+        onSettled = { mainHandler.removeCallbacksAndMessages(timeoutToken) },
       )
-    cancellationSignal.setOnCancelListener {
-      call.fail(AppFunctionException.ERROR_CANCELLED, "The caller cancelled $functionId.")
-    }
+    // Posted before anything that can settle the call, so there is always a
+    // posted timeout for onSettled to remove. An already-cancelled signal runs
+    // its listener inside setOnCancelListener.
     mainHandler.postDelayed(
       {
         call.fail(
@@ -60,8 +66,12 @@ class PicoAppFunctionService : AppFunctionService() {
             "Register one with addAppFunctionHandlers from @expo-pico/core at app start.",
         )
       },
+      timeoutToken,
       ANSWER_TIMEOUT_MS,
     )
+    cancellationSignal.setOnCancelListener {
+      call.fail(AppFunctionException.ERROR_CANCELLED, "The caller cancelled $functionId.")
+    }
     (application as? ReactApplication)?.reactHost?.start()
     PicoAppFunctionDispatcher.dispatch(call)
   }

@@ -103,7 +103,7 @@ export declare const LAUNCHER_CATEGORIES: {
  * services do not silently fail.
  *
  * Conservative list — only the packages an immersive app talks to at boot.
- * Sibling packages (account, IAP, RTC) may add more queries via their own
+ * Sibling packages (account, IAP, rooms) may add more queries via their own
  * config plugins as their native SDKs are wired.
  */
 export declare const PICO_QUERY_PACKAGES: readonly ["com.pico.os.systemui", "com.pico.platform"];
@@ -178,9 +178,8 @@ export declare const PICO_FEATURES: {
     /**
      * PICO Sense / 6DoF controller hardware. EXTENSION SEAM — the feature
      * key is the best-known naming pattern (`pico.hardware.controller`)
-     * but is not confirmed in open PICO developer documentation as of
-     * this writing. See `docs/DEVICE-TESTING-REQUIRED.md` for the
-     * validation list.
+     * but is not confirmed in open PICO developer documentation, and no
+     * run on a headset has checked it.
      */
     readonly CONTROLLER: "pico.hardware.controller";
     /**
