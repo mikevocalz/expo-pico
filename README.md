@@ -4,6 +4,8 @@ For native Viro rendering on PICO, see the [Viro + Expo-PICO integration guide](
 
 For device, build, log, screenshot and APK checks from the command line or CI, see [PICO CLI automation](docs/PICO-CLI-AUTOMATION.md).
 
+Coding agents: [docs/PICO-AGENT-SKILLS.md](docs/PICO-AGENT-SKILLS.md) installs and verifies the official PICO agent skills (`yarn pico:skills:install`, `yarn pico:skills:verify`).
+
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/pico-wordmark-dark.svg">
   <img src="./docs/assets/pico-wordmark-light.svg" alt="PICO" height="34">
 </picture>
