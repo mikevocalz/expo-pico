@@ -2281,10 +2281,10 @@
     invariant "^2.2.4"
     nullthrows "^1.1.1"
 
-"@reactvision/react-viro@3.5.0":
-  version "3.5.0"
-  resolved "https://registry.npmjs.org/@reactvision/react-viro/-/react-viro-3.5.0.tgz#0cda09513f79cb92ccd0cd7e78fb57b63e133faa"
-  integrity sha512-C090SwpSR5MKGJ231qq4gpimGmHjIOUKGRbJHRaAuRXOErfV8+Yz43RBzzdzE15qPl7n0Yc7D4vKmhB+fPElUg==
+"@reactvision/react-viro@3.6.0":
+  version "3.6.0"
+  resolved "https://registry.npmjs.org/@reactvision/react-viro/-/react-viro-3.6.0.tgz#f55cd1547f5b5d0265691395cc11d9d52384d2cf"
+  integrity sha512-ufPzF+Z+aE48ZYDzO+PnV4DWxuIWV7EQRITRnnLKhybvX0pncALJabIFVCUOhpvhonEqcSFWJmX+JvY5uYaxOg==
 
 "@sinclair/typebox@^0.27.8":
   version "0.27.10"

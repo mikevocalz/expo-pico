@@ -13,13 +13,33 @@ PICO is a native Viro platform, alongside Quest and visionOS. The three reposito
 
 ## SDK 59 integration
 
-The example uses Expo 59.0.3, React Native 0.89.1, React 19.3, published ViroReact 3.5.0 and expo-horizon-core 59.0.0. Both example overlays are off. The optional legacy renderer supports only public 3.0.2. Disable it before upgrading and run prebuild again to clean up previous overrides.
+The example uses Expo 59.0.3, React Native 0.89.1, React 19.3, published ViroReact 3.6.0 and expo-horizon-core 59.0.0. Both example overlays are off. The optional legacy renderer supports only public 3.0.2. Disable it before upgrading and run prebuild again to clean up previous overrides.
 
 Set `PICO_APP_ID` to the PICO Developer Console ID registered for the app package to launch on hardware. The PICO, mobile and Quest flavors can all build without it. See [PICO launch requirements](PICO-ENTITLEMENT-BLOCKS-LAUNCH.md).
 
 The public plugin recognizes Quest and filters out the PICO mode. Use a verified paired package from the 3.5.0-moyo.1 forks for native PICO support. Android XR uses its own `ANDROID_XR` mode in that plugin and has a separate Viro sample. Confirm APK library and ZIP alignment before device tests.
 
 The React bridge, native renderer, OpenXR loader, controller profile and world-mesh/VPS capabilities must come from a compatible artifact set. Do not mix a new Java/JNI bridge with an older `libviro_renderer.so` or let an overlay silently replace the renderer under test.
+
+### Viro on Expo 59
+
+`@reactvision/react-viro` 3.6.0 declares these peers, the same ranges 3.5.0 declared:
+
+```json
+"peerDependencies": {
+  "expo": ">=58.0.0 <59.0.0",
+  "react-native": ">=0.88.0 <0.89.0"
+},
+"engines": { "react-native": ">=0.88.0 <0.89.0" }
+```
+
+The example runs Expo 59.0.3 and React Native 0.89.1, which is outside both ranges. ReactVision has not published a release that declares Expo 59, so this pairing is unsupported upstream and is held together by what this repository checks:
+
+- Yarn 1, the package manager this repository pins, installs it and prints `has incorrect peer dependency "react-native@>=0.88.0 <0.89.0"` and `The engine "react-native" appears to be invalid`. Neither stops the install. Other package managers were not tried here; one that enforces peer ranges will need its own override.
+- No patch under `scripts/patches` touches Viro, and no `resolutions` entry overrides it. The one source difference this repository corrects is in the `VRActivity.kt` that Viro's config plugin generates: it still passes `fabricEnabled` to `DefaultReactActivityDelegate`. `withPicoMainApplication` rewrites that call to the two-argument form during prebuild (`updateViroDelegate`).
+- The evidence that it compiles and links is CI: the `example-android` and `example-android-pico` jobs prebuild the example and assemble the `mobile`, `quest` and `pico` flavors against the 3.6.0 AARs on every pull request. Those jobs build. They do not run a scene.
+
+Nothing here has run the 3.6.0 renderer on a headset under React Native 0.89. Treat a runtime fault in Viro's bridge as possible until a device run says otherwise, and move to a Viro release that declares Expo 59 when one exists.
 
 ## Install a complete renderer package
 

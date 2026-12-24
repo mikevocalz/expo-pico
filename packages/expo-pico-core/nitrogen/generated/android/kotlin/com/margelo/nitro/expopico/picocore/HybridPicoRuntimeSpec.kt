@@ -12,7 +12,6 @@ import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.core.Promise
-import com.margelo.nitro.core.Callback
 import com.margelo.nitro.expopico.picocore.HybridPicoRuntime
 import com.margelo.nitro.core.HybridObject
 
@@ -40,19 +39,7 @@ abstract class HybridPicoRuntimeSpec: HybridObject() {
   // Methods
   @DoNotStrip
   @Keep
-  abstract fun getCurrentRefreshRate(): Promise<Double?>
-
-  @DoNotStrip
-  @Keep
   abstract fun getSupportedRefreshRates(): Promise<DoubleArray?>
-
-  @DoNotStrip
-  @Keep
-  abstract fun setRefreshRate(hz: Double): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getFoveationLevel(): Promise<PicoFoveationLevel?>
 
   @DoNotStrip
   @Keep
@@ -68,42 +55,6 @@ abstract class HybridPicoRuntimeSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun enableEyeTracking(): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun disableEyeTracking(): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getEyePose(): Promise<PicoEyePose?>
-
-  @DoNotStrip
-  @Keep
-  abstract fun enableFaceTracking(): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun disableFaceTracking(): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getFaceWeights(): Promise<Map<String, Double>?>
-
-  @DoNotStrip
-  @Keep
-  abstract fun enableBodyTracking(): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun disableBodyTracking(): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getBodyJoints(): Promise<Array<PicoBodyJoint>?>
-
-  @DoNotStrip
-  @Keep
   abstract fun enableHandTracking(): Promise<Boolean>
 
   @DoNotStrip
@@ -112,63 +63,11 @@ abstract class HybridPicoRuntimeSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun getHandPose(): Promise<PicoHandPose?>
-
-  @DoNotStrip
-  @Keep
-  abstract fun isBoundaryVisible(): Promise<Boolean?>
-
-  @DoNotStrip
-  @Keep
-  abstract fun setBoundaryVisible(visible: Boolean): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getBoundaryGeometry(): Promise<Array<PicoVec3>?>
-
-  @DoNotStrip
-  @Keep
-  abstract fun refreshSceneMesh(): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getSceneMeshTriangleCount(): Promise<Double?>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getDetectedPlanes(): Promise<Array<PicoDetectedPlane>?>
-
-  @DoNotStrip
-  @Keep
-  abstract fun refreshScene(): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getControllers(): Promise<Array<PicoController>?>
-
-  @DoNotStrip
-  @Keep
   abstract fun triggerHaptic(hand: PicoHand, amplitude: Double, durationMs: Double): Promise<Boolean>
 
   @DoNotStrip
   @Keep
-  abstract fun getMotionTrackers(): Promise<Array<PicoMotionTracker>?>
-
-  @DoNotStrip
-  @Keep
   abstract fun getHighRateSensors(): Promise<Array<PicoHighRateSensor>>
-
-  @DoNotStrip
-  @Keep
-  abstract fun isSpatialAudioEnabled(): Promise<Boolean?>
-
-  @DoNotStrip
-  @Keep
-  abstract fun setSpatialAudioEnabled(enabled: Boolean): Promise<Boolean>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getHrtfProfile(): Promise<String?>
 
   @DoNotStrip
   @Keep
@@ -180,15 +79,7 @@ abstract class HybridPicoRuntimeSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun addPassthroughDialListener(listener: Callback<(event: PassthroughLevelEvent) -> Unit>): Double
-
-  @DoNotStrip
-  @Keep
   abstract fun getIconMesh(svgElements: String, strokeWidth: Double, tolerance: Double): PicoIconMeshData
-
-  @DoNotStrip
-  @Keep
-  abstract fun removeListener(id: Double): Unit
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

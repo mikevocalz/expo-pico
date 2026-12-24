@@ -266,14 +266,15 @@ device, use `getLayoutBridgeStatus()` before opening a WindowContainer.
 tracking. It has no anchor, scene mesh or face tracking API, because PICO
 Spatial SDK 6.3.4 has none to call.
 
-Core XR tracking controls remain unimplemented. Their capability flags are
-false, or calls reject with `NOT_IMPLEMENTED`. Adding an AAR or declaring a
-capability cannot implement those APIs.
+`@expo-pico/core` has no eye, face, body, boundary or scene calls; their
+capability flags report unavailable. Adding an AAR or declaring a capability
+cannot add those APIs.
 
-Core passthrough and controller haptics are implemented against the Viro
-renderer's OpenXR view and work inside the immersive scene: passthrough with
-the `@reactvision/react-viro` 3.5.0 renderer and the `mikevocalz/virocore`
-fork, haptics with the fork only. They have not been run on a headset yet.
+Core passthrough, hand tracking, foveation and controller haptics are
+implemented against the Viro renderer's OpenXR view and work inside the
+immersive scene: passthrough and hand tracking with the
+`@reactvision/react-viro` 3.6.0 renderer and the `mikevocalz/virocore` fork,
+haptics and foveation with the fork only. They have not been run on a headset yet.
 
 ## 9. Shipping
 

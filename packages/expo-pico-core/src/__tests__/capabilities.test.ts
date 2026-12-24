@@ -1,12 +1,12 @@
 /**
  * Capability runtime TS layer.
  *
- * Verifies the `capabilities.*` umbrella + per-domain helpers forward
- * correctly to the native module and degrade to the documented null /
- * false / empty shapes when the native reports absence.
+ * Verifies the `capabilities.*` umbrella + per-domain helpers forward to the
+ * native module, pass its coded rejections through, and degrade to the
+ * documented null / empty shapes when the native reports absence.
  *
- * Native Kotlin bindings (reflection gated to PICO SDK classes) can only
- * be exercised on a real device — these tests cover the JS layer only.
+ * The native object here is a fake. The Kotlin side is covered by the JVM
+ * tests under android/src/test and compiled by the example builds in CI.
  */
 
 const mockModule = {
@@ -46,41 +46,15 @@ const mockModule = {
   ]),
   isCapabilityAvailable: jest.fn(async () => false),
 
-  getCurrentRefreshRate: jest.fn(async () => 72),
   getSupportedRefreshRates: jest.fn(async () => [72, 90, 120]),
-  setRefreshRate: jest.fn(async () => true),
-  getFoveationLevel: jest.fn(async () => 'medium'),
-  setFoveationLevel: jest.fn(async () => true),
+  setFoveationLevel: jest.fn(async (_level: string) => true),
   setPassthroughEnabled: jest.fn(async () => true),
   isPassthroughActive: jest.fn(async () => false),
 
-  enableEyeTracking: jest.fn(async () => false),
-  disableEyeTracking: jest.fn(async () => false),
-  getEyePose: jest.fn(async () => null),
-  enableFaceTracking: jest.fn(async () => false),
-  disableFaceTracking: jest.fn(async () => false),
-  getFaceWeights: jest.fn(async () => null),
-  enableBodyTracking: jest.fn(async () => false),
-  disableBodyTracking: jest.fn(async () => false),
-  getBodyJoints: jest.fn(async () => null),
   enableHandTracking: jest.fn(async () => true),
   disableHandTracking: jest.fn(async () => true),
-  getHandPose: jest.fn(async () => null),
 
-  isBoundaryVisible: jest.fn(async () => null),
-  setBoundaryVisible: jest.fn(async () => false),
-  getBoundaryGeometry: jest.fn(async () => null),
-  refreshSceneMesh: jest.fn(async () => false),
-  getSceneMeshTriangleCount: jest.fn(async () => null),
-  getDetectedPlanes: jest.fn(async () => null),
-  refreshScene: jest.fn(async () => false),
-
-  getControllers: jest.fn(async () => [
-    { hand: 'left', connected: true, batteryPct: 85, model: 'PICO 4 Ultra' },
-    { hand: 'right', connected: true, batteryPct: 90, model: 'PICO 4 Ultra' },
-  ]),
   triggerHaptic: jest.fn(async () => true),
-  getMotionTrackers: jest.fn(async () => []),
 
   getHighRateSensors: jest.fn(async () => [
     {
@@ -91,10 +65,6 @@ const mockModule = {
       minDelayMicros: 2000,
     },
   ]),
-
-  isSpatialAudioEnabled: jest.fn(async () => null),
-  setSpatialAudioEnabled: jest.fn(async () => false),
-  getHrtfProfile: jest.fn(async () => null),
 };
 
 jest.mock('react-native-nitro-modules', () => ({
@@ -183,26 +153,24 @@ describe('isCapabilityAvailable', () => {
 });
 
 describe('capabilities.display', () => {
-  it('returns current refresh rate', async () => {
-    expect(await capabilities.display.getCurrentRefreshRate()).toBe(72);
-  });
-
-  it('returns supported refresh rates', async () => {
+  it('returns the declared refresh rates', async () => {
     expect(await capabilities.display.getSupportedRefreshRates()).toEqual([72, 90, 120]);
-  });
-
-  it('forwards refresh rate setter', async () => {
-    expect(await capabilities.display.setRefreshRate(90)).toBe(true);
-    expect(mockModule.setRefreshRate).toHaveBeenCalledWith(90);
-  });
-
-  it('returns foveation level', async () => {
-    expect(await capabilities.display.getFoveationLevel()).toBe('medium');
   });
 
   it('forwards foveation setter', async () => {
     expect(await capabilities.display.setFoveationLevel('high')).toBe(true);
     expect(mockModule.setFoveationLevel).toHaveBeenCalledWith('high');
+  });
+
+  it('passes through NOT_SUPPORTED from a renderer without setFoveationLevel', async () => {
+    mockModule.setFoveationLevel.mockRejectedValueOnce(
+      new Error(
+        'java.lang.UnsupportedOperationException: NOT_SUPPORTED: this build of the Viro renderer has no ViroViewOpenXR.setFoveationLevel.'
+      )
+    );
+    await expect(capabilities.display.setFoveationLevel('dynamic')).rejects.toThrow(
+      /NOT_SUPPORTED: /
+    );
   });
 
   it('forwards passthrough toggle', async () => {
@@ -215,61 +183,31 @@ describe('capabilities.display', () => {
   });
 });
 
-describe('capabilities.eye / face / body / hand', () => {
-  it('hand.getPose returns null when SDK absent', async () => {
-    expect(await capabilities.hand.getPose()).toBeNull();
-  });
-
-  it('eye.enable forwards to native', async () => {
-    await capabilities.eye.enable();
-    expect(mockModule.enableEyeTracking).toHaveBeenCalled();
-  });
-
-  it('face.getWeights returns null when SDK absent', async () => {
-    expect(await capabilities.face.getWeights()).toBeNull();
-  });
-
-  it('body.getJoints returns null when SDK absent', async () => {
-    expect(await capabilities.body.getJoints()).toBeNull();
-  });
-
-  it('hand.enable returns true (declared + SDK fallback)', async () => {
+describe('capabilities.hand', () => {
+  it('enable turns the renderer hand tracking on', async () => {
     expect(await capabilities.hand.enable()).toBe(true);
+    expect(mockModule.enableHandTracking).toHaveBeenCalledTimes(1);
+  });
+
+  it('disable turns it off', async () => {
+    expect(await capabilities.hand.disable()).toBe(true);
+    expect(mockModule.disableHandTracking).toHaveBeenCalledTimes(1);
+  });
+
+  it('enable passes through SERVICE_UNAVAILABLE outside the immersive scene', async () => {
+    mockModule.enableHandTracking.mockRejectedValueOnce(
+      new Error(
+        'java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now.'
+      )
+    );
+    await expect(capabilities.hand.enable()).rejects.toThrow(/SERVICE_UNAVAILABLE: /);
   });
 });
 
-describe('capabilities.boundary / scene', () => {
-  it('boundary.isVisible returns null when SDK absent', async () => {
-    expect(await capabilities.boundary.isVisible()).toBeNull();
-  });
-
-  it('boundary.getGeometry returns null when SDK absent', async () => {
-    expect(await capabilities.boundary.getGeometry()).toBeNull();
-  });
-
-  it('scene.getPlanes returns null when SDK absent', async () => {
-    expect(await capabilities.scene.getPlanes()).toBeNull();
-  });
-
-  it('scene.refreshMesh returns false when SDK absent', async () => {
-    expect(await capabilities.scene.refreshMesh()).toBe(false);
-  });
-});
-
-describe('capabilities.controllers / motionTracker', () => {
-  it('lists connected controllers', async () => {
-    const list = await capabilities.controllers.list();
-    expect(list).toHaveLength(2);
-    expect(list![0].hand).toBe('left');
-  });
-
+describe('capabilities.controllers', () => {
   it('triggerHaptic forwards amplitude and duration', async () => {
     await capabilities.controllers.triggerHaptic('right', 0.8, 40);
     expect(mockModule.triggerHaptic).toHaveBeenCalledWith('right', 0.8, 40);
-  });
-
-  it('motionTracker.list returns empty when no dongles connected', async () => {
-    expect(await capabilities.motionTracker.list()).toEqual([]);
   });
 });
 
@@ -289,35 +227,26 @@ describe('capabilities.sensors', () => {
   });
 });
 
-describe('capabilities.spatialAudio', () => {
-  it('isEnabled returns null when SDK absent', async () => {
-    expect(await capabilities.spatialAudio.isEnabled()).toBeNull();
-  });
-
-  it('setEnabled returns false when SDK absent', async () => {
-    expect(await capabilities.spatialAudio.setEnabled(true)).toBe(false);
-  });
-
-  it('getHrtfProfile returns null when SDK absent', async () => {
-    expect(await capabilities.spatialAudio.getHrtfProfile()).toBeNull();
-  });
-});
-
 describe('capabilities umbrella', () => {
-  it('exposes every domain namespace', () => {
-    expect(typeof capabilities.getDeclared).toBe('function');
-    expect(typeof capabilities.getSnapshot).toBe('function');
-    expect(typeof capabilities.isAvailable).toBe('function');
-    expect(capabilities.display).toBeDefined();
-    expect(capabilities.eye).toBeDefined();
-    expect(capabilities.face).toBeDefined();
-    expect(capabilities.body).toBeDefined();
-    expect(capabilities.hand).toBeDefined();
-    expect(capabilities.boundary).toBeDefined();
-    expect(capabilities.scene).toBeDefined();
-    expect(capabilities.controllers).toBeDefined();
-    expect(capabilities.motionTracker).toBeDefined();
-    expect(capabilities.sensors).toBeDefined();
-    expect(capabilities.spatialAudio).toBeDefined();
+  it('exposes the implemented domains and nothing else', () => {
+    expect(Object.keys(capabilities).sort()).toEqual([
+      'controllers',
+      'display',
+      'getDeclared',
+      'getDeclaredRefreshRates',
+      'getDeclaredTargetDevices',
+      'getSnapshot',
+      'hand',
+      'isAvailable',
+      'sensors',
+    ]);
+    expect(Object.keys(capabilities.hand).sort()).toEqual(['disable', 'enable']);
+    expect(Object.keys(capabilities.controllers)).toEqual(['triggerHaptic']);
+    expect(Object.keys(capabilities.display).sort()).toEqual([
+      'getSupportedRefreshRates',
+      'isPassthroughActive',
+      'setFoveationLevel',
+      'setPassthroughEnabled',
+    ]);
   });
 });

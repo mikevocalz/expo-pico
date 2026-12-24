@@ -125,10 +125,8 @@ describe('getPlatformSdkProbe', () => {
       leaderboards: false,
       rooms: false,
       social: false,
-      storage: false,
       subscription: false,
       notifications: false,
-      rtc: false,
     });
   });
 
@@ -147,7 +145,7 @@ describe('getPlatformSdkProbe', () => {
     expect(probe.achievements).toBe(false);
     expect(probe.leaderboards).toBe(false);
     expect(probe.rooms).toBe(false);
-    expect(probe.rtc).toBe(false);
+    expect(probe.subscription).toBe(false);
   });
 
   it('ignores extra keys the native module returns (forward compat)', async () => {
