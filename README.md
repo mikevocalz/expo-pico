@@ -293,9 +293,16 @@ npx expo prebuild --clean
 npx expo run:android --variant picoDebug
 ```
 
-The example opens on a designed home surface — an isometric cube mark, live `getPicoRuntimeInfo()` status chips, and an **Enter XR Scene** call to action — which opens the immersive `SpatialWorkspaceScene` on a headset (PICO or Meta Horizon) and an interactive cube in a flat preview on a phone. Targets carry a resting outline that brightens on hover or eye gaze, so they read as pressable on devices that send no hover. A live position caption above the cube confirms the drag is real. `DiagnosticsPanel` (build-time and runtime diagnostics plus the SDK probe) and `ValidationHarness` (exercises every sibling module's public API) are reachable from the home screen.
+The example opens on a designed home surface — an isometric cube mark, live `getPicoRuntimeInfo()` status chips, and an **Enter XR Scene** call to action — which opens a selector with three immersive scenes on a headset (PICO or Meta Horizon) and an interactive cube in a flat preview on a phone. Targets carry a resting outline that brightens on hover or eye gaze, so they read as pressable on devices that send no hover. A live position caption above the cube confirms the drag is real. `DiagnosticsPanel` (build-time and runtime diagnostics plus the SDK probe) and `ValidationHarness` (exercises every sibling module's public API) are reachable from the home screen.
 
 Layout is breakpoint-driven rather than phone-shaped: PICO renders the 2D activity into a WindowContainer panel roughly 1000-1600dp wide, so the home screen goes two-column above 700dp and caps content width so line length stays readable. Every route stays mounted behind `<Freeze>` — unmounting the Viro navigator while its native session is live is the reliable way to crash the app, so inactive routes suspend instead of tearing down.
+
+The scenes are a layout studio, a 360° video and a floating 16:9 screen you can move and resize ([ADR 0002](docs/adr/0002-scene-selector-and-three-scenes.md)). The two video scenes play from Mux. Set public playback IDs before you build; they ship inside the app, so never use signed ones:
+
+```sh
+EXPO_PUBLIC_MUX_360_PLAYBACK_ID=yourPlaybackId
+EXPO_PUBLIC_MUX_PLAYLIST="First film=playbackId1;Second film=playbackId2"
+```
 
 Viro's OpenXR binding composes with `expo-pico-core`'s launcher contract and the `libopenxr_loader.so` `<uses-native-library>` declaration. On PICO hardware the example runs as an end-to-end immersive XR app; on a non-XR device the same scene renders through the flat navigator.
 

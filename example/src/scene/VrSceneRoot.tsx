@@ -1,10 +1,13 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect } from 'react';
 import { BackHandler, StyleSheet } from 'react-native';
 import { ViroVRSceneNavigator } from '@reactvision/react-viro';
 
 import { exitImmersiveScene } from '@expo-pico/core';
 
-import { SpatialWorkspaceScene } from './SpatialWorkspaceScene';
+import { ShowcaseScene } from '../showcase/ShowcaseScene';
+import { useShowcase } from '../showcase/showcase.store';
+
+const INITIAL_SCENE = { scene: ShowcaseScene };
 
 /**
  * Root component for `VRActivity`, registered as `"VRQuestScene"` from
@@ -26,34 +29,40 @@ import { SpatialWorkspaceScene } from './SpatialWorkspaceScene';
  * indirection, which only exists to ferry a scene across the panel/activity
  * split that PICO does not use.
  *
- * The scene is `SpatialWorkspaceScene`: the sample's four layout surfaces
- * (library, stage, details, controls) placed as Viro panels at the poses
- * `layout/workspace.ts` resolves. Phones keep `InteractiveCubeScene` via
- * XrScreen.
+ * The scene is `ShowcaseScene`: a selector with three panes, and the scene it
+ * opens (docs/adr/0002). Phones keep `InteractiveCubeScene` via XrScreen.
  *
- * Hardware back calls `exitImmersiveScene()` from `@expo-pico/core`, which
- * finishes this activity and returns to the 2D panel, so exit is never more
- * than one press away.
+ * Hardware back leaves a scene for the selector. From the selector it calls
+ * `exitImmersiveScene()` from `@expo-pico/core`, which finishes this activity
+ * and returns to the 2D panel.
  */
 export function VrSceneRoot(): React.JSX.Element {
-  const initialScene = useMemo(() => ({ scene: SpatialWorkspaceScene }), []);
-
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const { destination, open } = useShowcase.getState();
+      if (destination !== 'selector') {
+        open('selector');
+        return true;
+      }
       // Not react-viro's exitVRScene(): it delegates to a VRLauncher native
       // module the Viro plugin never generates, and is a documented no-op
       // without it — which is why back did nothing here.
       void exitImmersiveScene();
       return true;
     });
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      // Nothing is mounted now, so a scene left open has to load again.
+      const { destination, open } = useShowcase.getState();
+      open(destination);
+    };
   }, []);
 
   // Meta VR Glasses ship without controllers, so hands are the default input
   // there; Quest and PICO still accept controllers alongside.
   return (
     <ViroVRSceneNavigator
-      initialScene={initialScene}
+      initialScene={INITIAL_SCENE}
       handTrackingEnabled
       style={styles.navigator}
     />
