@@ -13,10 +13,11 @@ target_include_directories(ExpoPicoSpatial PRIVATE
 )
 target_sources(ExpoPicoSpatial PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/ExpoPicoSpatialOnLoad.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JBodyJointName.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_GazePose.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SceneMeshRaw.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__unordered_map_std__string__double_.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__vector_SpatialBodyJoint_.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__vector_SpatialBodyJoint__double.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JGazePose.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoSpatialSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoContainerType.cpp"
@@ -29,6 +30,7 @@ target_sources(ExpoPicoSpatial PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSpatialPose.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSpatialQuat.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSpatialVec3.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTrackingSupportState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JWindowContainerProperties.cpp"
 )
 
