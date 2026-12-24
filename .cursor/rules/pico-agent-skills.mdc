@@ -1,0 +1,6 @@
+---
+description: PICO agent skills for the Expo, Viro and OpenXR integration
+alwaysApply: true
+---
+
+Follow `../../AGENTS.md`. Its "PICO agent skills" section says which PICO skill to load for each task in this repository and which skills must never run here. Check that the skills are installed with `yarn pico:skills:verify --host cursor`.
