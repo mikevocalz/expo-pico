@@ -167,10 +167,10 @@ jobs:
             grep -q -- "$flag" "$RUNNER_TEMP/setup-help.txt"
           done
           grep -q 'claude-code | codex | cursor' "$RUNNER_TEMP/setup-help.txt"
-      # Setup installs for Claude Code through the claude CLI. Codex and Cursor
-      # need no host CLI.
-      - name: Install the Claude Code CLI
-        run: npm install --global @anthropic-ai/claude-code@2.1.352
+      # Setup installs for Claude Code and Codex through their own CLIs. Cursor
+      # needs no host CLI.
+      - name: Install the Claude Code and Codex CLIs
+        run: npm install --global @anthropic-ai/claude-code@2.1.352 @openai/codex@0.167.0
       - name: Real install into an empty HOME, then verify every skill
         env:
           PICO_SKILLS_INSTALL_TEST: '1'
