@@ -13,7 +13,7 @@ PICO is a native Viro platform, alongside Quest and visionOS. The three reposito
 
 ## SDK 59 integration
 
-The example uses Expo 59.0.3, React Native 0.89.1, React 19.3, published ViroReact 3.6.0 and expo-horizon-core 59.0.0. Both example overlays are off. The optional legacy renderer supports only public 3.0.2. Disable it before upgrading and run prebuild again to clean up previous overrides.
+The example uses Expo 59.0.7, React Native 0.89.1, React 19.3, published ViroReact 3.6.0 and expo-horizon-core 59.0.0. Both example overlays are off. The optional legacy renderer supports only public 3.0.2. Disable it before upgrading and run prebuild again to clean up previous overrides.
 
 Set `PICO_APP_ID` to the PICO Developer Console ID registered for the app package to launch on hardware. The PICO, mobile and Quest flavors can all build without it. See [PICO launch requirements](PICO-ENTITLEMENT-BLOCKS-LAUNCH.md).
 
@@ -33,7 +33,7 @@ The React bridge, native renderer, OpenXR loader, controller profile and world-m
 "engines": { "react-native": ">=0.88.0 <0.89.0" }
 ```
 
-The example runs Expo 59.0.3 and React Native 0.89.1, which is outside both ranges. ReactVision has not published a release that declares Expo 59, so this pairing is unsupported upstream and is held together by what this repository checks:
+The example runs Expo 59.0.7 and React Native 0.89.1, which is outside both ranges. ReactVision has not published a release that declares Expo 59, so this pairing is unsupported upstream and is held together by what this repository checks:
 
 - Yarn 1, the package manager this repository pins, installs it and prints `has incorrect peer dependency "react-native@>=0.88.0 <0.89.0"` and `The engine "react-native" appears to be invalid`. Neither stops the install. Other package managers were not tried here; one that enforces peer ranges will need its own override.
 - No patch under `scripts/patches` touches Viro, and no `resolutions` entry overrides it. The one source difference this repository corrects is in the `VRActivity.kt` that Viro's config plugin generates: it still passes `fabricEnabled` to `DefaultReactActivityDelegate`. `withPicoMainApplication` rewrites that call to the two-argument form during prebuild (`updateViroDelegate`).

@@ -55,12 +55,12 @@
   },
   "dependencies": {
     "@expo-pico/platform-service-common": "^2.0.0",
-    "@expo/config-plugins": "~59.0.2"
+    "@expo/config-plugins": "~59.0.4"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",
     "@types/react": "19.3.4",
-    "expo": "~59.0.3",
+    "expo": "~59.0.7",
     "@expo-pico/core": "*",
     "jest": "^29.7.0",
     "react-native": "0.89.1",

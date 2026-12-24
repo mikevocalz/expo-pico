@@ -57,7 +57,7 @@
   },
   "dependencies": {
     "@expo-pico/platform-service-common": "^2.0.0",
-    "@expo/config-plugins": "~59.0.2"
+    "@expo/config-plugins": "~59.0.4"
   },
   "devDependencies": {
     "@expo-pico/core": "*",
