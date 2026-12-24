@@ -1,6 +1,14 @@
 {
   "version": 2,
   "classes": {
+    "PicoAppFunctions": {
+      "android": {
+        "implementation": {
+          "className": "HybridPicoAppFunctions"
+        },
+        "language": "kotlin"
+      }
+    },
     "PicoCore": {
       "android": {
         "implementation": {

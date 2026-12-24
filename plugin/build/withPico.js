@@ -4,6 +4,7 @@ exports.getPicoFlavorManifestState = exports.withPicoFlavorFeature = exports.wit
 const types_1 = require("./types");
 const withPicoAndroidManifest_1 = require("./withPicoAndroidManifest");
 const withMetaEntryRemovals_1 = require("./withMetaEntryRemovals");
+const withPicoAppFunctions_1 = require("./withPicoAppFunctions");
 const withPicoDiagnostics_1 = require("./withPicoDiagnostics");
 const withPicoFlavorEntries_1 = require("./withPicoFlavorEntries");
 const withPicoGradle_1 = require("./withPicoGradle");
@@ -68,6 +69,7 @@ const withPico = (config, rawOptions) => {
         // permissions and features to this flavor manifest instead of main.
         (0, withPicoFlavorEntries_1.markPicoFlavorPresent)(config);
         config = (0, withPicoAndroidManifest_1.withPicoAndroidManifest)(config, options);
+        config = (0, withPicoAppFunctions_1.withPicoAppFunctions)(config, options);
     }
     // pvr.app.id (PPS app ID) goes to the pico, dual and mobile flavor
     // manifests, never quest: the quest flavor targets Meta Horizon, which has

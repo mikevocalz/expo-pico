@@ -1,10 +1,20 @@
 import type { PicoPlatformServiceName } from './ppsArtifacts';
+import { type PicoAppFunctionDeclaration, type ResolvedPicoAppFunction } from './withPicoAppFunctions';
 /**
  * Configuration options for the expo-pico-core config plugin.
  */
 export interface PicoPluginOptions {
     enabled?: boolean;
     picoAppId?: string;
+    /**
+     * Android App Functions the app exposes on the PICO flavor. Each entry adds
+     * a function to the metadata asset the platform indexes, and the first one
+     * adds the `AppFunctionService` manifest entry. Answer them in JS with
+     * `addAppFunctionHandlers`. Needs Android 16 (PICO OS 6); older releases
+     * ignore the declaration.
+     * @default []
+     */
+    appFunctions?: PicoAppFunctionDeclaration[];
     /**
      * Build variant strategy.
      * - 'mobile': Standard Android only, no PICO flavor
@@ -594,6 +604,7 @@ export interface ResolvedPicoOptions {
     minSdkVersion: number;
     targetSdkVersion: number;
     windows: ResolvedPicoWindowOptions;
+    appFunctions: ResolvedPicoAppFunction[];
 }
 export interface ResolvedPicoWindowOptions {
     translucentMainWindow: boolean;

@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.LUCIDE_VERSION = exports.LUCIDE_ICONS = exports.iconMeshToViroGeometry = exports.getLucideIconMesh = exports.getIconMesh = exports.DEFAULT_ICON_TOLERANCE = exports.DEFAULT_ICON_STROKE_WIDTH = exports.PicoPanelHost = exports.PicoWindows = exports.PICO_EYE_TRACKING_PERMISSION = exports.HORIZON_EYE_TRACKING_PERMISSION = exports.eyeTrackingPermissionFor = exports.ensureEyeTrackingPermission = exports.PICO_SPATIAL_DATA_PERMISSION = exports.PICO_HAND_TRACKING_PERMISSION = exports.ensureSpatialDataPermission = exports.ensureHandTrackingPermission = exports.IMMERSIVE_ROOT_COMPONENT = exports.ensureImmersivePermissions = exports.hasImmersiveSceneRegistered = exports.registerImmersiveScene = exports.isLocationAvailable = exports.requestLocationPermission = exports.getPicoLocation = exports.isPicoOsVersionAtLeast = exports.getPicoOsVersion = exports.sensors = exports.controllers = exports.hand = exports.display = exports.isCapabilityAvailable = exports.getCapabilitySnapshot = exports.getDeclaredTargetDevices = exports.getDeclaredRefreshRates = exports.getDeclaredCapabilities = exports.capabilities = exports.formatDiagnostics = exports.readRuntimeFacts = exports.readBuildTimeFacts = exports.buildDiagnosticsReport = exports.getPicoDiagnostics = void 0;
+exports.LUCIDE_VERSION = exports.LUCIDE_ICONS = exports.iconMeshToViroGeometry = exports.getLucideIconMesh = exports.getIconMesh = exports.DEFAULT_ICON_TOLERANCE = exports.DEFAULT_ICON_STROKE_WIDTH = exports.addAppFunctionHandlers = exports.PicoAppFunctions = exports.PicoPanelHost = exports.PicoWindows = exports.PICO_EYE_TRACKING_PERMISSION = exports.HORIZON_EYE_TRACKING_PERMISSION = exports.eyeTrackingPermissionFor = exports.ensureEyeTrackingPermission = exports.PICO_SPATIAL_DATA_PERMISSION = exports.PICO_HAND_TRACKING_PERMISSION = exports.ensureSpatialDataPermission = exports.ensureHandTrackingPermission = exports.IMMERSIVE_ROOT_COMPONENT = exports.ensureImmersivePermissions = exports.hasImmersiveSceneRegistered = exports.registerImmersiveScene = exports.isLocationAvailable = exports.requestLocationPermission = exports.getPicoLocation = exports.isPicoOsVersionAtLeast = exports.getPicoOsVersion = exports.sensors = exports.controllers = exports.hand = exports.display = exports.isCapabilityAvailable = exports.getCapabilitySnapshot = exports.getDeclaredTargetDevices = exports.getDeclaredRefreshRates = exports.getDeclaredCapabilities = exports.capabilities = exports.formatDiagnostics = exports.readRuntimeFacts = exports.readBuildTimeFacts = exports.buildDiagnosticsReport = exports.getPicoDiagnostics = void 0;
 exports.pulseHaptic = pulseHaptic;
 exports.isHapticsAvailable = isHapticsAvailable;
 exports.setPassthrough = setPassthrough;
@@ -319,6 +319,11 @@ var PicoWindows_nitro_1 = require("./PicoWindows.nitro");
 Object.defineProperty(exports, "PicoWindows", { enumerable: true, get: function () { return PicoWindows_nitro_1.PicoWindows; } });
 var PicoPanelHost_nitro_1 = require("./PicoPanelHost.nitro");
 Object.defineProperty(exports, "PicoPanelHost", { enumerable: true, get: function () { return PicoPanelHost_nitro_1.PicoPanelHost; } });
+// Android 16 App Functions declared with the `appFunctions` plugin option.
+var PicoAppFunctions_nitro_1 = require("./PicoAppFunctions.nitro");
+Object.defineProperty(exports, "PicoAppFunctions", { enumerable: true, get: function () { return PicoAppFunctions_nitro_1.PicoAppFunctions; } });
+var appFunctionHandlers_1 = require("./appFunctionHandlers");
+Object.defineProperty(exports, "addAppFunctionHandlers", { enumerable: true, get: function () { return appFunctionHandlers_1.addAppFunctionHandlers; } });
 /**
  * Hand the display to this app's immersive activity.
  *

@@ -5,6 +5,7 @@ exports.resolveOptions = resolveOptions;
 exports.isPlaceholderAppId = isPlaceholderAppId;
 exports.resolveTargetProfile = resolveTargetProfile;
 exports.xrModeToNativeEnum = xrModeToNativeEnum;
+const withPicoAppFunctions_1 = require("./withPicoAppFunctions");
 /**
  * Default resolved platform-service state for an app with no identity
  * wired. `declareActivities` is `false` here because the resolver
@@ -78,6 +79,7 @@ exports.PICO_OPTION_DEFAULTS = {
     minSdkVersion: 32,
     targetSdkVersion: 34,
     windows: { translucentMainWindow: true, panelActivity: true },
+    appFunctions: [],
 };
 /**
  * Options that configure the Meta Horizon `quest` flavor. They belong on the
@@ -155,6 +157,7 @@ function resolveOptions(options = {}) {
         viroRendererOverlay,
         openXrLoaderOverlay,
         targetDevices: options.targetDevices ?? exports.PICO_OPTION_DEFAULTS.targetDevices,
+        appFunctions: (0, withPicoAppFunctions_1.resolveAppFunctions)(options.appFunctions),
         windows: {
             translucentMainWindow: options.windows?.translucentMainWindow ??
                 exports.PICO_OPTION_DEFAULTS.windows.translucentMainWindow,

@@ -39,6 +39,7 @@ const config_plugins_1 = require("@expo/config-plugins");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const constants_1 = require("./constants");
+const withPicoAppFunctions_1 = require("./withPicoAppFunctions");
 const types_1 = require("./types");
 const withPicoCapabilities_1 = require("./withPicoCapabilities");
 const withPicoFlavorEntries_1 = require("./withPicoFlavorEntries");
@@ -141,6 +142,9 @@ const withPicoAndroidManifest = (config, options) => {
             // core window listener reads, and the panel activity openPanel()
             // launches with a pico.vr.position of its own.
             (0, picoWindows_1.applyWindowContract)(manifest, options);
+            // Android 16 App Functions: the AppFunctionService entry, present only
+            // while the appFunctions option declares a function.
+            (0, withPicoAppFunctions_1.applyAppFunctionsContract)(manifest, options.appFunctions);
             await config_plugins_1.AndroidConfig.Manifest.writeAndroidManifestAsync(picoManifestPath, manifest);
             console.log(`✅ Created PICO-specific AndroidManifest at: ${picoManifestPath}`);
             // If dual variant, also write a dual/ source set manifest
