@@ -81,9 +81,8 @@ function normalizeError(error: unknown): {
   const raw = error as { code?: string; message?: string };
   const code = raw?.code ?? 'UNKNOWN';
   const message = raw?.message ?? 'Unknown error';
-  const status: EvidenceStatus = code === 'NOT_IMPLEMENTED' ? 'deferred' : 'block';
   return {
-    status,
+    status: 'block',
     summary: `${code}: ${message}`,
     detail: stringifyDetail(error),
   };
@@ -93,8 +92,6 @@ function getStatusColor(status: ActionState['status'] | EvidenceStatus): string 
   switch (status) {
     case 'pass':
       return '#2fc781';
-    case 'deferred':
-      return '#f2a84a';
     case 'block':
       return '#ff6e5e';
     case 'running':
@@ -216,7 +213,6 @@ export function ValidationHarness() {
   const summary = {
     pass: evidenceLog.filter((entry) => entry.status === 'pass').length,
     block: evidenceLog.filter((entry) => entry.status === 'block').length,
-    deferred: evidenceLog.filter((entry) => entry.status === 'deferred').length,
   };
 
   return (
@@ -255,8 +251,8 @@ export function ValidationHarness() {
           prereleaseReady="used for every validation run"
           stableBlocker="must reflect the real build and device under test"
           lastEvidence={{
-            summary: `pass ${summary.pass} / block ${summary.block} / deferred ${summary.deferred}`,
-            status: summary.block > 0 ? 'block' : summary.deferred > 0 ? 'deferred' : 'pass',
+            summary: `pass ${summary.pass} / block ${summary.block}`,
+            status: summary.block > 0 ? 'block' : 'pass',
             at: evidenceLog[0]?.at,
           }}
         >

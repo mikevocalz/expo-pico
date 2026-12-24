@@ -4,7 +4,6 @@ export {
   PicoServiceError,
   isPicoServiceError,
   serviceUnavailableError,
-  notImplementedError,
   notSupportedError,
   invalidArgumentError,
   nativeRejectionError,

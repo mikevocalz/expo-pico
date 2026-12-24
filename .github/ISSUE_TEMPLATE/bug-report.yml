@@ -74,8 +74,8 @@ body:
     id: error_code
     attributes:
       label: Normalized error code
-      description: Include `SERVICE_UNAVAILABLE`, `NOT_IMPLEMENTED`, `TIMEOUT`, etc.
-      placeholder: NOT_IMPLEMENTED
+      description: Include `SERVICE_UNAVAILABLE`, `NOT_SUPPORTED`, `TIMEOUT`, etc.
+      placeholder: SERVICE_UNAVAILABLE
   - type: textarea
     id: harness_result
     attributes:

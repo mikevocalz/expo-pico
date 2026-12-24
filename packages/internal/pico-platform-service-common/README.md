@@ -106,3 +106,10 @@ If you want to import directly from here in application code, open an issue. The
 ## License
 
 MIT (same as the rest of the monorepo, even though this package isn't published).
+
+## Removed in 3.0
+
+| Removed                                                         | Use instead                                                                              |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `PicoErrorCode.NOT_IMPLEMENTED`, `notImplementedError()`        | Nothing. No package throws it; a method without a native call is left out of the package |
+| `NOT_IN_PPS_1_0` and `UNSUPPORTED_FILTER` native prefix aliases | Nothing. No Kotlin source rejects with either prefix                                     |
