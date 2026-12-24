@@ -252,9 +252,9 @@ class HybridPicoCore : HybridPicoCoreSpec() {
    * Joins the three sources for every capability at once.
    *
    * `fullyAvailable` is the only field an app should gate on: a capability
-   * is usable when it was declared at build time, the device reports the
-   * system feature, and the SDK class that drives it is linked. Any one of
-   * those alone is a half-answer.
+   * is usable when this package implements it, it was declared at build
+   * time, the device reports the system feature, and the SDK class that
+   * drives it is linked. Any one of those alone is a half-answer.
    */
   override fun getCapabilitySnapshot(): Promise<Array<PicoCapabilitySnapshotEntry>> {
     val pm = PicoDevice.context()?.packageManager
@@ -273,20 +273,16 @@ class HybridPicoCore : HybridPicoCoreSpec() {
     pm: PackageManager?,
   ): PicoCapabilitySnapshotEntry {
     val declared = name.declaredIn(declaredCapabilities)
-    val feature = name.systemFeature
-    val candidates =
-      if (name == PicoCapabilityName.EYETRACKING) PICO_EYE_TRACKING_FEATURES else listOfNotNull(feature)
-    val featureAvailable = feature?.let {
-      pm?.let { manager ->
-        candidates.any { f -> runCatching { manager.hasSystemFeature(f) }.getOrDefault(false) }
-      }
+    val features = name.systemFeatures
+    val featureAvailable = if (features.isEmpty()) null else pm?.let { manager ->
+      features.any { f -> runCatching { manager.hasSystemFeature(f) }.getOrDefault(false) }
     }
     val sdkClass = name.sdkClass
     val sdkAvailable = sdkClass?.let { PicoDevice.classPresent(it) } ?: true
     return PicoCapabilitySnapshotEntry(
       name = name,
       declared = declared,
-      systemFeature = feature,
+      systemFeature = features.firstOrNull(),
       systemFeatureAvailable = featureAvailable,
       sdkClassFound = sdkClass,
       sdkAvailable = sdkAvailable,
@@ -294,7 +290,7 @@ class HybridPicoCore : HybridPicoCoreSpec() {
       // entitlement) is available whenever it was declared and its SDK is
       // linked; requiring a feature that does not exist would make it
       // permanently unavailable.
-      fullyAvailable = declared && (featureAvailable ?: true) && sdkAvailable,
+      fullyAvailable = name.isImplemented && declared && (featureAvailable ?: true) && sdkAvailable,
     )
   }
 
@@ -309,41 +305,6 @@ class HybridPicoCore : HybridPicoCoreSpec() {
 
     const val SWAN_RUNTIME_CLASS = "expo.modules.pico.swan.PicoSwanRuntime"
     const val OS5_RUNTIME_CLASS = "expo.modules.pico.os5.PicoOs5Runtime"
-
-    /**
-     * Feature names that mean PICO eye tracking hardware. PICO documents the
-     * permission but no uses-feature string, so either name counts. The first
-     * is what the plugin declares; `PICO_EYE_TRACKING_FEATURES` in
-     * `src/eyeTrackingPermission.ts` lists the same names.
-     */
-    val PICO_EYE_TRACKING_FEATURES = listOf("pico.hardware.eyetracking", "picovr.software.eye_tracking")
-
-    /**
-     * The manifest feature each capability corresponds to, or null where
-     * PICO declares none. Names match the `PICO_FEATURES` table in
-     * `plugin/src/constants.ts` — the plugin writes them, this reads them
-     * back, and they have to agree.
-     */
-    val PicoCapabilityName.systemFeature: String?
-      get() = when (this) {
-        PicoCapabilityName.HANDTRACKING -> "picovr.software.hand_tracking"
-        PicoCapabilityName.PASSTHROUGH -> "picovr.software.seethrough"
-        PicoCapabilityName.SCENEUNDERSTANDING -> "picovr.software.scene_understanding"
-        PicoCapabilityName.EYETRACKING -> PICO_EYE_TRACKING_FEATURES.first()
-        PicoCapabilityName.FACETRACKING -> "picovr.software.face_tracking"
-        PicoCapabilityName.BODYTRACKING -> "picovr.software.body_tracking"
-        PicoCapabilityName.BOUNDARY -> "picovr.software.boundary"
-        PicoCapabilityName.SCENEMESH -> "picovr.software.scene_mesh"
-        PicoCapabilityName.PICOSENSECONTROLLER -> "picovr.software.sense_controller"
-        PicoCapabilityName.MOTIONTRACKER -> "picovr.software.motion_tracker"
-        PicoCapabilityName.SPATIALAUDIO,
-        PicoCapabilityName.FOVEATEDRENDERING,
-        PicoCapabilityName.HIGHSAMPLINGRATESENSORS,
-        PicoCapabilityName.CONTROLLERHAPTICS,
-        PicoCapabilityName.OPENXRLOADER,
-        PicoCapabilityName.DEVELOPERTOOLS,
-        PicoCapabilityName.ENTITLEMENTCHECK -> null
-      }
 
     /**
      * The SDK class that has to be linked for the capability to work.

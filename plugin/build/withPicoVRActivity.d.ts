@@ -21,12 +21,12 @@ import type { ResolvedPicoOptions } from './types';
  */
 export declare function applyVRActivityContract(manifest: AndroidConfig.Manifest.AndroidManifest, options: ResolvedPicoOptions): AndroidConfig.Manifest.AndroidManifest;
 /**
- * Emit `<layout android:defaultWidth="…" android:defaultHeight="…"/>` on
+ * Emit `<layout>` with the default and minimum panel dimensions on
  * `.MainActivity` when the user sets the Horizon-parity panel size in the
  * plugin options. Mirrors expo-horizon-core's `withPanelSize`. Idempotent:
  * re-applying replaces existing `<layout>` attrs with current values.
  *
- * Skipped when neither dimension is provided — leaves PICO's default
+ * Skipped when no dimension is provided — leaves PICO's default
  * window-container sizing in effect.
  */
 export declare function applyPanelSize(manifest: AndroidConfig.Manifest.AndroidManifest, options: ResolvedPicoOptions): AndroidConfig.Manifest.AndroidManifest;

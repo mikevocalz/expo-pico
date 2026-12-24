@@ -1,4 +1,4 @@
-import { ConfigPlugin } from '@expo/config-plugins';
+import { ConfigPlugin, AndroidConfig } from '@expo/config-plugins';
 import type { ResolvedPicoOptions } from './types';
 /**
  * Declares `pvr.app.id`, the only PICO Platform Service meta-data core emits.
@@ -19,5 +19,6 @@ import type { ResolvedPicoOptions } from './types';
  */
 export declare const withPicoPlatformServiceManifest: ConfigPlugin<ResolvedPicoOptions>;
 export declare const withPicoAndroidManifest: ConfigPlugin<ResolvedPicoOptions>;
+export declare function buildPicoManifest(options: ResolvedPicoOptions): AndroidConfig.Manifest.AndroidManifest;
 export default withPicoAndroidManifest;
 //# sourceMappingURL=withPicoAndroidManifest.d.ts.map

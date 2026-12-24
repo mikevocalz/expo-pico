@@ -35,8 +35,9 @@ export interface PicoDeclaredCapabilities {
     entitlementCheck: boolean;
 }
 /**
- * Three-layer capability check. `fullyAvailable` is the only one callers
- * should gate on; the rest explain why it is false.
+ * Capability check. `fullyAvailable` is the only one callers should gate on;
+ * it is also false when this package has no native code for the capability,
+ * whatever the other fields say.
  */
 export interface PicoCapabilitySnapshotEntry {
     name: PicoCapabilityName;

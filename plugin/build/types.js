@@ -49,6 +49,9 @@ exports.PICO_OPTION_DEFAULTS = {
     defaultContainerMode: 'none',
     defaultWidth: null,
     defaultHeight: null,
+    minWidth: null,
+    minHeight: null,
+    allowBackup: false,
     handTracking: false,
     passthrough: false,
     sceneUnderstanding: false,
@@ -157,8 +160,11 @@ function resolveOptions(options = {}) {
                 exports.PICO_OPTION_DEFAULTS.windows.translucentMainWindow,
             panelActivity: options.windows?.panelActivity ?? exports.PICO_OPTION_DEFAULTS.windows.panelActivity,
         },
-        defaultWidth: nonEmpty(options.defaultWidth) ?? exports.PICO_OPTION_DEFAULTS.defaultWidth,
-        defaultHeight: nonEmpty(options.defaultHeight) ?? exports.PICO_OPTION_DEFAULTS.defaultHeight,
+        defaultWidth: resolvePanelDimension('defaultWidth', options.defaultWidth),
+        defaultHeight: resolvePanelDimension('defaultHeight', options.defaultHeight),
+        minWidth: resolvePanelDimension('minWidth', options.minWidth),
+        minHeight: resolvePanelDimension('minHeight', options.minHeight),
+        allowBackup: options.allowBackup ?? exports.PICO_OPTION_DEFAULTS.allowBackup,
         // Copy refreshRates to avoid mutating user input, and filter out
         // non-positive / non-finite entries that would produce invalid
         // meta-data values.
@@ -243,6 +249,23 @@ function assertRealAppId(field, value) {
         field +
         ' to that ID (for example from the PICO_APP_ID environment variable), or leave it ' +
         'unset: the pico flavor still builds, but PICO OS will not launch it on a headset.');
+}
+/**
+ * A panel dimension option, or `null` when unset or blank. Anything but a
+ * positive dp string stops prebuild here, with the option's name, instead of
+ * failing later in the Gradle resource step.
+ */
+function resolvePanelDimension(field, value) {
+    if (value == null)
+        return null;
+    if (typeof value === 'string') {
+        const dimension = value.trim();
+        if (dimension === '')
+            return null;
+        if (/^\d+(?:\.\d+)?dp$/.test(dimension) && parseFloat(dimension) > 0)
+            return dimension;
+    }
+    throw new Error(`[expo-pico-core] ${field} must be a positive dp dimension such as "640dp", got ${JSON.stringify(value)}.`);
 }
 function nonEmpty(value) {
     if (value == null)

@@ -105,6 +105,8 @@ export type { BuildTimeFacts, RuntimeFacts } from './diagnostics';
 export type { DeclaredFeature, DeclaredPermission, DiagnosticFinding, DiagnosticSeverity, PicoDiagnosticsReport, } from './types';
 export { capabilities, getDeclaredCapabilities, getDeclaredRefreshRates, getDeclaredTargetDevices, getCapabilitySnapshot, isCapabilityAvailable, display, eye, face, body, hand, boundary, scene, controllers, motionTracker, sensors, spatialAudio, } from './capabilities';
 export type { PicoBodyJoint, PicoCapabilityName, PicoCapabilitySnapshotEntry, PicoController, PicoDeclaredCapabilities, PicoDetectedPlane, PicoEyePose, PicoFoveationLevel, PicoHandPose, PicoHandPoseSide, PicoHighRateSensor, PicoMotionTracker, } from './types';
+export { getPicoOsVersion, isPicoOsVersionAtLeast } from './osVersion';
+export type { PicoOsVersion } from './osVersion';
 export { getPicoLocation, requestLocationPermission, isLocationAvailable } from './location';
 export { registerImmersiveScene, hasImmersiveSceneRegistered, ensureImmersivePermissions, IMMERSIVE_ROOT_COMPONENT, } from './immersive';
 export { ensureHandTrackingPermission, ensureSpatialDataPermission, PICO_HAND_TRACKING_PERMISSION, PICO_SPATIAL_DATA_PERMISSION, } from './picoTrackingPermissions';

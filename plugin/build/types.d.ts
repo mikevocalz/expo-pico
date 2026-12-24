@@ -124,6 +124,26 @@ export interface PicoPluginOptions {
      */
     defaultHeight?: string;
     /**
+     * Smallest width the 2D MainActivity panel may be resized to. Mirrors
+     * expo-horizon-core's `minWidth`. Emits `<layout android:minWidth="…"/>`.
+     * Must be a positive dp string (e.g. `"600dp"`).
+     * @default Not added
+     */
+    minWidth?: string;
+    /**
+     * Smallest height the 2D MainActivity panel may be resized to. Mirrors
+     * expo-horizon-core's `minHeight`. Emits `<layout android:minHeight="…"/>`.
+     * Must be a positive dp string (e.g. `"400dp"`).
+     * @default Not added
+     */
+    minHeight?: string;
+    /**
+     * Allow Android backups in the `pico` / `dual` flavors. Mirrors
+     * expo-horizon-core's `allowBackup`; the `mobile` flavor is not affected.
+     * @default false
+     */
+    allowBackup?: boolean;
+    /**
      * Declare hand tracking. Emits `uses-feature pico.hardware.handtracking`
      * and the `com.picovr.permission.HAND_TRACKING` permission, which PICO's
      * runtime needs before it returns hand joints. From PICO Spatial SDK 6.2.8
@@ -545,6 +565,9 @@ export interface ResolvedPicoOptions {
     defaultContainerMode: 'window-container' | 'stage' | 'none';
     defaultWidth: string | null;
     defaultHeight: string | null;
+    minWidth: string | null;
+    minHeight: string | null;
+    allowBackup: boolean;
     handTracking: boolean;
     passthrough: boolean;
     sceneUnderstanding: boolean;

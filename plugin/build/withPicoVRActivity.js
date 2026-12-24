@@ -88,18 +88,26 @@ function upsertActivityMeta(activity, name, value) {
     }
 }
 /**
- * Emit `<layout android:defaultWidth="…" android:defaultHeight="…"/>` on
+ * Emit `<layout>` with the default and minimum panel dimensions on
  * `.MainActivity` when the user sets the Horizon-parity panel size in the
  * plugin options. Mirrors expo-horizon-core's `withPanelSize`. Idempotent:
  * re-applying replaces existing `<layout>` attrs with current values.
  *
- * Skipped when neither dimension is provided — leaves PICO's default
+ * Skipped when no dimension is provided — leaves PICO's default
  * window-container sizing in effect.
  */
 function applyPanelSize(manifest, options) {
-    if (!options.defaultWidth && !options.defaultHeight) {
+    const attrs = {};
+    if (options.defaultWidth)
+        attrs['android:defaultWidth'] = options.defaultWidth;
+    if (options.defaultHeight)
+        attrs['android:defaultHeight'] = options.defaultHeight;
+    if (options.minWidth)
+        attrs['android:minWidth'] = options.minWidth;
+    if (options.minHeight)
+        attrs['android:minHeight'] = options.minHeight;
+    if (Object.keys(attrs).length === 0)
         return manifest;
-    }
     const application = ensureApplication(manifest);
     application.activity = application.activity ?? [];
     let activity = application.activity.find((a) => a.$?.['android:name'] === '.MainActivity');
@@ -112,11 +120,6 @@ function applyPanelSize(manifest, options) {
     else if (!activity.$?.['tools:node']) {
         activity.$ = { ...activity.$, 'tools:node': 'merge' };
     }
-    const attrs = {};
-    if (options.defaultWidth)
-        attrs['android:defaultWidth'] = options.defaultWidth;
-    if (options.defaultHeight)
-        attrs['android:defaultHeight'] = options.defaultHeight;
     activity.layout = [{ $: attrs }];
     return manifest;
 }

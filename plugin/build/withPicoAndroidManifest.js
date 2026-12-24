@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.withPicoAndroidManifest = exports.withPicoPlatformServiceManifest = void 0;
+exports.buildPicoManifest = buildPicoManifest;
 const config_plugins_1 = require("@expo/config-plugins");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
@@ -210,7 +211,7 @@ function buildPicoManifest(options) {
     }
     const application = {
         $: {
-            'android:allowBackup': 'false',
+            'android:allowBackup': String(options.allowBackup),
             'tools:replace': 'android:allowBackup',
         },
         'meta-data': [],
