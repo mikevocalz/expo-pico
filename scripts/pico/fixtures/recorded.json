@@ -8,5 +8,80 @@
 "perfDaemonStatus": {"success":true,"exitCode":0,"resource":"daemon","action":"status","data":{"port":9500,"running":false},"error":null,"formattedOutput":null},
 "perfAnalysisNoDaemon": {"success":false,"exitCode":1,"resource":"trace","action":"analysis","data":null,"error":"Daemon is not running on port 9500","formattedOutput":null},
 "perfDoctorTpsMissing": {"success":false,"exitCode":1,"resource":"doctor","action":"check","data":{"ok":false},"error":"Doctor check failed","formattedOutput":null},
-"perfDoctorAdbOk": {"success":true,"exitCode":0,"resource":"doctor","action":"check","data":{"ok":true},"error":null,"formattedOutput":null}
+"perfDoctorAdbOk": {"success":true,"exitCode":0,"resource":"doctor","action":"check","data":{"ok":true},"error":null,"formattedOutput":null},
+  "emulatorListEmpty": {
+    "tool_name": "emulator.list",
+    "tool_status": "SUCCESS",
+    "summary": "Found 0 emulators.",
+    "data": {
+      "sdkRoot": "/home/user/Library/Android/sdk",
+      "avdRoot": "/home/user/.pico/avd",
+      "avds": [],
+      "templates": [],
+      "picoBundles": [],
+      "storageLayout": {
+        "status": "clean",
+        "picoHome": "/home/user/.pico",
+        "cliDataPath": "/home/user/.pico/cli",
+        "avdPath": "/home/user/.pico/avd",
+        "legacyCliDataPath": "/home/user/.pico/cli",
+        "legacyAvdPath": "/home/user/.pico/avd",
+        "migratedPaths": [],
+        "warnings": []
+      }
+    },
+    "errors": [],
+    "resources": [],
+    "meta": {
+      "format": "json",
+      "truncated": false,
+      "count": 0,
+      "managedOnly": false
+    }
+  },
+  "emulatorStatusOffline": {
+    "tool_name": "emulator.status",
+    "tool_status": "SUCCESS",
+    "summary": "No running emulator process or online adb target was detected.",
+    "data": {
+      "processRunning": false,
+      "adbOnline": false,
+      "candidates": [],
+      "power": {
+        "platform": "darwin",
+        "pid": null,
+        "appNap": {
+          "supported": false,
+          "preference": "unknown",
+          "suppressed": null
+        },
+        "reason": "host-pid-unresolved",
+        "checkedAt": "2026-12-24T03:21:02.551Z"
+      }
+    },
+    "errors": [],
+    "resources": [],
+    "meta": {
+      "format": "json",
+      "truncated": false,
+      "candidateCount": 0
+    }
+  },
+  "emulatorInputNoTestServer": {
+    "tool_name": "emulator.input.status",
+    "tool_status": "FAILED",
+    "summary": "Could not communicate with the PICO Emulator Test Server at 127.0.0.1:20178: connect ECONNREFUSED 127.0.0.1:20178. Start a supported PICO Emulator and retry.",
+    "data": null,
+    "errors": [
+      {
+        "code": "EMULATOR_TEST_SERVER_UNAVAILABLE",
+        "message": "Could not communicate with the PICO Emulator Test Server at 127.0.0.1:20178: connect ECONNREFUSED 127.0.0.1:20178. Start a supported PICO Emulator and retry."
+      }
+    ],
+    "resources": [],
+    "meta": {
+      "format": "json",
+      "truncated": false
+    }
+  }
 }

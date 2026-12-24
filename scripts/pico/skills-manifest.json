@@ -69,7 +69,10 @@
         "yarn pico:launch",
         "yarn pico:run",
         "yarn pico:logs",
-        "yarn pico:artifact"
+        "yarn pico:artifact",
+        "yarn pico:emulator",
+        "yarn pico:acceptance:emulator",
+        "yarn pico:acceptance:device"
       ]
     },
     {
