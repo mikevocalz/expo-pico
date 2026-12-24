@@ -123,7 +123,7 @@ function selectTarget(ctx, serial, entries) {
   );
 }
 
-function checkTarget(ctx, serial, options) {
+export function checkTarget(ctx, serial, options) {
   const list = ctx.cli(['device', 'list', '--format', 'json']);
   if (list.dry) {
     describeTarget(ctx, { id: serial ?? '<serial>' });
@@ -133,7 +133,7 @@ function checkTarget(ctx, serial, options) {
   const checks = compatibility(target, options);
   return { target, checks, compatible: checks.every((check) => check.pass) };
 }
-const checkLines = (checks) =>
+export const checkLines = (checks) =>
   checks.map((check) => `${check.pass ? 'pass' : 'fail'} ${check.id}: ${check.detail}`);
 
 export const devices = {
@@ -192,6 +192,32 @@ function yarn(ctx, script) {
       'build-failed',
       `yarn ${script} exited ${result.status}`
     );
+}
+
+// The named serial must be online and of the wanted class. A headset passed to an
+// emulator command, or the reverse, is refused before anything is sent to it.
+// `sole` also refuses a second online emulator, for commands that reach the
+// emulator through its one fixed host port instead of through a serial.
+export function requireTarget(ctx, serial, wanted, { sole = false } = {}) {
+  const list = ctx.cli(['device', 'list', '--format', 'json']);
+  if (list.dry) return describeTarget(ctx, { id: serial });
+  const entries = list.data?.devices ?? [];
+  const target = describeTarget(ctx, selectTarget(ctx, serial, entries));
+  const emulators = entries.filter((e) => e.state === 'device' && e.type === 'emulator');
+  if (sole && emulators.length > 1)
+    throw new PicoError(
+      EXIT.DEVICE,
+      'ambiguous-device',
+      `${emulators.length} emulators are online (${emulators.map((e) => e.id).join(', ')}). This command reaches the emulator through one host port and cannot pick between them; stop all but ${serial}.`
+    );
+  if (!wanted.includes(target.profile))
+    throw new PicoError(
+      EXIT.DEVICE,
+      'wrong-target-class',
+      `${serial} is ${target.profile} (ROM ${target.rom ?? 'unknown'}); this command needs ${wanted.join(' or ')}`,
+      { target }
+    );
+  return target;
 }
 
 const apkPath = (value) => path.resolve(ROOT, value ?? DEFAULT_APK);

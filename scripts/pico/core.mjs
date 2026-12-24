@@ -109,6 +109,7 @@ export function createContext({
   cwd = process.cwd(),
   dryRun = false,
   sleep = sleepSync,
+  host = { platform: process.platform, arch: process.arch },
 } = {}) {
   const calls = [];
   const start = (tool, command, args, options) => {
@@ -145,6 +146,7 @@ export function createContext({
     cwd,
     dryRun,
     env,
+    host,
     sleep: (ms) => (dryRun ? undefined : sleep(ms)),
     exec: (command, args, options = {}) => start(command, command, args, options),
     // Runs the pinned PICO CLI. Both payload families count as failures: the main
