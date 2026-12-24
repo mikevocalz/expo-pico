@@ -11,6 +11,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * @param parametersJson The request parameters as a JSON object.
  * @param callingPackage The package the platform says made the request.
+ * @param onSettled Runs once, on the settling thread, before the outcome is
+ * delivered. The service cancels its answer timeout here.
  */
 class PicoAppFunctionCall(
   val functionId: String,
@@ -18,6 +20,7 @@ class PicoAppFunctionCall(
   val callingPackage: String,
   private val onResult: (resultJson: String) -> Unit,
   private val onFailure: (errorCode: Int, message: String) -> Unit,
+  private val onSettled: () -> Unit = {},
 ) {
   private val settled = AtomicBoolean(false)
 
@@ -26,11 +29,15 @@ class PicoAppFunctionCall(
 
   /** Returns [resultJson] to the caller as the function's return value. */
   fun respond(resultJson: String) {
-    if (settled.compareAndSet(false, true)) onResult(resultJson)
+    if (!settled.compareAndSet(false, true)) return
+    onSettled()
+    onResult(resultJson)
   }
 
   /** Fails the call with an `AppFunctionException` error code. */
   fun fail(errorCode: Int, message: String) {
-    if (settled.compareAndSet(false, true)) onFailure(errorCode, message)
+    if (!settled.compareAndSet(false, true)) return
+    onSettled()
+    onFailure(errorCode, message)
   }
 }
