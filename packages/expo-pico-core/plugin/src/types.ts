@@ -125,6 +125,26 @@ export interface PicoPluginOptions {
    */
   defaultHeight?: string;
   /**
+   * Smallest width the 2D MainActivity panel may be resized to. Mirrors
+   * expo-horizon-core's `minWidth`. Emits `<layout android:minWidth="…"/>`.
+   * Must be a positive dp string (e.g. `"600dp"`).
+   * @default Not added
+   */
+  minWidth?: string;
+  /**
+   * Smallest height the 2D MainActivity panel may be resized to. Mirrors
+   * expo-horizon-core's `minHeight`. Emits `<layout android:minHeight="…"/>`.
+   * Must be a positive dp string (e.g. `"400dp"`).
+   * @default Not added
+   */
+  minHeight?: string;
+  /**
+   * Allow Android backups in the `pico` / `dual` flavors. Mirrors
+   * expo-horizon-core's `allowBackup`; the `mobile` flavor is not affected.
+   * @default false
+   */
+  allowBackup?: boolean;
+  /**
    * Declare hand tracking. Emits `uses-feature pico.hardware.handtracking`
    * and the `com.picovr.permission.HAND_TRACKING` permission, which PICO's
    * runtime needs before it returns hand joints. From PICO Spatial SDK 6.2.8
@@ -556,6 +576,9 @@ export interface ResolvedPicoOptions {
   defaultContainerMode: 'window-container' | 'stage' | 'none';
   defaultWidth: string | null;
   defaultHeight: string | null;
+  minWidth: string | null;
+  minHeight: string | null;
+  allowBackup: boolean;
   handTracking: boolean;
   passthrough: boolean;
   sceneUnderstanding: boolean;
@@ -635,6 +658,9 @@ export const PICO_OPTION_DEFAULTS: ResolvedPicoOptions = {
   defaultContainerMode: 'none',
   defaultWidth: null,
   defaultHeight: null,
+  minWidth: null,
+  minHeight: null,
+  allowBackup: false,
   handTracking: false,
   passthrough: false,
   sceneUnderstanding: false,
@@ -761,8 +787,11 @@ export function resolveOptions(options: PicoPluginOptions = {}): ResolvedPicoOpt
         PICO_OPTION_DEFAULTS.windows.translucentMainWindow,
       panelActivity: options.windows?.panelActivity ?? PICO_OPTION_DEFAULTS.windows.panelActivity,
     },
-    defaultWidth: nonEmpty(options.defaultWidth) ?? PICO_OPTION_DEFAULTS.defaultWidth,
-    defaultHeight: nonEmpty(options.defaultHeight) ?? PICO_OPTION_DEFAULTS.defaultHeight,
+    defaultWidth: resolvePanelDimension('defaultWidth', options.defaultWidth),
+    defaultHeight: resolvePanelDimension('defaultHeight', options.defaultHeight),
+    minWidth: resolvePanelDimension('minWidth', options.minWidth),
+    minHeight: resolvePanelDimension('minHeight', options.minHeight),
+    allowBackup: options.allowBackup ?? PICO_OPTION_DEFAULTS.allowBackup,
     // Copy refreshRates to avoid mutating user input, and filter out
     // non-positive / non-finite entries that would produce invalid
     // meta-data values.
@@ -866,6 +895,23 @@ function assertRealAppId(field: string, value: string | undefined): void {
       field +
       ' to that ID (for example from the PICO_APP_ID environment variable), or leave it ' +
       'unset: the pico flavor still builds, but PICO OS will not launch it on a headset.'
+  );
+}
+
+/**
+ * A panel dimension option, or `null` when unset or blank. Anything but a
+ * positive dp string stops prebuild here, with the option's name, instead of
+ * failing later in the Gradle resource step.
+ */
+function resolvePanelDimension(field: string, value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value === 'string') {
+    const dimension = value.trim();
+    if (dimension === '') return null;
+    if (/^\d+(?:\.\d+)?dp$/.test(dimension) && parseFloat(dimension) > 0) return dimension;
+  }
+  throw new Error(
+    `[expo-pico-core] ${field} must be a positive dp dimension such as "640dp", got ${JSON.stringify(value)}.`
   );
 }
 
