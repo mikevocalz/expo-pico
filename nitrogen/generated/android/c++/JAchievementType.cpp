@@ -26,6 +26,7 @@ namespace margelo::nitro {
       case hashString("simple"): return 0;
       case hashString("count"): return 1;
       case hashString("bitfield"): return 2;
+      case hashString("unknown"): return 3;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum AchievementType - invalid value!");
     }
@@ -36,6 +37,7 @@ namespace margelo::nitro {
       case 0: return createJSIString<"simple">(runtime);
       case 1: return createJSIString<"count">(runtime);
       case 2: return createJSIString<"bitfield">(runtime);
+      case 3: return createJSIString<"unknown">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert AchievementType to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -48,6 +50,7 @@ namespace margelo::nitro {
       case hashString("simple"): return true;
       case hashString("count"): return true;
       case hashString("bitfield"): return true;
+      case hashString("unknown"): return true;
       default: return false;
     }
   }

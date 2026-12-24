@@ -46,6 +46,11 @@ namespace margelo::nitro::expopico::achievements {
           static const auto instance_BITFIELD = jni::make_global(clazz->getStaticFieldValue(field_BITFIELD));
           return instance_BITFIELD;
         }
+        case 3: {
+          static const auto field_UNKNOWN = clazz->getStaticField<JAchievementType>("UNKNOWN");
+          static const auto instance_UNKNOWN = jni::make_global(clazz->getStaticFieldValue(field_UNKNOWN));
+          return instance_UNKNOWN;
+        }
         default: [[unlikely]]
           throw std::invalid_argument("Invalid AchievementType value: " + std::to_string(value));
       }

@@ -22,10 +22,10 @@ data class Achievement(
   val apiName: String,
   @DoNotStrip
   @Keep
-  val title: String,
+  val title: String?,
   @DoNotStrip
   @Keep
-  val description: String,
+  val description: String?,
   @DoNotStrip
   @Keep
   val type: AchievementType,
@@ -55,8 +55,8 @@ data class Achievement(
     if (this === other) return true
     if (other !is Achievement) return false
     return this.apiName == other.apiName
-      && this.title == other.title
-      && this.description == other.description
+      && (this.title == null && other.title == null || this.title != null && other.title != null && this.title == other.title)
+      && (this.description == null && other.description == null || this.description != null && other.description != null && this.description == other.description)
       && this.type == other.type
       && this.visibility == other.visibility
       && (this.target == null && other.target == null || this.target != null && other.target != null && this.target.toBits() == other.target.toBits())
@@ -69,8 +69,8 @@ data class Achievement(
 
   override fun hashCode(): Int {
     var result = this.apiName.hashCode()
-    result = 31 * result + this.title.hashCode()
-    result = 31 * result + this.description.hashCode()
+    result = 31 * result + (if (this.title != null) this.title.hashCode() else 0)
+    result = 31 * result + (if (this.description != null) this.description.hashCode() else 0)
     result = 31 * result + this.type.hashCode()
     result = 31 * result + this.visibility.hashCode()
     result = 31 * result + (if (this.target != null) this.target.hashCode() else 0)
@@ -90,7 +90,7 @@ data class Achievement(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(apiName: String, title: String, description: String, type: AchievementType, visibility: AchievementVisibility, target: Double?, bitfieldLength: Double?, iconUrl: String?, isUnlocked: Boolean, unlockedAtMs: Double?, progress: Double): Achievement {
+    private fun fromCpp(apiName: String, title: String?, description: String?, type: AchievementType, visibility: AchievementVisibility, target: Double?, bitfieldLength: Double?, iconUrl: String?, isUnlocked: Boolean, unlockedAtMs: Double?, progress: Double): Achievement {
       return Achievement(apiName, title, description, type, visibility, target, bitfieldLength, iconUrl, isUnlocked, unlockedAtMs, progress)
     }
   }

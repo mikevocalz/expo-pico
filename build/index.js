@@ -46,8 +46,9 @@ async function addAchievementBitfield(apiName, bits) {
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'addAchievementBitfield', native().addAchievementBitfield(apiName, bits));
 }
 /**
- * Nitro listeners are id-based; the Subscription shape is preserved here so the
- * public API is unchanged from the Expo Modules version.
+ * Calls `listener` when a write made through this package reports that it
+ * unlocked an achievement. PPS pushes no unlock event, so an unlock made
+ * anywhere else never reaches it.
  */
 function addAchievementUnlockedListener(listener) {
     const hybrid = native();

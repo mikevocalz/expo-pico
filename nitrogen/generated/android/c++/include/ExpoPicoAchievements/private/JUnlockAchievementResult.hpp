@@ -13,6 +13,8 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::expopico::achievements {
 
@@ -22,9 +24,9 @@ namespace margelo::nitro::expopico::achievements {
   struct JUnlockAchievementResult final : public jni::JavaClass<JUnlockAchievementResult> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/achievements/UnlockAchievementResult;";
 
-    static jni::local_ref<JUnlockAchievementResult> create(jni::alias_ref<jni::JString> apiName, jboolean justUnlocked, jdouble unlockedAtMs) {
+    static jni::local_ref<JUnlockAchievementResult> create(jni::alias_ref<jni::JString> apiName, jboolean justUnlocked, jni::alias_ref<JOptional<jni::JDouble>> unlockedAtMs) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JUnlockAchievementResult(jni::alias_ref<jni::JString>, jboolean, jdouble)>("fromCpp");
+      static const auto create = clazz->getStaticMethod<JUnlockAchievementResult(jni::alias_ref<jni::JString>, jboolean, jni::alias_ref<JOptional<jni::JDouble>>)>("fromCpp");
       return create(clazz, apiName, justUnlocked, unlockedAtMs);
     }
 
@@ -38,8 +40,8 @@ namespace margelo::nitro::expopico::achievements {
       return getFieldValue(field);
     }
 
-    jdouble getUnlockedAtMs() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("unlockedAtMs");
+    jni::local_ref<JOptional<jni::JDouble>> getUnlockedAtMs() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("unlockedAtMs");
       return getFieldValue(field);
     }
   };

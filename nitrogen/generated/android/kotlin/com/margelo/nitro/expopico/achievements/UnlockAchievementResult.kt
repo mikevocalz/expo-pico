@@ -25,20 +25,20 @@ data class UnlockAchievementResult(
   val justUnlocked: Boolean,
   @DoNotStrip
   @Keep
-  val unlockedAtMs: Double
+  val unlockedAtMs: Double?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is UnlockAchievementResult) return false
     return this.apiName == other.apiName
       && this.justUnlocked == other.justUnlocked
-      && this.unlockedAtMs.toBits() == other.unlockedAtMs.toBits()
+      && (this.unlockedAtMs == null && other.unlockedAtMs == null || this.unlockedAtMs != null && other.unlockedAtMs != null && this.unlockedAtMs.toBits() == other.unlockedAtMs.toBits())
   }
 
   override fun hashCode(): Int {
     var result = this.apiName.hashCode()
     result = 31 * result + this.justUnlocked.hashCode()
-    result = 31 * result + this.unlockedAtMs.hashCode()
+    result = 31 * result + (if (this.unlockedAtMs != null) this.unlockedAtMs.hashCode() else 0)
     return result
   }
 
@@ -50,7 +50,7 @@ data class UnlockAchievementResult(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(apiName: String, justUnlocked: Boolean, unlockedAtMs: Double): UnlockAchievementResult {
+    private fun fromCpp(apiName: String, justUnlocked: Boolean, unlockedAtMs: Double?): UnlockAchievementResult {
       return UnlockAchievementResult(apiName, justUnlocked, unlockedAtMs)
     }
   }
