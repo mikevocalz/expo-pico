@@ -1,6 +1,6 @@
 {
   "name": "expo-horizon-core",
-  "version": "58.1.0",
+  "version": "59.0.0",
   "description": "ExpoHorizon common features.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -36,10 +36,10 @@
     "react": "*",
     "react-native": "*"
   },
-  "gitHead": "28ed3063bc08dc8850b7fe977f44346b74a52e25",
+  "gitHead": "a260ed8c1f040875ff8b0ff8a16605de3d8cff20",
   "expoPico": {
-    "sourceCommit": "28ed3063bc08dc8850b7fe977f44346b74a52e25",
-    "upstream": "expo-horizon-core@58.1.0"
+    "sourceCommit": "a260ed8c1f040875ff8b0ff8a16605de3d8cff20",
+    "upstream": "expo-horizon-core@59.0.0"
   },
   "dependencies": {
     "@expo/config-plugins": "59.0.2"
