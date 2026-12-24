@@ -3,15 +3,21 @@ package com.margelo.nitro.expopico.picocore
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import android.view.View
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
 import expo.modules.pico.BuildConfig
 import expo.modules.pico.PicoEskiuBridge
+import java.lang.ref.WeakReference
 
 /**
  * `PicoRuntime` — Android sensor data, Eskiu helpers and XR API contracts.
  *
- * SensorManager and PicoEskiuBridge back the implemented methods below.
+ * SensorManager and PicoEskiuBridge back the sensor and icon methods.
+ * Passthrough and controller haptics call the immersive activity's Viro view
+ * through [ViroXrSession]. Each of those methods crosses to the UI thread once
+ * and does its view work there.
+ *
  * The remaining XR methods do not yet call a headset runtime. An SDK class
  * on the classpath or a BuildConfig declaration cannot implement them, so
  * they reject with NOT_IMPLEMENTED and are not advertised as available.
@@ -19,10 +25,10 @@ import expo.modules.pico.PicoEskiuBridge
 class HybridPicoRuntime : HybridPicoRuntimeSpec() {
 
   override val hapticsAvailable: Boolean
-    get() = false
+    get() = ViroXrSession.canCall(ViroXrMethod.TRIGGER_HAPTIC)
 
   override val passthroughAvailable: Boolean
-    get() = false
+    get() = ViroXrSession.canCall(ViroXrMethod.SET_PASSTHROUGH_ENABLED)
 
   /**
    * High-rate motion sensors, read from Android directly.
@@ -82,14 +88,37 @@ class HybridPicoRuntime : HybridPicoRuntimeSpec() {
   // --- Passthrough ---------------------------------------------------
 
   override fun setPassthroughEnabled(enabled: Boolean): Promise<Boolean> =
-    needsCapability("setPassthroughEnabled", BuildConfig.PICO_PASSTHROUGH, "passthrough")
+    Promise.onUiThread {
+      requestPassthrough(ViroXrSession.current(ViroXrMethod.SET_PASSTHROUGH_ENABLED), enabled)
+      true
+    }
 
+  /**
+   * The renderer has no getter for passthrough, so this is the value this
+   * object last passed to the view that is live now, and null when it has
+   * passed none.
+   */
   override fun isPassthroughActive(): Promise<Boolean?> =
-    needsCapability("isPassthroughActive", BuildConfig.PICO_PASSTHROUGH, "passthrough")
+    Promise.onUiThread {
+      val session = ViroXrSession.current(ViroXrMethod.SET_PASSTHROUGH_ENABLED)
+      if (passthroughView.get() === session.view) passthroughRequested else null
+    }
 
+  /**
+   * [level] becomes the opacity of `setPassthroughStyle`, which the renderer
+   * writes to `XrPassthroughStyleFB.textureOpacityFactor`. The edge colour is
+   * sent with alpha 0, the renderer's value for no edge highlight.
+   */
   override fun setPassthroughLevel(enabled: Boolean, level: Double): Promise<Unit> {
-    PicoEskiuBridge.normalizePassthroughLevel(level)
-    return needsCapability("setPassthroughLevel", BuildConfig.PICO_PASSTHROUGH, "passthrough")
+    val opacity = PicoEskiuBridge.normalizePassthroughLevel(level).toFloat()
+    return Promise.onUiThread {
+      val session = ViroXrSession.current(
+        ViroXrMethod.SET_PASSTHROUGH_ENABLED,
+        ViroXrMethod.SET_PASSTHROUGH_STYLE,
+      )
+      if (enabled) session.call(ViroXrMethod.SET_PASSTHROUGH_STYLE, opacity, 0f, 0f, 0f, 0f)
+      requestPassthrough(session, enabled)
+    }
   }
 
   // --- Tracking ------------------------------------------------------
@@ -165,19 +194,17 @@ class HybridPicoRuntime : HybridPicoRuntimeSpec() {
     hand: PicoHand,
     amplitude: Double,
     durationMs: Double,
-  ): Promise<Boolean> {
-    PicoEskiuBridge.normalizeHapticAmplitude(amplitude)
-    return needsCapability("triggerHaptic", BuildConfig.PICO_CONTROLLER_HAPTICS, "controllerHaptics")
-  }
+  ): Promise<Boolean> =
+    Promise.onUiThread {
+      pulse(hand.viroHapticHand, amplitude, durationMs)
+      true
+    }
 
   override fun pulseHaptic(
     hand: PicoHapticHand,
     amplitude: Double,
     durationMs: Double,
-  ): Promise<Unit> {
-    PicoEskiuBridge.normalizeHapticAmplitude(amplitude)
-    return needsCapability("pulseHaptic", BuildConfig.PICO_CONTROLLER_HAPTICS, "controllerHaptics")
-  }
+  ): Promise<Unit> = Promise.onUiThread { pulse(hand.viroHapticHand, amplitude, durationMs) }
 
   override fun getMotionTrackers(): Promise<Array<PicoMotionTracker>?> =
     needsCapability("getMotionTrackers", BuildConfig.PICO_MOTION_TRACKER, "motionTracker")
@@ -227,6 +254,22 @@ class HybridPicoRuntime : HybridPicoRuntimeSpec() {
   }
 
   private var listenerCounter: Double = 0.0
+
+  // Written and read on the UI thread only.
+  private var passthroughView = WeakReference<View>(null)
+  private var passthroughRequested = false
+
+  private fun requestPassthrough(session: ViroXrSession, enabled: Boolean) {
+    session.call(ViroXrMethod.SET_PASSTHROUGH_ENABLED, enabled)
+    passthroughView = WeakReference(session.view)
+    passthroughRequested = enabled
+  }
+
+  private fun pulse(hand: Int, amplitude: Double, durationMs: Double) {
+    val pulse = ViroHapticPulse.of(hand, PicoEskiuBridge.normalizeHapticAmplitude(amplitude), durationMs)
+    ViroXrSession.current(ViroXrMethod.TRIGGER_HAPTIC)
+      .call(ViroXrMethod.TRIGGER_HAPTIC, pulse.hand, pulse.amplitude, pulse.durationSec)
+  }
 
   /** Configuration is useful context, but cannot complete native wiring. */
   private fun <T> needsCapability(

@@ -67,9 +67,18 @@ export declare const display: {
     getFoveationLevel(): Promise<PicoFoveationLevel | null>;
     /** Set foveation level. Returns true when the call was dispatched. */
     setFoveationLevel(level: PicoFoveationLevel): Promise<boolean>;
-    /** Enable or disable passthrough. True when the call was dispatched. */
+    /**
+     * Enable or disable passthrough. True once the Viro renderer took the
+     * request; the renderer does not report whether the headset composited it.
+     * Rejects with a `SERVICE_UNAVAILABLE:` message outside the immersive scene.
+     */
     setPassthroughEnabled(enabled: boolean): Promise<boolean>;
-    /** Current passthrough state. Null when SDK unavailable. */
+    /**
+     * The passthrough value this package last requested for the live immersive
+     * view, not the composited state. Null when it has requested none, or when
+     * the native library is absent. Rejects with a `SERVICE_UNAVAILABLE:`
+     * message outside the immersive scene.
+     */
     isPassthroughActive(): Promise<boolean | null>;
 };
 export declare const eye: {
@@ -127,8 +136,13 @@ export declare const controllers: {
     /** Connected controllers (battery, hand, model). */
     list(): Promise<PicoController[] | null>;
     /**
-     * Fire a haptic pulse on one controller. `amplitude` 0..1, `durationMs`
-     * >= 0. Silently no-ops when controllerHaptics is unavailable.
+     * Fire a haptic pulse on one controller. `amplitude` is clamped to 0..1,
+     * `durationMs` must be above 0. True once the Viro renderer took the pulse.
+     *
+     * Rejects with a message that starts with `SERVICE_UNAVAILABLE:` outside the
+     * immersive scene, `NOT_SUPPORTED:` when the renderer build has no
+     * `ViroViewOpenXR.triggerHaptic` (the @reactvision/react-viro 3.5.0 renderer
+     * does not), and `INVALID_ARGUMENT:` for a bad duration.
      */
     triggerHaptic(side: "left" | "right", amplitude: number, durationMs: number): Promise<boolean>;
 };
@@ -171,9 +185,18 @@ export declare const capabilities: {
         getFoveationLevel(): Promise<PicoFoveationLevel | null>;
         /** Set foveation level. Returns true when the call was dispatched. */
         setFoveationLevel(level: PicoFoveationLevel): Promise<boolean>;
-        /** Enable or disable passthrough. True when the call was dispatched. */
+        /**
+         * Enable or disable passthrough. True once the Viro renderer took the
+         * request; the renderer does not report whether the headset composited it.
+         * Rejects with a `SERVICE_UNAVAILABLE:` message outside the immersive scene.
+         */
         setPassthroughEnabled(enabled: boolean): Promise<boolean>;
-        /** Current passthrough state. Null when SDK unavailable. */
+        /**
+         * The passthrough value this package last requested for the live immersive
+         * view, not the composited state. Null when it has requested none, or when
+         * the native library is absent. Rejects with a `SERVICE_UNAVAILABLE:`
+         * message outside the immersive scene.
+         */
         isPassthroughActive(): Promise<boolean | null>;
     };
     eye: {
@@ -231,8 +254,13 @@ export declare const capabilities: {
         /** Connected controllers (battery, hand, model). */
         list(): Promise<PicoController[] | null>;
         /**
-         * Fire a haptic pulse on one controller. `amplitude` 0..1, `durationMs`
-         * >= 0. Silently no-ops when controllerHaptics is unavailable.
+         * Fire a haptic pulse on one controller. `amplitude` is clamped to 0..1,
+         * `durationMs` must be above 0. True once the Viro renderer took the pulse.
+         *
+         * Rejects with a message that starts with `SERVICE_UNAVAILABLE:` outside the
+         * immersive scene, `NOT_SUPPORTED:` when the renderer build has no
+         * `ViroViewOpenXR.triggerHaptic` (the @reactvision/react-viro 3.5.0 renderer
+         * does not), and `INVALID_ARGUMENT:` for a bad duration.
          */
         triggerHaptic(side: "left" | "right", amplitude: number, durationMs: number): Promise<boolean>;
     };

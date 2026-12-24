@@ -60,10 +60,11 @@ const subscription_1 = require("./subscription");
 const ExpoPicoModule_1 = __importStar(require("./ExpoPicoModule"));
 const eyeTrackingPermission_1 = require("./eyeTrackingPermission");
 const immersive_1 = require("./immersive");
-// ─── Controller haptics + passthrough dial ──────────────────────────────────
+// ─── Controller haptics + passthrough ───────────────────────────────────────
 // Both were separate native modules under Expo Modules (ExpoPicoHaptics,
-// ExpoPicoPassthrough). They are members of the PicoRuntime HybridObject now;
-// the exported functions below are unchanged.
+// ExpoPicoPassthrough). They are members of the PicoRuntime HybridObject now.
+// The native side calls the Viro renderer's OpenXR view in the immersive
+// activity; see the PicoRuntime spec for which renderer builds have each call.
 function runtime() {
     return (0, ExpoPicoModule_1.getPicoRuntimeAdapter)();
 }
@@ -74,20 +75,28 @@ function runtime() {
  * @param amplitude  vibration strength, clamped to 0.0-1.0
  * @param durationMs duration in milliseconds, must be > 0
  *
- * Rejects with SERVICE_UNAVAILABLE when the haptics surface is absent, and
- * with VALIDATION_ERROR for invalid inputs.
+ * Works inside the immersive scene, on a build whose Viro renderer has
+ * `ViroViewOpenXR.triggerHaptic` (the mikevocalz/virocore fork; the
+ * @reactvision/react-viro 3.5.0 renderer does not). The rejection message
+ * starts with `SERVICE_UNAVAILABLE:` when no immersive Viro view exists,
+ * `NOT_SUPPORTED:` when the renderer build lacks the call, and
+ * `INVALID_ARGUMENT:` for a `durationMs` that is not above 0.
+ *
+ * The renderer drops a pulse without an error when the headset bound no
+ * haptic output for that hand, for example while the controllers are asleep.
  */
 async function pulseHaptic(hand, amplitude, durationMs) {
     const r = runtime();
-    if (!r?.hapticsAvailable) {
+    if (!r) {
         throw new Error('ExpoPicoHaptics surface not available');
     }
     return r.pulseHaptic(hand, amplitude, durationMs);
 }
 /**
- * True when the haptics surface is wired at runtime. Note this is one of the
- * few surfaces still gated by the legacy PVR AAR (PXR_Plugin); the modern PPS
- * Maven artifacts do not cover programmatic haptics.
+ * True when a haptic pulse can be attempted now: the Viro renderer in this
+ * build has the haptic call and the immersive activity is alive. False on the
+ * 2D panel. Read it when needed; it changes as the app enters and leaves the
+ * immersive scene.
  */
 function isHapticsAvailable() {
     return runtime()?.hapticsAvailable ?? false;
@@ -113,16 +122,27 @@ function addPassthroughDialListener(cb) {
  * @param enabled true = show the real-world background
  * @param level   0.0 fully virtual - 1.0 fully real-world. Defaults to 1.
  *
- * Rejects with SERVICE_UNAVAILABLE when PXR_Plugin is not present.
+ * Works inside the immersive scene, with the @reactvision/react-viro 3.5.0
+ * renderer and the mikevocalz/virocore fork. The rejection message starts with
+ * `SERVICE_UNAVAILABLE:` when no immersive Viro view exists and
+ * `NOT_SUPPORTED:` when the renderer build lacks the call.
+ *
+ * Resolving means the renderer took the request. The renderer does not report
+ * whether the headset composited it.
  */
 async function setPassthrough(enabled, level = 1.0) {
     const r = runtime();
-    if (!r?.passthroughAvailable) {
+    if (!r) {
         throw new Error('ExpoPicoPassthrough surface not available');
     }
     return r.setPassthroughLevel(enabled, level);
 }
-/** True when the passthrough surface is wired at runtime. */
+/**
+ * True when passthrough can be requested now: the Viro renderer in this build
+ * has the passthrough call and the immersive activity is alive. False on the
+ * 2D panel. Read it when needed; it changes as the app enters and leaves the
+ * immersive scene.
+ */
 function isPassthroughAvailable() {
     return runtime()?.passthroughAvailable ?? false;
 }
