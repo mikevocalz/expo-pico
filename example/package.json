@@ -46,7 +46,6 @@
     "expo-horizon-core": "59.0.0",
     "expo-horizon-quest": "*",
     "expo-linking": "~59.0.1",
-    "expo-modules-core": "~59.0.6",
     "expo-router": "~59.0.7",
     "nitro-core": "1.0.0-nightly.145.g8bde43445887",
     "react": "19.3.0",

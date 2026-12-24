@@ -42,7 +42,6 @@
     "@expo-pico/platform-service-common": "^2.0.0"
   },
   "devDependencies": {
-    "@expo/config-plugins": "~59.0.4",
     "@types/jest": "^30.0.0",
     "@types/react": "19.3.4",
     "expo": "~59.0.7",

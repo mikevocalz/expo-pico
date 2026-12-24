@@ -87,10 +87,12 @@
     "@types/jest": "^30.0.0",
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-prettier": "^5.5.7",
     "prettier": "3.10.3",
     "turbo": "^2.11.17",
     "typescript": "~6.0.3"
+  },
+  "resolutions": {
+    "react-native-get-random-values": "2.1.0"
   },
   "engines": {
     "node": ">=22.18.0"

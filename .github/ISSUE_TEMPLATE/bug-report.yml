@@ -9,28 +9,28 @@ body:
     attributes:
       label: Package
       description: Which package is affected?
-      placeholder: expo-pico-iap
+      placeholder: "@expo-pico/iap"
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Package version
-      placeholder: 0.1.0-alpha.0
+      placeholder: 2.0.0
     validations:
       required: true
   - type: input
     id: expo_sdk
     attributes:
       label: Expo SDK
-      placeholder: "55"
+      placeholder: "59"
     validations:
       required: true
   - type: input
     id: react_native
     attributes:
       label: React Native version
-      placeholder: 0.79.2
+      placeholder: 0.89.1
     validations:
       required: true
   - type: dropdown
