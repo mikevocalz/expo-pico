@@ -1,6 +1,6 @@
 # expo-pico-iap
 
-[![live](https://img.shields.io/badge/PPS_1.x-live-1F6F3F?style=flat-square)](../../README.md#packages)
+[![PPS 1.x bridged](https://img.shields.io/badge/PPS_1.x-bridged-1F6F3F?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
 PICO store in-app purchase APIs for Expo apps.
@@ -9,9 +9,8 @@ PICO store in-app purchase APIs for Expo apps.
 
 ## Requires a signed-in PICO account
 
-`@expo-pico/account` is a runtime prerequisite for this package — purchases resolve against the signed-in account. It is
-**not** a code-level import, so nothing here fails to compile without it; calls
-simply return no data or `SERVICE_UNAVAILABLE` until a PICO account is connected.
+Purchases resolve against the signed-in account, so sign in with `@expo-pico/account`
+first. This package does not import it. What PPS answers without a signed-in account has not been checked on a headset. A call PPS fails rejects with the PPS error.
 
 ```bash
 yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/account" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
@@ -28,9 +27,9 @@ if (isAccountAvailable()) {
 ## Status
 
 - Maturity: alpha
-- PICO Platform Service SDK (PPS) linkage: live on `picoDebug` builds. `IapClient` from `com.pico.pps:platform-service-iap:1.1.2` is pulled automatically from the public Bytedance Maven repo by `expo-pico-core`'s plugin, so no AAR drop is needed. Bridge methods only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time.
+- PICO Platform Service SDK (PPS) linkage: `IapClient` from `com.pico.pps:platform-service-iap:1.1.2` resolves from PICO's public Maven repository during the Gradle build of the `pico` and `dual` variants, through the `@expo-pico/core` config plugin. No local AAR is needed. Calls reject with `SERVICE_UNAVAILABLE` on the `mobile` flavor and on non-PICO hardware.
 - Platform: Android only.
-- Runtime target: PICO OS 6 plus a signed-in PICO Store account.
+- Runtime target: PICO headsets, with a signed-in PICO account. Not yet run on one.
 
 ## Install
 
@@ -40,7 +39,9 @@ yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico
 
 ## Configure
 
-IAP requires the full Platform SDK identity quartet: `picoAppId`, `picoAppKey`, `picoMerchantId`, `picoPayKey`. The `expo-pico-doctor` will warn at prebuild time if any half is missing.
+IAP needs four identity values: `picoAppId`, `picoAppKey`, `picoMerchantId` and `picoPayKey`. `expo-pico-doctor` reports the warning `iap.partial-identity` when only one of `picoMerchantId` and `picoPayKey` is set for a region.
+
+The `@expo-pico/iap` plugin declares the `com.picovr.payment.BILLING` permission.
 
 ```ts
 // app.config.ts
@@ -106,15 +107,15 @@ async function buyCurrency() {
 
 ## API
 
-| Function                  | PPS call                                                         | Result                                                                                   |
-| ------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `isIapAvailable()`        | `PicoIapClient.getIapClient(context)`                            | `true` when the client resolves.                                                         |
-| `getIapSdkVersion()`      | none                                                             | The pinned artifact version, or `'unavailable'`.                                         |
-| `getProducts(skus)`       | `IapClient.getProductList(skus, bodyParams)`, every page         | `IapProduct[]`.                                                                          |
-| `purchase(sku)`           | `getProductList`, then `IapClient.purchaseProduct(Product, Map)` | The `IapPurchase` PPS returns. Rejects with `PRODUCT_NOT_FOUND` or `PURCHASE_CANCELLED`. |
-| `consumePurchase(sku)`    | `IapClient.consumeProduct(sku)`                                  | `void`. `ConsumeProductResponse` has no fields.                                          |
-| `getPurchaseHistory()`    | `IapClient.getPurchasedProductList(bodyParams)`, every page      | `IapPurchase[]`.                                                                         |
-| `isProductPurchased(sku)` | `IapClient.queryProductPurchaseStatus(sku)`                      | `boolean`.                                                                               |
+| Function                  | PPS call                                                         | Result                                                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isIapAvailable()`        | `PicoIapClient.getIapClient(context)`                            | `true` when the client resolves.                                                                                                             |
+| `getIapSdkVersion()`      | none                                                             | The pinned artifact version. `''` when the PPS classes are not on the classpath, `'unavailable'` when the native module is not in the build. |
+| `getProducts(skus)`       | `IapClient.getProductList(skus, bodyParams)`, every page         | `IapProduct[]`.                                                                                                                              |
+| `purchase(sku)`           | `getProductList`, then `IapClient.purchaseProduct(Product, Map)` | The `IapPurchase` PPS returns. Rejects with `PRODUCT_NOT_FOUND` or `PURCHASE_CANCELLED`.                                                     |
+| `consumePurchase(sku)`    | `IapClient.consumeProduct(sku)`                                  | `void`. `ConsumeProductResponse` has no fields.                                                                                              |
+| `getPurchaseHistory()`    | `IapClient.getPurchasedProductList(bodyParams)`, every page      | `IapPurchase[]`.                                                                                                                             |
+| `isProductPurchased(sku)` | `IapClient.queryProductPurchaseStatus(sku)`                      | `boolean`.                                                                                                                                   |
 
 `IapProduct` is `{ sku, title?, description?, formattedPrice?, price?, priceMicros?, currency?, isContinuous? }`.
 `IapPurchase` is `{ sku, purchaseId?, grantTime?, expirationTime?, outerId?, orderComment? }`.
@@ -124,22 +125,27 @@ one million and is absent when `price` does not parse.
 Both list calls read page by page: the response carries `hasMore` and a
 `bodyParams` cursor, and the bridge keeps calling until `hasMore` is not true.
 
-## Changed in 3.0
+## Removed in 3.0
 
-- `consumePurchase()` takes a SKU and resolves `void`. The 1.1.2 client sends
-  its argument as `CommonProductRequest.sku`, so the purchase id the old
-  signature asked for was the wrong value. `ConsumeResult` is gone: its `sku`
-  was an empty string and `consumedAtMs` was the device clock.
-- `purchase()` resolves `IapPurchase`. `PurchaseResult` is gone.
-- `IapPurchase.orderId` and `purchaseToken` were both `purchaseId`. Read
-  `purchaseId`.
-- `IapPurchase.purchasedAtMs` is now `grantTime`, the value PPS sends, with no
-  unit conversion. `isConsumed` is gone: PPS has no such field and the bridge
-  hard-coded `false`.
-- `IapProduct.type` and `IapProductType` are gone: `'consumable'` was a guess
-  from `isContinuous`. Read `isContinuous`.
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md).
+
+| Removed API                            | Why                                                                                                            | Use instead                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `consumePurchase(purchaseId)`          | The 1.1.2 client sends its argument as `CommonProductRequest.sku`, so a purchase id was the wrong value.       | `consumePurchase(sku)`, which resolves `void`. |
+| `ConsumeResult`                        | Its `sku` was an empty string and `consumedAtMs` was the device clock. `ConsumeProductResponse` has no fields. | Nothing. The call resolving is the result.     |
+| `PurchaseResult`                       | `purchase()` resolves the `IapPurchase` PPS returns.                                                           | `IapPurchase`.                                 |
+| `IapPurchase.orderId`, `purchaseToken` | Both were copies of `purchaseId`.                                                                              | `purchaseId`.                                  |
+| `IapPurchase.purchasedAtMs`            | It is now the value PPS sends, with no unit conversion.                                                        | `grantTime`.                                   |
+| `IapPurchase.isConsumed`               | PPS has no such field. The bridge hard-coded `false`.                                                          | Nothing.                                       |
+| `IapProduct.type`, `IapProductType`    | `'consumable'` was a guess from `isContinuous`.                                                                | `isContinuous`.                                |
+
+### Changed in 3.0
+
 - `IapProduct.title`, `description`, `formattedPrice`, `priceMicros` and
   `currency` are optional. They used to read `''` or `0` when PPS sent nothing.
+- New `IapProduct.price`, the decimal string PPS sends, and optional
+  `IapPurchase.expirationTime`, `outerId` and `orderComment`.
+- `getProducts()` and `getPurchaseHistory()` read every page.
 
 ## Runtime diagnostics
 
@@ -155,15 +161,13 @@ console.log({
 
 ## Native artifacts
 
-This package needs `com.pico.pps:platform-service-iap` on the Android classpath.
+This package needs `com.pico.pps:platform-service-iap` on the Android classpath and compiles against
+it as `compileOnly`. `@expo-pico/core` declares every `com.pico.pps`
+coordinate once, in the app module, so installing this package next to other
+`@expo-pico/*` packages never produces a second declaration of the same
+artifact.
 
-**It does not declare it.** `@expo-pico/core` declares every
-`com.pico.pps` coordinate once, in the app module, and this package
-reaches it through `implementation project(':expo-pico-core')`. So
-installing it next to other `@expo-pico/*` packages never produces a
-second declaration of the same artifact.
-
-`platform-service-iap` is shared with `@expo-pico/subscription`. Installing both emits one line, not two.
+`platform-service-iap` is shared with `@expo-pico/subscription`. Installing both emits one line.
 
 See [docs/PPS-ARTIFACTS.md](https://github.com/mikevocalz/expo-pico/blob/main/docs/PPS-ARTIFACTS.md)
 for the full artifact list and the two cases that can still duplicate
@@ -189,7 +193,3 @@ for the full artifact list and the two cases that can still duplicate
 
 - Top-level [README](https://github.com/mikevocalz/expo-pico#readme)
 - Sibling: [`expo-pico-subscription`](../expo-pico-subscription)
-
-## License
-
-MIT

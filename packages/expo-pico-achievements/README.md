@@ -1,32 +1,25 @@
 # expo-pico-achievements
 
-[![live](https://img.shields.io/badge/PPS_1.x-live-1F6F3F?style=flat-square)](../../README.md#packages)
+[![PPS 1.x bridged](https://img.shields.io/badge/PPS_1.x-bridged-1F6F3F?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
-PICO platform achievements APIs for Expo apps. Unlock, track progress, and listen for achievement events on PICO OS 6 devices.
+PICO platform achievements APIs for Expo apps. Unlock achievements, add progress, and read definitions and progress on PICO headsets.
 
 > Part of the [`expo-pico`](https://github.com/mikevocalz/expo-pico) package family.
 
-## Installation
+## Install
 
 ```sh
 yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/achievements" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
 ```
 
-Add to `app.config.ts` after `expo-pico-core`:
-
-```ts
-plugins: [
-  ['@expo-pico/core', { ... }],
-  '@expo-pico/achievements',
-]
-```
+Then add the plugin; see [Configure](#configure).
 
 ## Requires a signed-in PICO account
 
 Progress is written and read for the signed-in player, so sign in with `@expo-pico/account` first. This
-package does not import it. Without a signed-in account PPS fails the call
-and it rejects with the PPS error.
+package does not import it. What PPS answers without a signed-in account has not been checked on a
+headset. A call PPS fails rejects with the PPS error.
 
 ```bash
 yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/account" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
@@ -43,33 +36,33 @@ if (isAccountAvailable()) {
 ## Status
 
 - Maturity: alpha
-- PICO Platform Service SDK (PPS) linkage: live on `picoDebug` builds. The achievements client from `com.pico.pps:platform-service-achievement:1.1.2` is pulled automatically from the public Bytedance Maven repo by `expo-pico-core`'s plugin, so no AAR drop is needed. Bridge methods only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time.
+- PICO Platform Service SDK (PPS) linkage: The achievements client from `com.pico.pps:platform-service-achievement:1.1.2` resolves from PICO's public Maven repository during the Gradle build of the `pico` and `dual` variants, through the `@expo-pico/core` config plugin. No local AAR is needed. Calls reject with `SERVICE_UNAVAILABLE` on the `mobile` flavor and on non-PICO hardware.
 - Platform: Android only.
-- Runtime target: PICO OS 6 (PICO 4, 4 Ultra, Swan), New Architecture.
+- Runtime target: PICO headsets, New Architecture. Not yet run on one.
 
 ## Runtime diagnostics
 
-To check whether the `achievements` SDK surface is live at runtime:
+To check whether the `achievements` SDK class is on the classpath at runtime:
 
 ```ts
 import { getPlatformSdkProbe, isPlatformSdkPresent } from '@expo-pico/core';
 
 if (isPlatformSdkPresent()) {
   const probe = await getPlatformSdkProbe();
-  console.log('achievements SDK live:', probe.achievements);
+  console.log('achievements SDK present:', probe.achievements);
 }
 ```
 
 Or run `npx expo-pico-doctor --fail-on-warning` before prebuild to catch misconfigs early.
 
-### Configure for Android
+## Configure
 
-Add `expo-pico-core` and `expo-pico-achievements` to your `app.config.ts` plugins array. `expo-pico-core` must appear first:
+Add `@expo-pico/core` and `@expo-pico/achievements` to the `plugins` array in `app.config.ts`. The achievements plugin adds nothing to the manifest today:
 
 ```ts
 export default {
   plugins: [
-    ['@expo-pico/core', { picoAppId: 'your-pico-app-id', buildVariant: 'pico' }],
+    ['@expo-pico/core', { picoAppId: process.env.PICO_APP_ID, buildVariant: 'pico' }],
     '@expo-pico/achievements',
   ],
 };
@@ -113,17 +106,17 @@ if (isAchievementsAvailable()) {
 
 ## API
 
-| Function                                | PPS call (`IArchievementClient`)                                                   |
-| --------------------------------------- | ---------------------------------------------------------------------------------- |
-| `isAchievementsAvailable()`             | `AchievementClient.getArchievementClient(context)` gave a client                   |
-| `getAchievementsSdkVersion()`           | The pinned service version, `'unavailable'` without the library                    |
-| `getAllAchievements()`                  | Every page of `getAllDefinitions` and `getAllProgress`, joined on name             |
-| `getUnlockedAchievements()`             | The same read, keeping rows whose progress is unlocked                             |
-| `getAchievementProgress(apiNames)`      | `getDefinitionsByName` and `getProgressByName`, joined on name                     |
-| `unlockAchievement(apiName)`            | `unlock`, then a read-back for the unlock time                                     |
-| `addAchievementCount(apiName, count)`   | `addCount`, then a read-back for the count and target                              |
-| `addAchievementBitfield(apiName, bits)` | `addFields`, then a read-back for the bits set                                     |
-| `addAchievementUnlockedListener(cb)`    | No PPS call. Fires for unlocks made through this package; returns a `Subscription` |
+| Function                                | PPS call (`IArchievementClient`)                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isAchievementsAvailable()`             | `AchievementClient.getArchievementClient(context)` gave a client                                                                            |
+| `getAchievementsSdkVersion()`           | The pinned artifact version. `''` when the PPS classes are not on the classpath, `'unavailable'` when the native module is not in the build |
+| `getAllAchievements()`                  | Every page of `getAllDefinitions` and `getAllProgress`, joined on name                                                                      |
+| `getUnlockedAchievements()`             | The same read, keeping rows whose progress is unlocked                                                                                      |
+| `getAchievementProgress(apiNames)`      | `getDefinitionsByName` and `getProgressByName`, joined on name                                                                              |
+| `unlockAchievement(apiName)`            | `unlock`, then a read-back for the unlock time                                                                                              |
+| `addAchievementCount(apiName, count)`   | `addCount`, then a read-back for the count and target                                                                                       |
+| `addAchievementBitfield(apiName, bits)` | `addFields`, then a read-back for the bits set                                                                                              |
+| `addAchievementUnlockedListener(cb)`    | No PPS call. Fires for unlocks made through this package; returns a `Subscription`                                                          |
 
 ### Writes and the read-back
 
@@ -144,7 +137,11 @@ only. `addAchievementUnlockedListener` fires when `unlockAchievement`,
 `justUnlocked`. An unlock made on the PICO server, on another device or in
 another session does not reach it. Call `getAllAchievements()` to see those.
 
+Types: `Achievement`, `AchievementType`, `AchievementVisibility`, `AchievementUnlockedEvent`, `UnlockAchievementResult`, `AddCountResult`, `AddBitfieldResult`.
+
 ### Changed in 3.0
+
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md). No export was removed from this package.
 
 | Changed                                             | What to do                                                   |
 | --------------------------------------------------- | ------------------------------------------------------------ |
@@ -156,13 +153,11 @@ another session does not reach it. Call `getAllAchievements()` to see those.
 
 ## Native artifacts
 
-This package needs `com.pico.pps:platform-service-achievement` on the Android classpath.
-
-**It does not declare it.** `@expo-pico/core` declares every
-`com.pico.pps` coordinate once, in the app module, and this package
-reaches it through `implementation project(':expo-pico-core')`. So
-installing it next to other `@expo-pico/*` packages never produces a
-second declaration of the same artifact.
+This package needs `com.pico.pps:platform-service-achievement` on the Android classpath and compiles against
+it as `compileOnly`. `@expo-pico/core` declares every `com.pico.pps`
+coordinate once, in the app module, so installing this package next to other
+`@expo-pico/*` packages never produces a second declaration of the same
+artifact.
 
 See [docs/PPS-ARTIFACTS.md](https://github.com/mikevocalz/expo-pico/blob/main/docs/PPS-ARTIFACTS.md)
 for the full artifact list and the two cases that can still duplicate
@@ -172,7 +167,7 @@ for the full artifact list and the two cases that can still duplicate
 
 - Android only, and New Architecture only (`newArchEnabled: true`).
 - Requires `expo-pico-core` as a peer dependency.
-- Every exported function except the listener calls PPS. On a build without
+- Every async function calls PPS. On a build without
   the PPS library (the `mobile` flavor, non-PICO hardware) each rejects with
   `SERVICE_UNAVAILABLE`, and the listener returns a subscription that never fires.
 - The unlocked listener covers unlocks made through this package only.
@@ -187,7 +182,3 @@ for the full artifact list and the two cases that can still duplicate
 ## Links
 
 - Top-level [README](https://github.com/mikevocalz/expo-pico#readme)
-
-## License
-
-MIT

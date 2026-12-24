@@ -15,6 +15,7 @@ module.exports = [
       'example/ios/**',
       '.vendor/**',
       'vendor/**',
+      'docs-site/**',
     ],
   },
   ...reactNative,

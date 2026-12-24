@@ -13,6 +13,8 @@ cli/build/
 # A second lockfile drifts silently and is never the one CI resolves from.
 bun.lock
 package-lock.json
+# The docs site is its own npm project, outside the Yarn workspaces.
+!docs-site/package-lock.json
 
 # tsc emit that lands next to sources when a tsconfig outDir is misrooted
 packages/*/plugin/src/**/*.js

@@ -1,4 +1,8 @@
-# Handoff — PICO bridge release gates
+# Handoff: PICO bridge release gates
+
+A snapshot of the PICO release gates and the first headset session, taken on 2026-09-18.
+
+> Superseded. Read on 2026-12-23, this page describes the `codex/pico-cli-bridge` branches at the heads below, built with Expo 57, React Native 0.86 and the paired Viro fork. `main` has since moved to Expo 59, React Native 0.89, published `@reactvision/react-viro` 3.6.0 and Nitro Modules V1, and that tree has not been run on a headset. Use this page for what the device showed in September 2026, not for the current state. Current state: [Viro + Expo-PICO integration](./VIRO-PICO-INTEGRATION.md) and [the acceptance dashboard](./ACCEPTANCE-DASHBOARD.md).
 
 State as of 2026-09-18. Everything below was verified by running it, not read
 off a previous note. Where something is an inference it says so.
@@ -37,7 +41,7 @@ of virocore and expo-pico.
 
 **The panel loses its controls after exiting XR.** Hardware back exits cleanly
 and the process survives, but the returned panel renders only the title and
-description — no chips, no Enter XR button, no rows. The screen is settled, not
+description: no chips, no Enter XR button, no rows. The screen is settled, not
 mid-render, and it reproduced on both exits. There is no way back into XR
 without restarting the app, so every remaining runbook case is blocked behind
 it. Start in `viro` `components/Studio/` and the example's `HomeScreen`; the
@@ -58,7 +62,7 @@ adb install -r <apk>       # uninstall first; never read a screen against an unk
 Three things learned the hard way:
 
 - **Injected taps do not fire the panel's controls.** They reach the panel's
-  virtual display — a tap navigated to Diagnostics — but the Enter XR button
+  virtual display (a tap navigated to Diagnostics), but the Enter XR button
   never responded across three attempts, and a controller press worked first
   time. Drive with the controller; use adb for capture only.
 - **The panel is on its own display.** Find it with
@@ -71,7 +75,7 @@ Three things learned the hard way:
 ## What the device settled
 
 **Entitlement.** PICO OS ends the process at launch when it cannot verify the
-app — the activity starts, a system dialog appears, and about 40 ms later the
+app: the activity starts, a system dialog appears, and about 40 ms later the
 package is gone from the running list with no crash in logcat. The dialog is an
 XRShell panel on its own display, so adb cannot dismiss it. A signed-in PICO
 account on the headset is what cleared it. An app id borrowed from another
@@ -104,17 +108,17 @@ against Android 15+ PICO OS; the two PPS loaders would not fail on this unit.
 
 ## Blocked, and on what
 
-1. **Simulator slice — terminal, not deferred.** `ios/Podfile:10` pins
+1. **Simulator slice: terminal, not deferred.** `ios/Podfile:10` pins
    `GVRAudioSDK 1.140.0`, the final release of an SDK Google archived in 2019.
    Its arm64 slice is device-iOS, and it is referenced by 8 source files, so
    spatial audio goes with it. An `.xcframework` is necessary but not
    sufficient: `lipo` cannot hold device-arm64 and simulator-arm64 together.
    Closing it means replacing or excluding the audio dependency, which is a
    support-matrix decision.
-2. **Web suites** — `@reactvision/viro-web-renderer` is unpublished with no
+2. **Web suites.** `@reactvision/viro-web-renderer` is unpublished with no
    public repo. Set `WEB_RENDERER_DIR` and the lane runs; the jest split already
    reports it as blocked rather than green.
-3. **PPS 16KB** — `pps_platform_java_base` has exactly one published version and
+3. **PPS 16KB.** `pps_platform_java_base` has exactly one published version and
    it ships 4KB-aligned loaders. Upstream at PICO. The build names both in
    `--allow`, and an allowance that stops matching is a failure, so the build
    will tell you the day PICO republishes.
@@ -124,13 +128,13 @@ against Android 15+ PICO OS; the two PPS loaders would not fail on this unit.
 1. **`nitro-canvas-in-Vision`.** Struck from viro's package entry, because
    re-exporting the canvas panels made every consumer fail to bundle: the module
    is 404 on npm, declared nowhere, and cannot be published under its current
-   name — npm rejects uppercase and it is spelled with a capital V. No source
+   name: npm rejects uppercase and it is spelled with a capital V. No source
    file in any of the six projects imported the four struck symbols. Deep-import
    still works. Renaming and publishing it is the way back.
 2. **viro#526 drift.** Upstream's merge reverted the Quest scene root to
    `ViroScene` and states it costs all detected surfaces; this fork mounts
    `ViroARScene` gated on `isVisionOS`. Since PICO reports no plane source
-   either way, the practical difference is Quest-only — but the fork's root is
+   either way, the practical difference is Quest-only, but the fork's root is
    what upstream's own platform matrix documents as supported.
 3. **OS 5 metadata and entitlement.** Another app on the same headset launches
    with a placeholder app id and no dialog at all; its manifest declares none of
@@ -141,11 +145,11 @@ against Android 15+ PICO OS; the two PPS loaders would not fail on this unit.
 
 ## Where the rest is written down
 
-- `docs/VIRO-PICO-RELEASE-EVIDENCE.md` — the evidence ledger, linked from all
+- `docs/VIRO-PICO-RELEASE-EVIDENCE.md`: the evidence ledger, linked from all
   three PR bodies
-- `docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md` — entitlement trace
-- `docs/PPS-16KB-BLOCKER.md` — the 4KB loaders, with what to send PICO
-- `viro/docs/pico/g5-runbook.md` — the unexecuted cases, every command cited
-- `viro/docs/pico/g5-results.md` — what the device has answered so far
-- `viro/docs/pico/a11y-review.md`, `virocore/docs/pico/` — the design and review
+- `docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md`: entitlement trace
+- `docs/PPS-16KB-BLOCKER.md`: the 4KB loaders, with what to send PICO
+- `viro/docs/pico/g5-runbook.md`: the unexecuted cases, every command cited
+- `viro/docs/pico/g5-results.md`: what the device has answered so far
+- `viro/docs/pico/a11y-review.md`, `virocore/docs/pico/`: the design and review
   passes
