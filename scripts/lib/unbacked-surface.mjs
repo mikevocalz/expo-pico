@@ -8,11 +8,12 @@
  */
 
 /**
- * Packages held to the rule. `core` and `spatial` still carry unimplemented
- * XR paths and are out of scope until their own work lands; add a package here
- * once its surface is clean.
+ * Packages held to the rule. `spatial` still carries unimplemented XR paths
+ * and is out of scope until its own work lands; add a package here once its
+ * surface is clean.
  */
 export const PPS_SERVICE_PACKAGES = [
+  'core',
   'account',
   'iap',
   'subscription',

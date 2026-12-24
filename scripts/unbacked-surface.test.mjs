@@ -22,6 +22,12 @@ test('a listener that never subscribes is a finding, a native-absent fallback is
   assert.deepEqual(findUnbackedSurface(TS, real), []);
 });
 
+test('expo-pico-core is held to the rule', () => {
+  const kotlin = 'fun getEyePose() = Promise.rejected(Error("NOT_IMPLEMENTED: getEyePose"))';
+  const file = 'packages/expo-pico-core/android/src/nitro/HybridPicoRuntime.kt';
+  assert.equal(findUnbackedSurface(file, kotlin).length, 1);
+});
+
 test('comments, tests and out-of-scope packages are ignored', () => {
   assert.deepEqual(findUnbackedSurface(KT, '// was NOT_IN_PPS_1_0 before 3.0'), []);
   const rejecting = 'throw new Error("NOT_IMPLEMENTED")';

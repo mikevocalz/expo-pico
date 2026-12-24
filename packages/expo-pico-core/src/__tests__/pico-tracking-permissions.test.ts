@@ -238,21 +238,6 @@ describe('runtime calls', () => {
     );
   });
 
-  it.each([
-    ['getPlanes', 'getDetectedPlanes'],
-    ['refreshPlanes', 'refreshScene'],
-    ['refreshMesh', 'refreshSceneMesh'],
-    ['getMeshTriangleCount', 'getSceneMeshTriangleCount'],
-  ] as const)('scene.%s() asks for SPATIAL_DATA before %s', async (method, nativeMethod) => {
-    mockDeclared = [{ name: SPATIAL, granted: false }];
-    const core = load('pico-os5');
-
-    await core.capabilities.scene[method]();
-
-    expect(mockRequest.mock.calls).toEqual([[SPATIAL]]);
-    expect(mockRuntime[nativeMethod]).toHaveBeenCalledTimes(1);
-  });
-
   it('runtime calls still run when the user denies the grant', async () => {
     mockDeclared = [{ name: HAND, granted: false }];
     mockRequest.mockResolvedValue('denied');

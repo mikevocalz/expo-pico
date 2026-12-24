@@ -32,7 +32,7 @@ New here? [docs/QUICKSTART.md](./docs/QUICKSTART.md) walks you from a fresh proj
 
 | Package                                                         | Status  | PPS 1.x backing                                                                                                                                                                                                                                                                               |
 | --------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`expo-pico-core`](./packages/expo-pico-core)                   | stable  | Build config, flavors, launcher contract, `expo-pico-doctor` CLI. The **XR runtime surface** (hand / eye / body / trackers / boundary) is a seam — see below                                                                                                                                  |
+| [`expo-pico-core`](./packages/expo-pico-core)                   | stable  | Build config, flavors, launcher contract, `expo-pico-doctor` CLI. XR runtime: passthrough, hand tracking on/off, foveation and haptics through the Viro renderer, see below                                                                                                                   |
 | [`expo-pico-account`](./packages/expo-pico-account)             | live    | `PicoSignInClient.getSignInClient` → `signIn / signOut / getUserInfo / getAccessToken / getIDTokenInfo / isAdult / requestAuthScopes`                                                                                                                                                         |
 | [`expo-pico-iap`](./packages/expo-pico-iap)                     | live    | `PicoIapClient.getIapClient` → `getProductList / purchaseProduct / consumeProduct / getPurchasedProductList / queryProductPurchaseStatus`, every page of both lists                                                                                                                           |
 | [`expo-pico-subscription`](./packages/expo-pico-subscription)   | live    | `IapClient` (PPS has no separate subscription client): `getProductList / purchaseProduct / queryProductSubscriptionStatus`. Cancelling happens in the PICO Store; open it with `launchStore()` from `expo-pico-social`                                                                        |
@@ -54,29 +54,28 @@ Every package README carries the same chip, so status travels with the package.
 | ![n/a](https://img.shields.io/badge/PPS_1.x-n%2Fa-0B0B0C?style=flat-square)       | Calls no PPS service directly, so the axis does not apply.                                 |
 | ![seam](https://img.shields.io/badge/PPS_1.x-seam-6B7280?style=flat-square)       | The TypeScript and Kotlin surface exists and is typed, but nothing is wired behind it yet. |
 
-> ### Most of the XR runtime is not implemented
+> ### What the XR runtime does
 >
-> `expo-pico-core`'s hand, eye, face, body, motion-tracker, controller-list,
-> refresh-rate, foveation, boundary and scene-mesh methods on
-> `HybridPicoRuntime` reject with `NOT_IMPLEMENTED`; their native XR wiring is
-> unfinished. Adding an AAR or declaring a capability does not implement those
-> calls. Spatial anchors, live space transitions and tracking/scene-mesh APIs
-> have the same limitation. The implemented Spatial SDK 6 WindowContainer
-> open/close bridge is separate.
+> `expo-pico-core` exports only XR calls that perform a real operation. They
+> call the Viro renderer's OpenXR view inside the immersive scene: passthrough
+> and hand tracking on/off with the `@reactvision/react-viro` 3.6.0 renderer and
+> the `mikevocalz/virocore` fork, controller haptics and foveation with the fork
+> only. Published react-viro 3.6.0 has no haptics or foveation method. None of
+> it has been run on a headset yet.
 >
-> Passthrough and controller haptics are implemented. They call the Viro
-> renderer's OpenXR view inside the immersive scene: passthrough with the
-> `@reactvision/react-viro` 3.5.0 renderer and the `mikevocalz/virocore` fork,
-> haptics with the fork only. Neither has been run on a headset yet.
+> The eye, face, body, motion-tracker, controller-list, refresh-rate, boundary,
+> scene and spatial-audio calls were removed: no renderer build has a method
+> for them. Hand joints come from react-viro's `onHandUpdate`. The
+> [core README](packages/expo-pico-core/README.md#removed-in-30) lists each
+> removed export. Spatial anchors, live space transitions and scene mesh in
+> `expo-pico-spatial` still reject with `NOT_IMPLEMENTED`. The implemented
+> Spatial SDK 6 WindowContainer open/close bridge is separate.
 >
 > What does work today is everything PPS-backed (account, IAP, subscription,
 > achievements, leaderboards, social, notifications, rooms discovery), plus
 > build configuration, the launcher contract, flavors, capability declaration
 > and `getPicoRuntimeInfo()` / `getPicoDiagnostics()`, which read `BuildConfig`
 > and `PackageManager` rather than the XR SDK.
->
-> The seams are typed and documented so wiring them is additive rather than an
-> API break. Until then, treat the XR runtime as unavailable.
 
 PICO publishes no service for RTC, player cloud storage, room mutations or
 matchmaking, so no package here exposes them. Voice and device-local storage

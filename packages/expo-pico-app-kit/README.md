@@ -22,7 +22,7 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
   helpers that map to amplitude and duration internally. They call
   `@expo-pico/core`, which pulses through the Viro renderer's OpenXR view.
   Safe no-op outside the immersive scene and on a renderer build without
-  `ViroViewOpenXR.triggerHaptic` (the `@reactvision/react-viro` 3.5.0
+  `ViroViewOpenXR.triggerHaptic` (the `@reactvision/react-viro` 3.6.0
   renderer has none). `haptics.isAvailable()` reads the current answer.
 - `onGaze / onSceneMeshUpdate / onFace / onBody`. Event listeners
   that return a `Subscription` (or a `NULL_SUB` no-op when

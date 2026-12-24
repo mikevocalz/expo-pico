@@ -1,99 +1,21 @@
 import { Android, type HybridObject } from 'react-native-nitro-modules';
 
 /**
- * XR display, tracking, spatial, controller and sensor surfaces.
- *
- * Tuple types from the Expo Modules surface are structs here — Nitro has no
- * tuple. `[number,number,number]` became PicoVec3, `[number,number,number,
- * number]` PicoQuat, `[number,number]` PicoExtent. Same data, named fields.
- *
- * Every `| null` became an optional. Callers that checked `=== null` need to
- * check `=== undefined`.
+ * XR display, hand tracking, controller haptics, sensor and icon-mesh calls.
  */
 
-export interface PicoVec3 {
-  x: number;
-  y: number;
-  z: number;
-}
-
-export interface PicoQuat {
-  x: number;
-  y: number;
-  z: number;
-  w: number;
-}
-
-export interface PicoExtent {
-  width: number;
-  height: number;
-}
-
+/**
+ * A foveated-rendering level for {@linkcode PicoRuntime.setFoveationLevel}.
+ * `dynamic` asks for `high` and lets the headset lower it while the GPU has
+ * headroom.
+ */
 export type PicoFoveationLevel = 'off' | 'low' | 'medium' | 'high' | 'dynamic';
+/** One controller, for {@linkcode PicoRuntime.triggerHaptic}. */
 export type PicoHand = 'left' | 'right';
-export type PicoControllerHand = 'left' | 'right' | 'unknown';
-export type PicoTrackerAttachment = 'waist' | 'leftFoot' | 'rightFoot' | 'unknown';
+/** The kind of a {@linkcode PicoHighRateSensor}. */
 export type PicoSensorType = 'accelerometer' | 'gyroscope' | 'magnetometer';
 
-export interface PicoEyePose {
-  leftGazeOrigin?: PicoVec3;
-  leftGazeDirection?: PicoVec3;
-  rightGazeOrigin?: PicoVec3;
-  rightGazeDirection?: PicoVec3;
-  leftOpenness?: number;
-  rightOpenness?: number;
-  leftPupilDiameterMm?: number;
-  rightPupilDiameterMm?: number;
-}
-
-export interface PicoJoint {
-  position: PicoVec3;
-  rotation: PicoQuat;
-}
-
-export interface PicoBodyJoint {
-  joint: string;
-  position: PicoVec3;
-  rotation: PicoQuat;
-  confidence: number;
-}
-
-export interface PicoHandPoseSide {
-  joints: PicoJoint[];
-  confidence: number;
-}
-
-export interface PicoHandPose {
-  leftHand?: PicoHandPoseSide;
-  rightHand?: PicoHandPoseSide;
-  aimEnabled: boolean;
-}
-
-export interface PicoDetectedPlane {
-  id: string;
-  /** 'floor' | 'wall' | 'ceiling' | 'table' | 'other', or a vendor value. */
-  label: string;
-  center: PicoVec3;
-  extent: PicoExtent;
-  normal: PicoVec3;
-}
-
-export interface PicoController {
-  hand: PicoControllerHand;
-  connected: boolean;
-  batteryPct: number;
-  model: string;
-}
-
-export interface PicoMotionTracker {
-  id: string;
-  attachment: PicoTrackerAttachment;
-  connected: boolean;
-  position: PicoVec3;
-  rotation: PicoQuat;
-  batteryPct: number;
-}
-
+/** A motion sensor from {@linkcode PicoRuntime.getHighRateSensors}. */
 export interface PicoHighRateSensor {
   type: PicoSensorType;
   vendor: string;
@@ -102,6 +24,7 @@ export interface PicoHighRateSensor {
   minDelayMicros: number;
 }
 
+/** One or both controllers, for {@linkcode PicoRuntime.pulseHaptic}. */
 export type PicoHapticHand = 'left' | 'right' | 'both';
 
 /**
@@ -115,25 +38,23 @@ export interface PicoIconMeshData {
   indexCount: number;
 }
 
-/** Fired by the physical transparency dial on PICO 4 / 4 Ultra. */
-export interface PassthroughLevelEvent {
-  level: number;
-  enabled: boolean;
-}
-
 /**
- * XR display, tracking, controller and sensor calls.
+ * XR display, hand tracking, controller haptics, sensor and icon-mesh calls.
  *
- * Passthrough and controller haptics are the implemented XR calls. They reach
- * the Viro renderer's OpenXR view in this app's immersive activity, so they
- * work only while the immersive scene is mounted, and each needs a renderer
- * build that has the call:
+ * Every member performs a real call. The XR members reach the Viro renderer's
+ * OpenXR view in this app's immersive activity, so they work only while the
+ * immersive scene is mounted, and each needs a renderer build that has the
+ * call:
  *
- * - {@linkcode PicoRuntime.setPassthroughEnabled} and
- *   {@linkcode PicoRuntime.setPassthroughLevel}: `@reactvision/react-viro`
- *   3.5.0 and the `mikevocalz/virocore` fork.
- * - {@linkcode PicoRuntime.triggerHaptic} and
- *   {@linkcode PicoRuntime.pulseHaptic}: the `mikevocalz/virocore` fork only.
+ * - {@linkcode PicoRuntime.setPassthroughEnabled},
+ *   {@linkcode PicoRuntime.setPassthroughLevel},
+ *   {@linkcode PicoRuntime.enableHandTracking} and
+ *   {@linkcode PicoRuntime.disableHandTracking}: `@reactvision/react-viro`
+ *   3.6.0 and the `mikevocalz/virocore` fork.
+ * - {@linkcode PicoRuntime.triggerHaptic}, {@linkcode PicoRuntime.pulseHaptic}
+ *   and {@linkcode PicoRuntime.setFoveationLevel}: the `mikevocalz/virocore`
+ *   fork only. Published `@reactvision/react-viro` 3.6.0 has no method for
+ *   them.
  *
  * Those calls reject with a message that starts with one of:
  *
@@ -142,7 +63,7 @@ export interface PassthroughLevelEvent {
  * - `NOT_SUPPORTED:` the linked renderer build does not have the call.
  * - `INVALID_ARGUMENT:` an argument is out of range.
  *
- * Other XR methods still reject with `NOT_IMPLEMENTED:`.
+ * None of this has been run on a headset.
  */
 // Android only: PICO OS is Android. On other platforms `new PicoRuntime()` throws,
 // which the JS resolver turns into the native-absent defaults.
@@ -150,10 +71,23 @@ export interface PassthroughLevelEvent {
 export declare class PicoRuntime extends HybridObject {
   constructor();
 
-  getCurrentRefreshRate(): Promise<number | undefined>;
+  /**
+   * The refresh rates, in Hz, that the app declared with the plugin's
+   * `refreshRates` option. `undefined` when it declared none. This reads the
+   * build configuration and does not ask the headset.
+   */
   getSupportedRefreshRates(): Promise<number[] | undefined>;
-  setRefreshRate(hz: number): Promise<boolean>;
-  getFoveationLevel(): Promise<PicoFoveationLevel | undefined>;
+  /**
+   * Sets the fixed-foveation level of the immersive view.
+   *
+   * Resolves `true` once the renderer has taken the request. The renderer
+   * applies it through XR_FB_foveation and does nothing on a headset without
+   * that extension. It has no getter for the level in effect, so keep the
+   * value you set.
+   *
+   * @throws `NOT_SUPPORTED:` on `@reactvision/react-viro` 3.6.0, whose view has
+   * no `setFoveationLevel`. The `mikevocalz/virocore` fork has it.
+   */
   setFoveationLevel(level: PicoFoveationLevel): Promise<boolean>;
   /**
    * Asks the renderer to show or hide the real-world camera feed behind the
@@ -178,30 +112,22 @@ export declare class PicoRuntime extends HybridObject {
    */
   isPassthroughActive(): Promise<boolean | undefined>;
 
-  enableEyeTracking(): Promise<boolean>;
-  disableEyeTracking(): Promise<boolean>;
-  getEyePose(): Promise<PicoEyePose | undefined>;
-  enableFaceTracking(): Promise<boolean>;
-  disableFaceTracking(): Promise<boolean>;
-  /** Blendshape name -> weight. */
-  getFaceWeights(): Promise<Record<string, number> | undefined>;
-  enableBodyTracking(): Promise<boolean>;
-  disableBodyTracking(): Promise<boolean>;
-  getBodyJoints(): Promise<PicoBodyJoint[] | undefined>;
+  /**
+   * Turns on the renderer's hand tracking for the immersive view.
+   *
+   * Resolves `true` once the renderer has taken the request. The renderer does
+   * not report whether the headset started tracking. `@reactvision/react-viro`
+   * documents its hand tracking for Meta Quest; it has not been run on a PICO
+   * headset. The `handTrackingEnabled` prop of a Viro scene navigator sets the
+   * same renderer switch, and the last write wins.
+   *
+   * Joint positions are not delivered here. Read them from the `onHandUpdate`
+   * prop of `ViroXRSceneNavigator` in `@reactvision/react-viro`.
+   */
   enableHandTracking(): Promise<boolean>;
+  /** Turns the renderer's hand tracking off. See {@linkcode PicoRuntime.enableHandTracking}. */
   disableHandTracking(): Promise<boolean>;
-  getHandPose(): Promise<PicoHandPose | undefined>;
 
-  isBoundaryVisible(): Promise<boolean | undefined>;
-  setBoundaryVisible(visible: boolean): Promise<boolean>;
-  /** Boundary polygon vertices; was number[][]. */
-  getBoundaryGeometry(): Promise<PicoVec3[] | undefined>;
-  refreshSceneMesh(): Promise<boolean>;
-  getSceneMeshTriangleCount(): Promise<number | undefined>;
-  getDetectedPlanes(): Promise<PicoDetectedPlane[] | undefined>;
-  refreshScene(): Promise<boolean>;
-
-  getControllers(): Promise<PicoController[] | undefined>;
   /**
    * Fires one haptic pulse on a controller.
    *
@@ -214,13 +140,12 @@ export declare class PicoRuntime extends HybridObject {
    * @see {@linkcode PicoRuntime.hapticsAvailable}
    */
   triggerHaptic(hand: PicoHand, amplitude: number, durationMs: number): Promise<boolean>;
-  getMotionTrackers(): Promise<PicoMotionTracker[] | undefined>;
 
+  /**
+   * Android motion sensors that sample continuously, with the fastest rate
+   * each one reports.
+   */
   getHighRateSensors(): Promise<PicoHighRateSensor[]>;
-  isSpatialAudioEnabled(): Promise<boolean | undefined>;
-  setSpatialAudioEnabled(enabled: boolean): Promise<boolean>;
-  getHrtfProfile(): Promise<string | undefined>;
-
   /**
    * Whether {@linkcode PicoRuntime.triggerHaptic} and
    * {@linkcode PicoRuntime.pulseHaptic} can be attempted now: the linked
@@ -254,7 +179,6 @@ export declare class PicoRuntime extends HybridObject {
    * clears any passthrough edge highlight a Viro component set.
    */
   setPassthroughLevel(enabled: boolean, level: number): Promise<void>;
-  addPassthroughDialListener(listener: (event: PassthroughLevelEvent) => void): number;
 
   /**
    * Meshes the stroke of SVG element markup (e.g. a Lucide icon's children)
@@ -263,7 +187,6 @@ export declare class PicoRuntime extends HybridObject {
    * `ESKIU_RUNTIME_UNAVAILABLE` on builds without the runtime.
    */
   getIconMesh(svgElements: string, strokeWidth: number, tolerance: number): PicoIconMeshData;
-  removeListener(id: number): void;
 }
 
 export * from '#nitro/PicoRuntime';

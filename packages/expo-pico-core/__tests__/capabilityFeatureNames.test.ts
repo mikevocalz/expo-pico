@@ -57,11 +57,27 @@ describe('capabilities without native code', () => {
       'CONTROLLERHAPTICS',
       'DEVELOPERTOOLS',
       'ENTITLEMENTCHECK',
+      'FOVEATEDRENDERING',
+      'HANDTRACKING',
       'HIGHSAMPLINGRATESENSORS',
       'OPENXRLOADER',
       'PASSTHROUGH',
     ]);
-    expect(named('false')).toHaveLength(11);
+    expect(named('false')).toHaveLength(9);
+  });
+
+  it('every Viro-backed capability reads the linked renderer build', () => {
+    const viro = nitro('PicoCapabilityName+viroMethod.kt');
+    for (const name of ['PASSTHROUGH', 'CONTROLLERHAPTICS', 'HANDTRACKING', 'FOVEATEDRENDERING']) {
+      expect(viro).toMatch(new RegExp(`PicoCapabilityName\\.${name} -> ViroXrMethod\\.\\w+`));
+    }
+    expect(nitro('HybridPicoCore.kt')).toMatch(
+      /name\.viroMethod\?\.let \{ ViroXrSession\.has\(it\) \}/
+    );
+  });
+
+  it('the runtime has no method that rejects as unimplemented', () => {
+    expect(nitro('HybridPicoRuntime.kt')).not.toMatch(/NOT_IMPLEMENTED/);
   });
 
   it('the snapshot gates fullyAvailable on it', () => {

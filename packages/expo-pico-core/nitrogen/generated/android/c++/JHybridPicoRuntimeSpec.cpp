@@ -8,32 +8,20 @@
 #include <ExpoPicoCore/private/JHybridPicoRuntimeSpec.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <NitroModules/JNIConverter+Array.hpp>
-#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
-#include <ExpoPicoCore/private/JPicoFoveationLevel.hpp>
-#include <ExpoPicoCore/private/JPicoEyePose.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroModules/JNIConverter+Map.hpp>
-#include <NitroModules/JSIConverter+JMap.hpp>
-#include <ExpoPicoCore/private/JPicoBodyJoint.hpp>
-#include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <ExpoPicoCore/private/JPicoHandPose.hpp>
-#include <ExpoPicoCore/private/JPicoVec3.hpp>
-#include <ExpoPicoCore/private/JPicoDetectedPlane.hpp>
-#include <ExpoPicoCore/private/JPicoController.hpp>
-#include <ExpoPicoCore/private/JPicoMotionTracker.hpp>
 #include <ExpoPicoCore/private/JPicoHighRateSensor.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <ExpoPicoCore/private/JPicoIconMeshData.hpp>
+#include <ExpoPicoCore/private/JPicoFoveationLevel.hpp>
 #include <ExpoPicoCore/private/JPicoHand.hpp>
 #include <ExpoPicoCore/private/JPicoHapticHand.hpp>
-#include <ExpoPicoCore/private/JCallback_void_PassthroughLevelEvent.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
-#include <ExpoPicoCore/private/JPassthroughLevelEvent.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -51,44 +39,17 @@ namespace margelo::nitro::expopico::picocore {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridProperty("hapticsAvailable", &JHybridPicoRuntimeSpec::getHapticsAvailable);
       clazz.registerHybridProperty("passthroughAvailable", &JHybridPicoRuntimeSpec::getPassthroughAvailable);
-      clazz.registerHybridMethod("getCurrentRefreshRate", &JHybridPicoRuntimeSpec::getCurrentRefreshRate);
       clazz.registerHybridMethod("getSupportedRefreshRates", &JHybridPicoRuntimeSpec::getSupportedRefreshRates);
-      clazz.registerHybridMethod("setRefreshRate", &JHybridPicoRuntimeSpec::setRefreshRate);
-      clazz.registerHybridMethod("getFoveationLevel", &JHybridPicoRuntimeSpec::getFoveationLevel);
       clazz.registerHybridMethod("setFoveationLevel", &JHybridPicoRuntimeSpec::setFoveationLevel);
       clazz.registerHybridMethod("setPassthroughEnabled", &JHybridPicoRuntimeSpec::setPassthroughEnabled);
       clazz.registerHybridMethod("isPassthroughActive", &JHybridPicoRuntimeSpec::isPassthroughActive);
-      clazz.registerHybridMethod("enableEyeTracking", &JHybridPicoRuntimeSpec::enableEyeTracking);
-      clazz.registerHybridMethod("disableEyeTracking", &JHybridPicoRuntimeSpec::disableEyeTracking);
-      clazz.registerHybridMethod("getEyePose", &JHybridPicoRuntimeSpec::getEyePose);
-      clazz.registerHybridMethod("enableFaceTracking", &JHybridPicoRuntimeSpec::enableFaceTracking);
-      clazz.registerHybridMethod("disableFaceTracking", &JHybridPicoRuntimeSpec::disableFaceTracking);
-      clazz.registerHybridMethod("getFaceWeights", &JHybridPicoRuntimeSpec::getFaceWeights);
-      clazz.registerHybridMethod("enableBodyTracking", &JHybridPicoRuntimeSpec::enableBodyTracking);
-      clazz.registerHybridMethod("disableBodyTracking", &JHybridPicoRuntimeSpec::disableBodyTracking);
-      clazz.registerHybridMethod("getBodyJoints", &JHybridPicoRuntimeSpec::getBodyJoints);
       clazz.registerHybridMethod("enableHandTracking", &JHybridPicoRuntimeSpec::enableHandTracking);
       clazz.registerHybridMethod("disableHandTracking", &JHybridPicoRuntimeSpec::disableHandTracking);
-      clazz.registerHybridMethod("getHandPose", &JHybridPicoRuntimeSpec::getHandPose);
-      clazz.registerHybridMethod("isBoundaryVisible", &JHybridPicoRuntimeSpec::isBoundaryVisible);
-      clazz.registerHybridMethod("setBoundaryVisible", &JHybridPicoRuntimeSpec::setBoundaryVisible);
-      clazz.registerHybridMethod("getBoundaryGeometry", &JHybridPicoRuntimeSpec::getBoundaryGeometry);
-      clazz.registerHybridMethod("refreshSceneMesh", &JHybridPicoRuntimeSpec::refreshSceneMesh);
-      clazz.registerHybridMethod("getSceneMeshTriangleCount", &JHybridPicoRuntimeSpec::getSceneMeshTriangleCount);
-      clazz.registerHybridMethod("getDetectedPlanes", &JHybridPicoRuntimeSpec::getDetectedPlanes);
-      clazz.registerHybridMethod("refreshScene", &JHybridPicoRuntimeSpec::refreshScene);
-      clazz.registerHybridMethod("getControllers", &JHybridPicoRuntimeSpec::getControllers);
       clazz.registerHybridMethod("triggerHaptic", &JHybridPicoRuntimeSpec::triggerHaptic);
-      clazz.registerHybridMethod("getMotionTrackers", &JHybridPicoRuntimeSpec::getMotionTrackers);
       clazz.registerHybridMethod("getHighRateSensors", &JHybridPicoRuntimeSpec::getHighRateSensors);
-      clazz.registerHybridMethod("isSpatialAudioEnabled", &JHybridPicoRuntimeSpec::isSpatialAudioEnabled);
-      clazz.registerHybridMethod("setSpatialAudioEnabled", &JHybridPicoRuntimeSpec::setSpatialAudioEnabled);
-      clazz.registerHybridMethod("getHrtfProfile", &JHybridPicoRuntimeSpec::getHrtfProfile);
       clazz.registerHybridMethod("pulseHaptic", &JHybridPicoRuntimeSpec::pulseHaptic);
       clazz.registerHybridMethod("setPassthroughLevel", &JHybridPicoRuntimeSpec::setPassthroughLevel);
-      clazz.registerHybridMethod("addPassthroughDialListener", &JHybridPicoRuntimeSpec::addPassthroughDialListener);
       clazz.registerHybridMethod("getIconMesh", &JHybridPicoRuntimeSpec::getIconMesh);
-      clazz.registerHybridMethod("removeListener", &JHybridPicoRuntimeSpec::removeListener);
       clazz.registerHybridConstructor(&JHybridPicoRuntimeSpec::constructor);
     });
     return hybridClass;
@@ -140,23 +101,8 @@ namespace margelo::nitro::expopico::picocore {
   }
 
   // Methods
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JDouble>>>> JHybridPicoRuntimeSpec::getCurrentRefreshRate() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JDouble>>>>()>("getCurrentRefreshRate");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
   jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayDouble>>>> JHybridPicoRuntimeSpec::getSupportedRefreshRates() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayDouble>>>>()>("getSupportedRefreshRates");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::setRefreshRate(jdouble hz) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>(jdouble /* hz */)>("setRefreshRate");
-    auto __result = __method(_javaPart, CxxPart::getClass(), hz);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JPicoFoveationLevel>>>> JHybridPicoRuntimeSpec::getFoveationLevel() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JPicoFoveationLevel>>>>()>("getFoveationLevel");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
@@ -175,51 +121,6 @@ namespace margelo::nitro::expopico::picocore {
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::enableEyeTracking() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("enableEyeTracking");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::disableEyeTracking() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("disableEyeTracking");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JPicoEyePose>>>> JHybridPicoRuntimeSpec::getEyePose() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JPicoEyePose>>>>()>("getEyePose");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::enableFaceTracking() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("enableFaceTracking");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::disableFaceTracking() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("disableFaceTracking");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JMap<jni::JString, jni::JDouble>>>>> JHybridPicoRuntimeSpec::getFaceWeights() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JMap<jni::JString, jni::JDouble>>>>>()>("getFaceWeights");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::enableBodyTracking() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("enableBodyTracking");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::disableBodyTracking() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("disableBodyTracking");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoBodyJoint>>>>> JHybridPicoRuntimeSpec::getBodyJoints() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoBodyJoint>>>>>()>("getBodyJoints");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
   jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::enableHandTracking() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("enableHandTracking");
     auto __result = __method(_javaPart, CxxPart::getClass());
@@ -230,78 +131,13 @@ namespace margelo::nitro::expopico::picocore {
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JPicoHandPose>>>> JHybridPicoRuntimeSpec::getHandPose() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JPicoHandPose>>>>()>("getHandPose");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JBoolean>>>> JHybridPicoRuntimeSpec::isBoundaryVisible() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JBoolean>>>>()>("isBoundaryVisible");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::setBoundaryVisible(jboolean visible) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>(jboolean /* visible */)>("setBoundaryVisible");
-    auto __result = __method(_javaPart, CxxPart::getClass(), visible);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoVec3>>>>> JHybridPicoRuntimeSpec::getBoundaryGeometry() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoVec3>>>>>()>("getBoundaryGeometry");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::refreshSceneMesh() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("refreshSceneMesh");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JDouble>>>> JHybridPicoRuntimeSpec::getSceneMeshTriangleCount() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JDouble>>>>()>("getSceneMeshTriangleCount");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoDetectedPlane>>>>> JHybridPicoRuntimeSpec::getDetectedPlanes() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoDetectedPlane>>>>>()>("getDetectedPlanes");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::refreshScene() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("refreshScene");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoController>>>>> JHybridPicoRuntimeSpec::getControllers() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoController>>>>>()>("getControllers");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
   jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::triggerHaptic(const jni::local_ref<JPicoHand>& hand, jdouble amplitude, jdouble durationMs) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>(jni::alias_ref<JPicoHand> /* hand */, jdouble /* amplitude */, jdouble /* durationMs */)>("triggerHaptic");
     auto __result = __method(_javaPart, CxxPart::getClass(), hand, amplitude, durationMs);
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoMotionTracker>>>>> JHybridPicoRuntimeSpec::getMotionTrackers() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoMotionTracker>>>>>()>("getMotionTrackers");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
   jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JPicoHighRateSensor>>>> JHybridPicoRuntimeSpec::getHighRateSensors() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JPicoHighRateSensor>>>>()>("getHighRateSensors");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JBoolean>>>> JHybridPicoRuntimeSpec::isSpatialAudioEnabled() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JBoolean>>>>()>("isSpatialAudioEnabled");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoRuntimeSpec::setSpatialAudioEnabled(jboolean enabled) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>(jboolean /* enabled */)>("setSpatialAudioEnabled");
-    auto __result = __method(_javaPart, CxxPart::getClass(), enabled);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> JHybridPicoRuntimeSpec::getHrtfProfile() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>>()>("getHrtfProfile");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
@@ -315,19 +151,10 @@ namespace margelo::nitro::expopico::picocore {
     auto __result = __method(_javaPart, CxxPart::getClass(), enabled, level);
     return __result;
   }
-  jdouble JHybridPicoRuntimeSpec::addPassthroughDialListener(const jni::local_ref<JCallback<margelo::nitro::expopico::picocore::JCallback_void_PassthroughLevelEvent::JavaPart>>& listener) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::picocore::JCallback_void_PassthroughLevelEvent::JavaPart>> /* listener */)>("addPassthroughDialListener");
-    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
-    return __result;
-  }
   jni::local_ref<JPicoIconMeshData> JHybridPicoRuntimeSpec::getIconMesh(const jni::local_ref<jni::JString>& svgElements, jdouble strokeWidth, jdouble tolerance) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JPicoIconMeshData>(jni::alias_ref<jni::JString> /* svgElements */, jdouble /* strokeWidth */, jdouble /* tolerance */)>("getIconMesh");
     auto __result = __method(_javaPart, CxxPart::getClass(), svgElements, strokeWidth, tolerance);
     return __result;
-  }
-  void JHybridPicoRuntimeSpec::removeListener(jdouble id) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* id */)>("removeListener");
-    __method(_javaPart, CxxPart::getClass(), id);
   }
 
 } // namespace margelo::nitro::expopico::picocore
