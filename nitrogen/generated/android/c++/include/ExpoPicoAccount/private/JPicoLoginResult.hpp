@@ -9,7 +9,6 @@
 
 #include <fbjni/fbjni.h>
 #include <NitroModules/JSIConverter.hpp>
-#include <ExpoPicoAccount/private/JPicoLoginStatus.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
@@ -23,15 +22,10 @@ namespace margelo::nitro::expopico::account {
   struct JPicoLoginResult final : public jni::JavaClass<JPicoLoginResult> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/account/PicoLoginResult;";
 
-    static jni::local_ref<JPicoLoginResult> create(jni::alias_ref<JPicoLoginStatus> status, jni::alias_ref<JOptional<jni::JString>> userId, jni::alias_ref<JOptional<jni::JString>> accessToken, jni::alias_ref<JOptional<jni::JString>> code, jni::alias_ref<JOptional<jni::JString>> message) {
+    static jni::local_ref<JPicoLoginResult> create(jni::alias_ref<JOptional<jni::JString>> userId, jni::alias_ref<JOptional<jni::JString>> accessToken) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JPicoLoginResult(jni::alias_ref<JPicoLoginStatus>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
-      return create(clazz, status, userId, accessToken, code, message);
-    }
-
-    jni::local_ref<JPicoLoginStatus> getStatus() const {
-      static const auto field = javaClassStatic()->getField<JPicoLoginStatus>("status");
-      return getFieldValue(field);
+      static const auto create = clazz->getStaticMethod<JPicoLoginResult(jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, userId, accessToken);
     }
 
     jni::local_ref<JOptional<jni::JString>> getUserId() const {
@@ -41,16 +35,6 @@ namespace margelo::nitro::expopico::account {
 
     jni::local_ref<JOptional<jni::JString>> getAccessToken() const {
       static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("accessToken");
-      return getFieldValue(field);
-    }
-
-    jni::local_ref<JOptional<jni::JString>> getCode() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("code");
-      return getFieldValue(field);
-    }
-
-    jni::local_ref<JOptional<jni::JString>> getMessage() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("message");
       return getFieldValue(field);
     }
   };

@@ -14,6 +14,7 @@
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <ExpoPicoAccount/private/JPicoLoginResult.hpp>
+#include <ExpoPicoAccount/private/JPicoIdTokenInfo.hpp>
 #include <ExpoPicoAccount/private/JPicoAdultStatus.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
@@ -41,6 +42,7 @@ namespace margelo::nitro::expopico::account {
       clazz.registerHybridMethod("login", &JHybridPicoAccountSpec::login);
       clazz.registerHybridMethod("getAccessToken", &JHybridPicoAccountSpec::getAccessToken);
       clazz.registerHybridMethod("logout", &JHybridPicoAccountSpec::logout);
+      clazz.registerHybridMethod("getIDTokenInfo", &JHybridPicoAccountSpec::getIDTokenInfo);
       clazz.registerHybridMethod("getAdultStatus", &JHybridPicoAccountSpec::getAdultStatus);
       clazz.registerHybridMethod("getAuthorizedScopes", &JHybridPicoAccountSpec::getAuthorizedScopes);
       clazz.registerHybridMethod("requestAuthScopes", &JHybridPicoAccountSpec::requestAuthScopes);
@@ -120,6 +122,11 @@ namespace margelo::nitro::expopico::account {
   jni::local_ref<JTypedPromise<void>> JHybridPicoAccountSpec::logout() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>()>("logout");
     auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JPicoIdTokenInfo>>> JHybridPicoAccountSpec::getIDTokenInfo(const jni::local_ref<jni::JString>& idToken, jboolean isOverseas) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JPicoIdTokenInfo>>>(jni::alias_ref<jni::JString> /* idToken */, jboolean /* isOverseas */)>("getIDTokenInfo");
+    auto __result = __method(_javaPart, CxxPart::getClass(), idToken, isOverseas);
     return __result;
   }
   jni::local_ref<JTypedPromise<jni::local_ref<JPicoAdultStatus>>> JHybridPicoAccountSpec::getAdultStatus() {

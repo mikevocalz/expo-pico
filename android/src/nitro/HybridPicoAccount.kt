@@ -4,30 +4,20 @@ import com.margelo.nitro.core.Promise
 import com.pico.pps.sdk.auth.ISignInClient
 import com.pico.pps.sdk.auth.PicoSignInClient
 import com.pico.pps.sdk.auth.SignInApiAvailableChecker
-import com.bytedance.pico.matrix.proto.v2.AdultStatus
 import com.bytedance.pico.matrix.proto.v2.AUTH_TYPE
 import com.bytedance.pico.matrix.proto.v2.AuthScopeRequest
 import com.bytedance.pico.matrix.proto.v2.SignInRequest
 
 /**
- * `PicoAccount` backed by `com.pico.pps:platform-service-auth`.
+ * `PicoAccount` over `ISignInClient` from `com.pico.pps:platform-service-auth`.
  *
- * Signatures come from `javap` on the published artifact; see
- * `docs/PPS-API-SURFACE.md`. Two shapes are worth knowing before reading
- * this file:
+ * Payloads are Square Wire protobuf messages, so every field is a nullable
+ * Java reference. The converters in this package omit a field PPS left unset.
  *
- * - Payloads are Square Wire protobuf messages, so every field is a
- *   nullable Java reference even where the schema calls it required.
- * - `getUserInfo()` returns the currently signed-in user and fails when
- *   nobody is signed in; it is not a way to test for a session.
- *
- * `getUserInfo()` and `getAccessToken()` both carry `@Deprecated("use
- * signIn or sendAuthScopesRequest")` in the 1.0.0 artifact — the compiler
- * warns on both calls. They still work, and they are the only calls that
- * read an existing session without showing UI, which is what this API
- * needs. Moving to `signIn` would make every profile read capable of
- * presenting an account picker. Revisit when PPS documents what replaces
- * the silent path.
+ * `getUserInfo()` and `getAccessToken()` carry `@Deprecated` in the 1.1.2
+ * artifact in favour of `signIn` and `sendAuthScopesRequest`. They are the
+ * two calls that read an existing session without showing UI, so
+ * `getUserProfile()` and `getAccessToken()` keep using them.
  */
 class HybridPicoAccount : HybridPicoAccountSpec() {
 
@@ -35,10 +25,10 @@ class HybridPicoAccount : HybridPicoAccountSpec() {
     get() {
       if (!PicoPps.sdkPresent) return null
       val context = PicoPps.context() ?: return null
-      return try {
-        PicoSignInClient.getSignInClient(context)
+      try {
+        return PicoSignInClient.getSignInClient(context)
       } catch (_: Throwable) {
-        null
+        return null
       }
     }
 
@@ -46,10 +36,10 @@ class HybridPicoAccount : HybridPicoAccountSpec() {
     get() {
       if (!PicoPps.sdkPresent) return null
       val context = PicoPps.context() ?: return null
-      return try {
-        SignInApiAvailableChecker.getInstance(context)
+      try {
+        return SignInApiAvailableChecker.getInstance(context)
       } catch (_: Throwable) {
-        null
+        return null
       }
     }
 
@@ -81,105 +71,97 @@ class HybridPicoAccount : HybridPicoAccountSpec() {
       else -> "READY"
     }
 
+  /**
+   * `ISignInClient.signIn`. A cancelled sign-in rejects with `CANCELLED` and
+   * a failed one rejects with the SDK's error, so a resolved promise always
+   * means the user is signed in.
+   */
   override fun login(): Promise<PicoLoginResult> {
     val signIn = client ?: return Promise.rejected(PicoPps.unavailable("login"))
-    // An empty scope list asks for the default set.
-    //
-    // AUTH_TYPE selects what the response carries back, not a login mode:
-    // the artifact declares exactly AUTH_CODE, ACCESS_TOKEN and ID_TOKEN.
-    // ACCESS_TOKEN is the one this package needs, because `PicoLoginResult`
-    // surfaces `accessToken` and `getAccessToken()` reads the same session.
+    // An empty scope list asks for the default set. AUTH_TYPE selects what the
+    // response carries back; ACCESS_TOKEN matches what getAccessToken() reads.
     val request = SignInRequest(emptyList(), AUTH_TYPE.ACCESS_TOKEN)
-    return signIn.signIn(request).bridge("login") { response ->
-      PicoLoginResult(
-        status = PicoLoginStatus.SUCCESS,
-        userId = response.userInfo?.openUid,
-        accessToken = response.accessToken,
-        code = response.authCode,
-        message = null,
-      )
-    }
+    return Promise.async { signIn.signIn(request).await("login").toPicoLoginResult() }
   }
 
+  /** `ISignInClient.signOut`. */
   override fun logout(): Promise<Unit> {
     val signIn = client ?: return Promise.rejected(PicoPps.unavailable("logout"))
-    return signIn.signOut().bridge("logout") { }
+    return Promise.async { signIn.signOut().await("logout") }
   }
 
+  /** `ISignInClient.getUserInfo`. */
   override fun getUserProfile(): Promise<PicoUserProfile> {
     val signIn = client ?: return Promise.rejected(PicoPps.unavailable("getUserProfile"))
-    return signIn.getUserInfo().bridge("getUserProfile") { response ->
-      val user = response.loginUser
+    return Promise.async {
+      val user = signIn.getUserInfo().await("getUserProfile").loginUser
         ?: throw IllegalStateException("NOT_SIGNED_IN: no user is signed in")
-      PicoUserProfile(
-        userId = user.openUid.orEmpty(),
-        displayName = user.displayName.orEmpty(),
-        avatarUrl = user.avatarUrl,
-      )
+      return@async user.toPicoUserProfile()
     }
   }
 
+  /** `ISignInClient.getAccessToken`. */
   override fun getAccessToken(): Promise<String> {
     val signIn = client ?: return Promise.rejected(PicoPps.unavailable("getAccessToken"))
-    return signIn.getAccessToken().bridge("getAccessToken") { response ->
-      response.accessToken
-        ?: throw IllegalStateException("NOT_SIGNED_IN: no access token is available")
+    return Promise.async {
+      val token = signIn.getAccessToken().await("getAccessToken").accessToken
+      if (token.isNullOrEmpty()) {
+        throw IllegalStateException("NOT_SIGNED_IN: no access token is available")
+      }
+      return@async token
     }
   }
 
   /**
-   * Age gate.
+   * `ISignInClient.getIDTokenInfo(iDToken, isOverSea)`.
    *
-   * `IsAdultResponse.adultStatus` is `AdultStatus{UNKNOWN, MINOR, ADULT}`.
-   * UNKNOWN is carried through rather than folded into either answer: the
-   * account simply has not been verified, which is different from being
-   * confirmed a minor, and a store-compliance gate needs to tell them apart.
-   * A null field maps to UNKNOWN for the same reason.
+   * The SDK posts the token to `/oidc/v1/auth/token_info` on
+   * `platform-us.picovr.com` when `isOverSea` is true and on
+   * `platform-cn.picovr.com` when it is false. It also writes the token and
+   * the response body to logcat.
    */
+  override fun getIDTokenInfo(idToken: String, isOverseas: Boolean): Promise<PicoIdTokenInfo> {
+    val signIn = client ?: return Promise.rejected(PicoPps.unavailable("getIDTokenInfo"))
+    return Promise.async {
+      signIn.getIDTokenInfo(idToken, isOverseas).await("getIDTokenInfo").toPicoIdTokenInfo()
+    }
+  }
+
+  /** `ISignInClient.isAdult`. */
   override fun getAdultStatus(): Promise<PicoAdultStatus> {
     val signIn = client ?: return Promise.rejected(PicoPps.unavailable("getAdultStatus"))
-    return signIn.isAdult().bridge("getAdultStatus") { response ->
-      when (response.adultStatus) {
-        AdultStatus.ADULT -> PicoAdultStatus.ADULT
-        AdultStatus.MINOR -> PicoAdultStatus.MINOR
-        else -> PicoAdultStatus.UNKNOWN
-      }
+    return Promise.async {
+      PicoAdultStatus.fromAdultStatus(signIn.isAdult().await("getAdultStatus").adultStatus)
     }
   }
 
-  /**
-   * Scopes already granted. Empty list when the user has granted none —
-   * `authorizedScopes` is a Wire field and so nullable even here.
-   */
+  /** `ISignInClient.getAuthorizedScopes`. An empty list when the user has granted none. */
   override fun getAuthorizedScopes(): Promise<Array<String>> {
     val signIn = client
       ?: return Promise.rejected(PicoPps.unavailable("getAuthorizedScopes"))
-    return signIn.getAuthorizedScopes().bridge("getAuthorizedScopes") { response ->
-      response.authorizedScopes.orEmpty().toTypedArray()
+    return Promise.async {
+      signIn.getAuthorizedScopes().await("getAuthorizedScopes")
+        .authorizedScopes.orEmpty().toTypedArray()
     }
   }
 
   /**
-   * Requests scopes and resolves with what was actually granted, which may be
-   * narrower than what was asked for — the user can decline individually, so
-   * the response is the authority rather than the request.
+   * `ISignInClient.requestAuthScopes`. Resolves with what was granted, which
+   * can be narrower than what was asked for because the user can decline
+   * scopes one by one.
    */
   override fun requestAuthScopes(scopes: Array<String>): Promise<Array<String>> {
     val signIn = client
       ?: return Promise.rejected(PicoPps.unavailable("requestAuthScopes"))
-    return signIn.requestAuthScopes(scopes.toList()).bridge("requestAuthScopes") { response ->
-      response.authorizedScopes.orEmpty().toTypedArray()
+    return Promise.async {
+      signIn.requestAuthScopes(scopes.toList()).await("requestAuthScopes")
+        .authorizedScopes.orEmpty().toTypedArray()
     }
   }
 
   /**
-   * Interactive scope request that also returns credentials.
-   *
-   * Unlike `requestAuthScopes`, which answers only which scopes were granted,
-   * `AuthScopeResponse` carries accessToken / refreshToken / idToken / authCode
-   * plus the user. Which of those is populated follows the requested
-   * `AUTH_TYPE`; the rest come back empty, so all four are mapped through as
-   * empty strings rather than being guessed at here.
+   * `ISignInClient.sendAuthScopesRequest`: an interactive scope request that
+   * also returns credentials.
    */
   override fun sendAuthScopesRequest(
     scopes: Array<String>,
@@ -187,30 +169,17 @@ class HybridPicoAccount : HybridPicoAccountSpec() {
   ): Promise<PicoAuthScopeResult> {
     val signIn = client
       ?: return Promise.rejected(PicoPps.unavailable("sendAuthScopesRequest"))
-    val ppsAuthType = when (authType) {
-      PicoAuthType.AUTH_CODE -> AUTH_TYPE.AUTH_CODE
-      PicoAuthType.ID_TOKEN -> AUTH_TYPE.ID_TOKEN
-      PicoAuthType.ACCESS_TOKEN -> AUTH_TYPE.ACCESS_TOKEN
-    }
-    val request = AuthScopeRequest(scopes.toList(), ppsAuthType)
-    return signIn.sendAuthScopesRequest(request).bridge("sendAuthScopesRequest") { response ->
-      PicoAuthScopeResult(
-        authorizedScopes = response.authorizedScopeList.orEmpty().toTypedArray(),
-        accessToken = response.accessToken.orEmpty(),
-        refreshToken = response.refreshToken.orEmpty(),
-        idToken = response.idToken.orEmpty(),
-        authCode = response.authCode.orEmpty(),
-        userId = response.userInfo?.openUid.orEmpty(),
-        displayName = response.userInfo?.displayName.orEmpty(),
-      )
+    val request = AuthScopeRequest(scopes.toList(), authType.toAuthType())
+    return Promise.async {
+      signIn.sendAuthScopesRequest(request).await("sendAuthScopesRequest").toPicoAuthScopeResult()
     }
   }
 
-  /** Revokes authorization. Returns `Task<Unit>`, so there is nothing to map. */
+  /** `ISignInClient.cancelAuthorization`. */
   override fun cancelAuthorization(): Promise<Unit> {
     val signIn = client
       ?: return Promise.rejected(PicoPps.unavailable("cancelAuthorization"))
-    return signIn.cancelAuthorization().bridge("cancelAuthorization") { }
+    return Promise.async { signIn.cancelAuthorization().await("cancelAuthorization") }
   }
 
   // Nitro V1: the spec bridge reads this Companion (backs JS `new PicoAccount()`).

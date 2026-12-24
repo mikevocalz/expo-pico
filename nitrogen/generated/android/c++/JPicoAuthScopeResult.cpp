@@ -10,6 +10,8 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -17,18 +19,18 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::account::JPicoAuthScopeResult> JSIConverter<jni::local_ref<margelo::nitro::expopico::account::JPicoAuthScopeResult>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::account::JPicoAuthScopeResult::create(JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "authorizedScopes"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessToken"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "refreshToken"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "idToken"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "authCode"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))));
+    return margelo::nitro::expopico::account::JPicoAuthScopeResult::create(JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "authorizedScopes"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessToken"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "refreshToken"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "idToken"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "authCode"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::account::JPicoAuthScopeResult>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::account::JPicoAuthScopeResult> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "authorizedScopes"), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::toJSI(runtime, value->getAuthorizedScopes()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "accessToken"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getAccessToken()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "refreshToken"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getRefreshToken()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "idToken"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getIdToken()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "authCode"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getAuthCode()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "userId"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getUserId()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "displayName"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getDisplayName()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "accessToken"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getAccessToken()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "refreshToken"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getRefreshToken()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "idToken"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getIdToken()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "authCode"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getAuthCode()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "userId"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getUserId()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "displayName"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDisplayName()));
     return object;
   }
 
@@ -36,7 +38,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "authorizedScopes"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessToken"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "refreshToken"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "idToken"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "authCode"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName")));
+    return JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "authorizedScopes"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessToken"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "refreshToken"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "idToken"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "authCode"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName")));
   }
 
 } // namespace margelo::nitro

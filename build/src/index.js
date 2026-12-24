@@ -6,6 +6,7 @@ exports.getAccountSdkStatus = getAccountSdkStatus;
 exports.getUserProfile = getUserProfile;
 exports.login = login;
 exports.getAccessToken = getAccessToken;
+exports.getIDTokenInfo = getIDTokenInfo;
 exports.getAdultStatus = getAdultStatus;
 exports.getAuthorizedScopes = getAuthorizedScopes;
 exports.requestAuthScopes = requestAuthScopes;
@@ -55,6 +56,17 @@ async function login() {
 async function getAccessToken() {
     const native = requireAvailable('getAccessToken');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getAccessToken', native.getAccessToken());
+}
+/**
+ * Validates an ID token against the PICO token-info endpoint and resolves
+ * with its claims.
+ *
+ * @param isOverseas `true` for `platform-us.picovr.com`, `false` for
+ * `platform-cn.picovr.com`.
+ */
+async function getIDTokenInfo(idToken, isOverseas) {
+    const native = requireAvailable('getIDTokenInfo');
+    return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getIDTokenInfo', native.getIDTokenInfo(idToken, isOverseas));
 }
 async function getAdultStatus() {
     const native = requireAvailable('getAdultStatus');

@@ -1,5 +1,5 @@
 import type { PicoAuthType } from './types';
-export type { PicoUserProfile, PicoLoginResult, PicoLoginStatus, PicoAdultStatus, PicoAuthType, PicoAuthScopeResult, } from './types';
+export type { PicoUserProfile, PicoLoginResult, PicoIdTokenInfo, PicoAdultStatus, PicoAuthType, PicoAuthScopeResult, } from './types';
 export declare function isAccountAvailable(): boolean;
 export declare function getAccountSdkVersion(): string;
 /** Native status token; 'READY' once the SDK is usable. See PicoAccount.sdkStatus. */
@@ -7,6 +7,14 @@ export declare function getAccountSdkStatus(): string;
 export declare function getUserProfile(): Promise<import("./PicoAccount.nitro").PicoUserProfile>;
 export declare function login(): Promise<import("./PicoAccount.nitro").PicoLoginResult>;
 export declare function getAccessToken(): Promise<string>;
+/**
+ * Validates an ID token against the PICO token-info endpoint and resolves
+ * with its claims.
+ *
+ * @param isOverseas `true` for `platform-us.picovr.com`, `false` for
+ * `platform-cn.picovr.com`.
+ */
+export declare function getIDTokenInfo(idToken: string, isOverseas: boolean): Promise<import("./PicoAccount.nitro").PicoIdTokenInfo>;
 export declare function getAdultStatus(): Promise<import("./PicoAccount.nitro").PicoAdultStatus>;
 export declare function getAuthorizedScopes(): Promise<string[]>;
 export declare function requestAuthScopes(scopes: string[]): Promise<string[]>;

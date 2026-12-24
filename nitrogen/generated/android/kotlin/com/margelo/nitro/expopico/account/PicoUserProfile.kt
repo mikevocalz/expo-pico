@@ -22,7 +22,7 @@ data class PicoUserProfile(
   val userId: String,
   @DoNotStrip
   @Keep
-  val displayName: String,
+  val displayName: String?,
   @DoNotStrip
   @Keep
   val avatarUrl: String?
@@ -31,13 +31,13 @@ data class PicoUserProfile(
     if (this === other) return true
     if (other !is PicoUserProfile) return false
     return this.userId == other.userId
-      && this.displayName == other.displayName
+      && (this.displayName == null && other.displayName == null || this.displayName != null && other.displayName != null && this.displayName == other.displayName)
       && (this.avatarUrl == null && other.avatarUrl == null || this.avatarUrl != null && other.avatarUrl != null && this.avatarUrl == other.avatarUrl)
   }
 
   override fun hashCode(): Int {
     var result = this.userId.hashCode()
-    result = 31 * result + this.displayName.hashCode()
+    result = 31 * result + (if (this.displayName != null) this.displayName.hashCode() else 0)
     result = 31 * result + (if (this.avatarUrl != null) this.avatarUrl.hashCode() else 0)
     return result
   }
@@ -50,7 +50,7 @@ data class PicoUserProfile(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(userId: String, displayName: String, avatarUrl: String?): PicoUserProfile {
+    private fun fromCpp(userId: String, displayName: String?, avatarUrl: String?): PicoUserProfile {
       return PicoUserProfile(userId, displayName, avatarUrl)
     }
   }
