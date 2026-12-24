@@ -82,14 +82,14 @@
     "pico:skills:verify": "node scripts/pico/skills.mjs verify"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.27.0",
+    "@changesets/cli": "^2.31.1",
     "@react-native/eslint-config": "0.89.1",
     "@types/jest": "^29.5.14",
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
     "prettier": "3.10.3",
-    "turbo": "^2.11.16",
+    "turbo": "^2.11.17",
     "typescript": "~6.0.3"
   },
   "engines": {
