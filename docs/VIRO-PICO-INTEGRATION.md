@@ -121,7 +121,7 @@ The Python gate rejects missing arm64 libraries, malformed ELF headers and any u
 
 ## PICO CLI 1.0.0 and agent skills
 
-The project wrapper pins the official npm CLI at `@picoxr/pico-cli@1.0.0`,
+The project wrapper pins the official npm CLI at `@picoxr/pico-cli@1.0.1`,
 which needs Node 20 or later. The [PICO CLI documentation](https://developer.picoxr.com/document/pico-cli/)
 and [command reference](https://developer.picoxr.com/document/pico-cli/command-reference/)
 are authoritative; the [agent skill reference](https://developer.picoxr.com/document/pico-cli/skill-ref/)
@@ -136,7 +136,7 @@ for the Agent Host (coding agent) and region; `--agent-tool`, `--region` and
 `--yes` answer those prompts for a non-interactive run:
 
 ```sh
-npm install -g @picoxr/pico-cli@1.0.0
+npm install -g @picoxr/pico-cli@1.0.1
 pico-cli --version
 pico-cli setup
 pico-cli doctor

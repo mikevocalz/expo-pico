@@ -478,7 +478,7 @@ test('env reports the recorded doctor failure with its reasons and exits 3', () 
   const { run } = runner(
     {
       doctor: recorded.doctorFailed,
-      '--version': 'pico-cli/1.0.0 (public) linux-x64 node-v22.18.0\n',
+      '--version': 'pico-cli/1.0.1 (public) linux-x64 node-v22.18.0\n',
     },
     (command) =>
       command === 'java'

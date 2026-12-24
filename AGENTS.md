@@ -10,7 +10,7 @@
 
 ## PICO CLI
 
-- The repository wrapper pins `@picoxr/pico-cli@1.0.0` in `scripts/pico-cli.mjs`. Keep the pin, usage text, tests and documentation aligned.
+- The repository wrapper pins `@picoxr/pico-cli@1.0.1` in `scripts/pico-cli.mjs`. Keep the pin, usage text, tests and documentation aligned.
 - `yarn pico:<command>` (`scripts/pico/`) runs that pinned CLI with input validation, JSON output and CI exit codes; see [docs/PICO-CLI-AUTOMATION.md](docs/PICO-CLI-AUTOMATION.md).
 - The wrapper's device operations require an explicit serial. Preserve argument validation, no-shell process execution, bounded output paths and failure propagation.
 - `pico-cli setup` writes to the user's home. Run it against a real home only when the developer asks, through `yarn pico:skills:install`. Never run it from postinstall, prebuild or repository setup. CI runs it only inside a throwaway `HOME` (the `pico-agent-skills` job).

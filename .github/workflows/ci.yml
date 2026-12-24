@@ -161,7 +161,7 @@ jobs:
         run: node --test scripts/pico/skills.test.mjs
       - name: The pinned CLI still offers the non-interactive setup the installer uses
         run: |
-          npx --yes @picoxr/pico-cli@1.0.0 setup --help > "$RUNNER_TEMP/setup-help.txt"
+          npx --yes @picoxr/pico-cli@1.0.1 setup --help > "$RUNNER_TEMP/setup-help.txt"
           cat "$RUNNER_TEMP/setup-help.txt"
           for flag in '--agent-tool' '--region' '--yes' '--format'; do
             grep -q -- "$flag" "$RUNNER_TEMP/setup-help.txt"
