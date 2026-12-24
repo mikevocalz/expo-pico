@@ -54,15 +54,20 @@ Every package README carries the same chip, so status travels with the package.
 | ![n/a](https://img.shields.io/badge/PPS_1.x-n%2Fa-0B0B0C?style=flat-square)       | Calls no PPS service directly, so the axis does not apply.                                 |
 | ![seam](https://img.shields.io/badge/PPS_1.x-seam-6B7280?style=flat-square)       | The TypeScript and Kotlin surface exists and is typed, but nothing is wired behind it yet. |
 
-> ### The XR runtime is not implemented
+> ### Most of the XR runtime is not implemented
 >
-> `expo-pico-core`'s hand, eye, face, body, motion-tracker, controller,
-> boundary and scene-mesh methods on `HybridPicoRuntime` reject with
-> `NOT_IMPLEMENTED`; their native XR wiring is unfinished. Adding an AAR or
-> declaring a capability does not implement those calls. The corresponding
-> availability flags remain false. Spatial anchors, live space transitions
-> and tracking/scene-mesh APIs have the same limitation. The implemented
-> Spatial SDK 6 WindowContainer open/close bridge is separate.
+> `expo-pico-core`'s hand, eye, face, body, motion-tracker, controller-list,
+> refresh-rate, foveation, boundary and scene-mesh methods on
+> `HybridPicoRuntime` reject with `NOT_IMPLEMENTED`; their native XR wiring is
+> unfinished. Adding an AAR or declaring a capability does not implement those
+> calls. Spatial anchors, live space transitions and tracking/scene-mesh APIs
+> have the same limitation. The implemented Spatial SDK 6 WindowContainer
+> open/close bridge is separate.
+>
+> Passthrough and controller haptics are implemented. They call the Viro
+> renderer's OpenXR view inside the immersive scene: passthrough with the
+> `@reactvision/react-viro` 3.5.0 renderer and the `mikevocalz/virocore` fork,
+> haptics with the fork only. Neither has been run on a headset yet.
 >
 > What does work today is everything PPS-backed (account, IAP, subscription,
 > achievements, leaderboards, social, notifications, rooms discovery), plus

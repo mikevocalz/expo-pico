@@ -325,6 +325,10 @@ jobs:
       # find method questImplementation()" before the quest flavor moved above
       # the Layout SDK block. Includes verify:apk:pico.
       - run: yarn example:assemble:pico
+      # JVM tests of the Viro view bridge: the reflection lookup against fake
+      # view classes and the haptic argument mapping. No device involved.
+      - name: Viro view bridge unit tests
+        run: cd example/android && ./gradlew :expo-pico_core:testPicoDebugUnitTest -PreactNativeArchitectures=arm64-v8a
       - name: PICO APK has no Meta entries and marks its immersive activity
         run: |
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)

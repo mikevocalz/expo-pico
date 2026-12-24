@@ -139,11 +139,20 @@ export const display = {
   async setFoveationLevel(level: PicoFoveationLevel): Promise<boolean> {
     return ExpoPicoModule.setFoveationLevel(level);
   },
-  /** Enable or disable passthrough. True when the call was dispatched. */
+  /**
+   * Enable or disable passthrough. True once the Viro renderer took the
+   * request; the renderer does not report whether the headset composited it.
+   * Rejects with a `SERVICE_UNAVAILABLE:` message outside the immersive scene.
+   */
   async setPassthroughEnabled(enabled: boolean): Promise<boolean> {
     return ExpoPicoModule.setPassthroughEnabled(enabled);
   },
-  /** Current passthrough state. Null when SDK unavailable. */
+  /**
+   * The passthrough value this package last requested for the live immersive
+   * view, not the composited state. Null when it has requested none, or when
+   * the native library is absent. Rejects with a `SERVICE_UNAVAILABLE:`
+   * message outside the immersive scene.
+   */
   async isPassthroughActive(): Promise<boolean | null> {
     return ExpoPicoModule.isPassthroughActive();
   },
@@ -266,8 +275,13 @@ export const controllers = {
     return ExpoPicoModule.getControllers();
   },
   /**
-   * Fire a haptic pulse on one controller. `amplitude` 0..1, `durationMs`
-   * >= 0. Silently no-ops when controllerHaptics is unavailable.
+   * Fire a haptic pulse on one controller. `amplitude` is clamped to 0..1,
+   * `durationMs` must be above 0. True once the Viro renderer took the pulse.
+   *
+   * Rejects with a message that starts with `SERVICE_UNAVAILABLE:` outside the
+   * immersive scene, `NOT_SUPPORTED:` when the renderer build has no
+   * `ViroViewOpenXR.triggerHaptic` (the @reactvision/react-viro 3.5.0 renderer
+   * does not), and `INVALID_ARGUMENT:` for a bad duration.
    */
   async triggerHaptic(
     side: 'left' | 'right',
