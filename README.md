@@ -19,10 +19,11 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
 - `getPicoCapabilities()`. Synchronous snapshot of every
   capability. Renders dimmed UI for absent SDKs without an async hop.
 - `haptics.{tap,confirm,warn,grab,drop}(hand)`. Semantic haptic
-  helpers that map to amplitude and duration internally. Safe no-op when
-  the legacy PVR `PXR_Plugin` AAR (`com.pvr.platform:platform-sdk:3.2.0`)
-  isn't on the classpath — haptics is one of the few surfaces still
-  gated by the legacy AAR rather than the modern PPS Maven artifacts.
+  helpers that map to amplitude and duration internally. They call
+  `@expo-pico/core`, which pulses through the Viro renderer's OpenXR view.
+  Safe no-op outside the immersive scene and on a renderer build without
+  `ViroViewOpenXR.triggerHaptic` (the `@reactvision/react-viro` 3.5.0
+  renderer has none). `haptics.isAvailable()` reads the current answer.
 - `onGaze / onSceneMeshUpdate / onFace / onBody`. Event listeners
   that return a `Subscription` (or a `NULL_SUB` no-op when
   `@expo-pico/spatial` is absent). `onGaze` and `onBody` deliver once
@@ -143,12 +144,14 @@ the Bytedance Maven repo and declares the matching
 `@expo-pico/*` package, on the PICO flavors only. Don't add them to
 `build.gradle` yourself.
 
-The remaining six rows (`haptics`, `windowContainer`, `eyeGaze`,
-`sceneMesh`, `faceTracking`, `bodyTracking`) go live once you:
+The `haptics` row is read once at boot, on the 2D panel, where it is `no`.
+Haptics need no AAR; use `haptics.isAvailable()` inside the immersive scene.
+
+Five rows (`windowContainer`, `eyeGaze`, `sceneMesh`, `faceTracking`,
+`bodyTracking`) go live once you:
 
 1. Sign in to developer.picoxr.com
-2. Download the PICO Native SDK (haptics) and PICO Spatial
-   SDK (everything else) AARs
+2. Download the PICO Spatial SDK AARs
 3. Drop the .aar files into `android/app/libs/`
 4. Rebuild
 
