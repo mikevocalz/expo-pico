@@ -13,8 +13,10 @@ succeed on a device.
 ## Exports with no PPS call behind them
 
 None. `scripts/audit-native-bridge.mjs --strict` fails CI when a
-platform-service package or `@expo-pico/spatial` rejects with `NOT_IMPLEMENTED` / `NOT_IN_PPS_1_0` or
-ships a listener that only returns `NULL_SUBSCRIPTION`. The package list is
+platform-service package, `@expo-pico/core`, `@expo-pico/spatial` or `@expo-pico/app-kit` contains the
+string `NOT_IMPLEMENTED` or `NOT_IN_PPS_1_0`, or ships a listener that only returns `NULL_SUBSCRIPTION`
+(`NULL_SUB` in app-kit). Nothing throws either code, and `PicoErrorCode` no longer has a
+`NOT_IMPLEMENTED` member. The package list is
 `GUARDED_PACKAGES` in `scripts/lib/unbacked-surface.mjs`.
 
 Removed for 3.0.0, because PPS has no call for them. The removals are on `main` and on the release branches, whose manifests still read 2.0.0; [Migrating to 3.0](./MIGRATING-TO-3.0.md) has the replacements:

@@ -72,8 +72,9 @@ For a headset:
    PICO_XR_MODE=pico-swan yarn pico:build --prebuild
    ```
 
-   CI builds the example with the default `pico-os5` mode only. No CI job sets `PICO_XR_MODE`, so
-   the `pico-swan` build of the example is not CI-proven; a build failure here is a finding.
+   CI builds both modes: the `example-android-pico` job is a matrix over `pico-os5` and
+   `pico-swan`, and each entry checks that the APK's manifest names its mode. That shows the
+   `pico-swan` example compiles and links. It has not been installed on an emulator or a headset.
 
 4. Run the acceptance script against the AVD.
 
@@ -94,9 +95,10 @@ yarn pico:emulator logs --device emulator-5554 --fail-on-error
 yarn pico:emulator stop --avd <name>
 ```
 
-The acceptance script does not check which XR mode the APK was prebuilt with. `--xr-mode` only
-selects which targets the script accepts. If you skip step 3, the script installs whatever
-`example/android` last produced, and the report still says `emulator`.
+`pico:run` reads the `com.pico.xrMode` meta-data from the APK with `aapt2` before it installs.
+If you skip step 3 and the APK in `example/android` was built for `pico-os5`, the `run` step
+fails with `apk-xr-mode-mismatch` (exit 1) and nothing is installed. The check needs `aapt2`
+under `$ANDROID_HOME/build-tools`.
 
 ## Headset walkthrough
 
@@ -109,21 +111,22 @@ yarn pico:acceptance:device --device SERIAL --skip-build --json
 The device script accepts a target that classifies as `os5-hardware` or `os6-hardware`, and it
 defaults to `--xr-mode pico-os5`. On a PICO OS 6 headset pass `--xr-mode pico-swan` and prebuild
 with `PICO_XR_MODE=pico-swan`; with the default, the `run` step fails with `incompatible-target`.
+An APK prebuilt for the other mode fails the same step with `apk-xr-mode-mismatch`.
 
 ## What the acceptance run does, in order
 
 Both scripts are `node scripts/pico/main.mjs acceptance --target emulator|device`. These are the
 steps as they appear in the report:
 
-| #   | Step             | What it runs                                                                                                                                                         | Fails when                                                                                                         |
-| --- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 1   | `env`            | the `pico:env` checks: Node, Java, Android SDK, `adb`, the CLI pin, `pico-cli doctor`, framework and Nitro pins. A failing doctor is a warning here.                 | a tool is missing (exit 3) or a pin is wrong (exit 1)                                                              |
-| 2   | `emulator-start` | emulator only: `emulator list`, `emulator start --avd`, then polls `sys.boot_completed` every 3 seconds for up to `--boot-timeout-s` (default 240)                   | no bundle or AVD (exit 3), no ADB device returned or no boot in time (exit 5)                                      |
-| 3   | `target`         | `device list`, `device info`, `device props`: the serial must be online and classify as `os6-emulator`, or as `os5-hardware` or `os6-hardware` for the device script | the serial is offline (exit 4 `device-not-found`) or of the wrong class (exit 4 `wrong-target-class`)              |
-| 4   | `run`            | `pico:run`: the target check against the XR mode, `yarn example:assemble:pico` unless `--skip-build`, `app install --replace`, `app launch`, `app info`, log scan    | the target does not fit the XR mode, the build fails, no pid after 3 seconds, or the log has a crash line (exit 1) |
-| 5   | `screenshot`     | `capture screenshot` to `<target>-launch.png`                                                                                                                        | no file, or a PNG with mean luminance under 10 of 255 (exit 1 `blank-frame`)                                       |
-| 6   | `interact`       | `scripts/pico/acceptance-interact.json`: assert "Enter the XR scene" is on screen, tap it, wait 3 seconds, save `interact/after-enter-xr.png`; then `app info`       | the text is not found (exit 1 `assertion-failed`) or the app has no process afterwards (exit 1 `not-running`)      |
-| 7   | `emulator-stop`  | emulator only: `emulator stop --avd --yes`                                                                                                                           | the CLI fails; this does not change the run's exit code                                                            |
+| #   | Step             | What it runs                                                                                                                                                                                                       | Fails when                                                                                                                    |
+| --- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `env`            | the `pico:env` checks: Node, Java, Android SDK, `adb`, the CLI pin, `pico-cli doctor`, framework and Nitro pins. A failing doctor is a warning here.                                                               | a tool is missing (exit 3) or a pin is wrong (exit 1)                                                                         |
+| 2   | `emulator-start` | emulator only: `emulator list`, `emulator start --avd`, then polls `sys.boot_completed` every 3 seconds for up to `--boot-timeout-s` (default 240)                                                                 | no bundle or AVD (exit 3), no ADB device returned or no boot in time (exit 5)                                                 |
+| 3   | `target`         | `device list`, `device info`, `device props`: the serial must be online and classify as `os6-emulator`, or as `os5-hardware` or `os6-hardware` for the device script                                               | the serial is offline (exit 4 `device-not-found`) or of the wrong class (exit 4 `wrong-target-class`)                         |
+| 4   | `run`            | `pico:run`: the target check against the XR mode, `yarn example:assemble:pico` unless `--skip-build`, the APK's `com.pico.xrMode` against the XR mode, `app install --replace`, `app launch`, `app info`, log scan | the target or the APK does not fit the XR mode, the build fails, no pid after 3 seconds, or the log has a crash line (exit 1) |
+| 5   | `screenshot`     | `capture screenshot` to `<target>-launch.png`                                                                                                                                                                      | no file, or a PNG with mean luminance under 10 of 255 (exit 1 `blank-frame`)                                                  |
+| 6   | `interact`       | `scripts/pico/acceptance-interact.json`: assert "Enter the XR scene" is on screen, tap it, wait 3 seconds, save `interact/after-enter-xr.png`; then `app info`                                                     | the text is not found (exit 1 `assertion-failed`) or the app has no process afterwards (exit 1 `not-running`)                 |
+| 7   | `emulator-stop`  | emulator only: `emulator stop --avd --yes`                                                                                                                                                                         | the CLI fails; this does not change the run's exit code                                                                       |
 
 Details that change how to read a result:
 

@@ -11,7 +11,7 @@ A change must keep the public package boundaries and the error contract below. A
 - preserve typed error normalization and safe fallback behavior
 - do not claim service support without validation evidence
 - do not weaken `SERVICE_UNAVAILABLE` or `NOT_SUPPORTED` semantics
-- do not export a function that has no native call behind it. An export that only rejects with `NOT_IMPLEMENTED` fails `yarn audit:native-bridge:strict`; leave the function out
+- do not export a function that has no native call behind it. `yarn audit:native-bridge:strict` fails on an export that rejects with `NOT_IMPLEMENTED` or a listener that never subscribes; leave the function out. `PicoErrorCode` has no `NOT_IMPLEMENTED` member any more
 
 ## Local verification
 

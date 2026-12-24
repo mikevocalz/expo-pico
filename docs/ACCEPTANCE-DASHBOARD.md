@@ -36,7 +36,7 @@ against the Viro runtime." Items 9 and 11 are judged against that sentence, the 
 | 7   | Logs and debugging           | YELLOW — implemented but awaiting external validation | Split: the log scanner is tested on a saved file; collecting from a device is mocked-device only                                                          |
 | 8   | Performance tooling          | YELLOW — implemented but awaiting external validation | Baseline comparison is tested; no trace has been recorded, so the metric names are unknown                                                                |
 | 9   | Accessibility                | RED — incomplete or failing                           | Split: the panel tree audit is implemented (mocked-device tests); contract mode is refused with exit 6 and the separate Spatial SDK profile was not built |
-| 10  | App Function                 | YELLOW — implemented but awaiting external validation | Plugin, JS API and CLI are unit-tested and the Kotlin compiles in CI; no function has been registered or called on a ROM                                  |
+| 10  | App Function                 | YELLOW — implemented but awaiting external validation | Plugin, JS API, CLI and the Kotlin call handling are unit-tested and CI builds the service; no function has been registered or called on a ROM            |
 | 11  | Scene Inspector              | RED — incomplete or failing                           | `--mode scene` returns a typed refusal, exit 6; the separate Spatial SDK profile was not built, and nothing inspects Viro's scene                         |
 | 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.7`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                                          |
 | 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                                         |
@@ -45,7 +45,7 @@ against the Viro runtime." Items 9 and 11 are judged against that sentence, the 
 | 16  | Automated tests              | GREEN — implemented and verified                      | Every suite passes in run 51596433395; none of them touches a device                                                                                      |
 | 17  | CI workflows                 | RED — incomplete or failing                           | `CI` and `Release branches` are green on `1d4a24a2`; `Version Packages` fails on every merge to `main` because a repository setting is off                |
 | 18  | OS 5 hardware acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:device` exists and is tested against mocks; it has not been run on a headset                                                             |
-| 19  | OS 6 emulator acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:emulator` exists and is tested against mocks; it has not been run on an emulator                                                         |
+| 19  | OS 6 emulator acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:emulator` exists and is tested against mocks, and CI builds the `pico-swan` APK; it has not been run on an emulator                      |
 | 20  | Documentation                | YELLOW — implemented but awaiting external validation | The README, the docs and the docs site are checked and built in CI; GitHub Pages is not enabled on the repository, so the site is not deployed            |
 
 Six items are GREEN, eleven are YELLOW and three are RED.
@@ -58,7 +58,7 @@ All from run [51596433395](https://github.com/mikevocalz/expo-pico/actions/runs/
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
 | [verify][verify]                   | prettier, lint, typecheck, `audit:native-bridge:strict`, `yarn test` (jest), `yarn test:scripts`, the Gradle guard tests, build, pack contents, release-branches dry run | success |
 | [example-android][android]         | prebuild, then `assembleMobileDebug`, `assembleQuestDebug` and `assemblePicoDebug` with no PICO app ID; manifest isolation checks on the quest and mobile APKs           | success |
-| [example-android-pico][pico]       | prebuild and `assemblePicoDebug` with a PICO app ID set, the Viro view bridge JVM tests, manifest checks, `yarn pico:artifact --json`                                    | success |
+| [example-android-pico][pico]       | for `pico-os5` and for `pico-swan`: prebuild and `assemblePicoDebug` with a PICO app ID set, the core JVM tests, manifest checks, `yarn pico:artifact --json`            | success |
 | [pico-cli-contract][contract]      | the real pinned PICO CLI: `--help` for every subcommand and flag in `scripts/pico/contract.mjs`, plus its no-device payloads                                             | success |
 | [pico-agent-skills][skills]        | a real `pico-cli setup` into an empty home for Claude Code, Codex and Cursor, then `verify`                                                                              | success |
 | [eskiu][eskiu]                     | the pinned icon compiler, its host tests and the Android object compile                                                                                                  | success |
@@ -226,10 +226,9 @@ takes RED.
 - Missing: the separate adapter or profile.
   `pico-cli accessibility contract|inventory|project-audit|runtime-audit` verifies a Contract for PICO Spatial SDK
   Entities, which an Expo/Viro app does not have. No command here runs it against a native Spatial
-  SDK project, and the repository holds no such project. The refusal message points to a "spatial"
-  profile that is not implemented; the only profile by that description is `native-spatial-sdk` in
-  `scripts/pico/skills-manifest.json`, which classifies agent skills and marks them not for this
-  repository.
+  SDK project, and the repository holds no such project. The refusal names the
+  `native-spatial-sdk` profile in `scripts/pico/skills-manifest.json`, which classifies agent
+  skills and marks them not for this repository.
 - Also missing: tree mode reads the React Native panel only, because objects in Viro's GL scene
   publish no accessibility nodes, and it has not been run on a ROM.
 
@@ -246,13 +245,16 @@ YELLOW — implemented but awaiting external validation
   (`example/src/appFunctions.ts`); [APP-FUNCTIONS.md](./APP-FUNCTIONS.md).
 - Tests: `packages/expo-pico-core/__tests__/withPicoAppFunctions.test.ts`,
   `packages/expo-pico-core/src/__tests__/app-function-handlers.test.ts`,
-  `scripts/pico/app-function.test.mjs`, `scripts/pico/contract.test.mjs`.
+  `scripts/pico/app-function.test.mjs`, `scripts/pico/contract.test.mjs`; on the JVM,
+  `PicoAppFunctionCallTest.kt` and `PicoAppFunctionDispatcherTest.kt` in
+  `packages/expo-pico-core/android/src/test/`.
 - Evidence: [#69](https://github.com/mikevocalz/expo-pico/pull/69)
   [`e3f0b30f`](https://github.com/mikevocalz/expo-pico/commit/e3f0b30f); jobs [verify][verify],
   [pico-cli-contract][contract], and [example-android][android] and [example-android-pico][pico],
-  which compile the Kotlin.
+  which compile the Kotlin; [example-android-pico][pico] also runs the JVM tests.
 - Missing: App Functions need Android 16 (API 36), so PICO OS 6. No function has been registered
-  or invoked on a ROM. The Kotlin has no JVM test. PICO OS 5 hardware cannot run them at all.
+  or invoked on a ROM. `PicoAppFunctionService` itself has no unit test: it needs the Android
+  runtime. PICO OS 5 hardware cannot run them at all.
 
 ## 11. Scene Inspector
 
@@ -374,8 +376,9 @@ PICO OS acts on a manifest entry is a device question and belongs to items 14 an
   [example-android][android] and [example-android-pico][pico].
 - Missing: nothing that a build can show. One PICO loader library,
   `libpxrplatformloader4j.so`, is 4 KB aligned and allowlisted in the 16 KB alignment check; see
-  [PPS-16KB-BLOCKER.md](./PPS-16KB-BLOCKER.md). CI builds the `pico-os5` XR mode only; no job sets
-  `PICO_XR_MODE=pico-swan`. The runtime meta-data names come from PICO's Unity SDKs and have not
+  [PPS-16KB-BLOCKER.md](./PPS-16KB-BLOCKER.md). CI builds both XR modes:
+  [example-android-pico][pico] is a matrix over `pico-os5` and `pico-swan`, and each entry checks
+  that the APK's manifest names its mode. The runtime meta-data names come from PICO's Unity SDKs and have not
   been read by a headset from this app.
 
 ## 16. Automated tests
@@ -383,7 +386,7 @@ PICO OS acts on a manifest entry is a device question and belongs to items 14 an
 GREEN — implemented and verified
 
 - Exists: the jest suites under `packages/` (`yarn test`); 15 Node test files
-  behind `yarn test:scripts`; the Gradle guard tests; two JVM test classes; the CLI contract test;
+  behind `yarn test:scripts`; the Gradle guard tests; five JVM test classes; the CLI contract test;
   the pack-contents check.
 - Tests: these are the tests. `scripts/pico/skills.install.test.mjs` and
   `scripts/pico/contract.test.mjs` skip under `yarn test:scripts` and run for real in their own CI
@@ -421,8 +424,9 @@ fails is failing whatever the cause, so the rule gives RED until a run on `main`
 - Missing: the repository setting is off
   (`gh api repos/mikevocalz/expo-pico/actions/permissions/workflow` returns
   `"can_approve_pull_request_reviews": false`), so `changesets/action` cannot open the Version
-  Packages pull request. The Gradle guard tests have no dependency cache, so a Maven Central rate
-  limit turns `CI` red.
+  Packages pull request. The Gradle guard tests now run from a dependency cache in `verify` and
+  retry a failed download up to three times, so a Maven Central rate limit should no longer turn
+  `CI` red; no run on `main` has shown that yet.
 - Also missing: `Documentation site (GitHub Pages)` (`docs-pages.yml`) runs on a push to `main`
   that touches the docs, and stops at its first step until GitHub Pages is enabled; see item 20.
 
@@ -448,13 +452,15 @@ YELLOW — implemented but awaiting external validation
   `scripts/pico/emulator.mjs`).
 - Tests: `scripts/pico/emulator.test.mjs` ("mocked emulator: acceptance runs every step, stops the
   emulator it started and writes the report"; "acceptance: no emulator installed is exit 3 with
-  one report that says why").
+  one report that says why"; "mocked emulator: an APK built for pico-os5 is refused before install
+  and the report fails").
 - Evidence: [#68](https://github.com/mikevocalz/expo-pico/pull/68)
   [`284c6c97`](https://github.com/mikevocalz/expo-pico/commit/284c6c97); jobs [verify][verify] and
   [pico-cli-contract][contract].
 - Missing: the run itself, on an Apple Silicon Mac or a Windows machine with the emulator
-  installed. The `pico-swan` build of the example that the emulator needs is not built in CI
-  either. A pass here is emulator evidence and says nothing about OS 6 hardware.
+  installed. CI builds the `pico-swan` example the emulator needs
+  ([example-android-pico][pico]) and `pico:run` refuses an APK built for the other mode, but no
+  job starts an emulator. A pass here is emulator evidence and says nothing about OS 6 hardware.
 
 ## 20. Documentation
 
