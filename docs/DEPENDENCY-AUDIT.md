@@ -101,6 +101,19 @@ Expo's Gradle plugin loads React Native's version catalog and puts it on
 | AGP 9 patches | 4 files                                    | `scripts/patches/android/<pkg>@<version>.patch`   | `dependency-invariants`: each patch names the installed version                 |
 | PICO SDK pins | PPS 1.1.x, Spatial 6.3.4                   | `ppsArtifacts.ts`, `withPicoSpatialSdkRuntime.ts` | `dependency-invariants`: `compileOnly` coordinates equal the plugin's versions  |
 
+`@expo-pico/core` also compiles `android/src/appfunctions`, the Android 16 App
+Function service. `android.app.appfunctions` is an API 36 package, so it needs
+compileSdk 36 or later; the catalog's 37 and the package fallback both satisfy
+that. minSdk stays 24: `PicoAppFunctionService` is `@RequiresApi(36)` and
+`HybridPicoAppFunctions` checks `Build.VERSION.SDK_INT` before using it. The
+directory is listed in the package's `java.srcDirs`, and
+`dependency-invariants` fails if any directory under a package's `android/src`
+is in no source set. The `<service>` entry (exported, guarded by
+`android.permission.BIND_APP_FUNCTION_SERVICE`, action
+`android.app.appfunctions.AppFunctionService`) is written to the PICO flavor
+manifest only while the `appFunctions` option declares a function;
+`withPicoAppFunctions.test.ts` asserts it.
+
 `packages/expo-pico-core/__tests__/gradle-fixture` keeps its own AGP 9.1.0,
 compileSdk 36 and Gradle 9.3.1 wrapper. It only evaluates the Gradle text the
 plugin generates and does not compile the packages.
@@ -194,6 +207,8 @@ CI's `verify` job:
 - package Gradle fallbacks and the CI NDK equal React Native's version catalog,
   and every package keeps the 16 KB page-size flag
 - `compileOnly` PICO SDK coordinates equal the versions the config plugins add
+- every directory under a package's `android/src` belongs to a source set, and
+  compileSdk is at least the 36 the App Function service needs
 
 Already in place and still covering their part: `scripts/pico-cli.test.mjs`
 (one `@picoxr/pico-cli` pin across the wrapper, `package.json`, docs and CI),

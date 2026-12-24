@@ -184,7 +184,9 @@ android {
             //
             // `../nitrogen/generated/android/kotlin` is appended by the
             // autolinking script applied at the bottom of this file.
-            java.srcDirs = ["src/nitro"]
+            // `src/appfunctions` holds the Android 16 App Function service and
+            // its HybridObject.
+            java.srcDirs = ["src/nitro", "src/appfunctions"]
         }
         // JVM unit tests for code that needs no Android runtime. Run with
         // `./gradlew :expo-pico_core:testPicoDebugUnitTest` from an app.

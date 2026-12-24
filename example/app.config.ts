@@ -48,6 +48,9 @@ const PICO_CORE_OPTIONS = {
     declareSpatialContainerCategory: true,
     scaffoldSwanSourceSet: false,
   },
+  // Android 16 App Functions (PICO OS 6). Answered in src/appFunctions.ts;
+  // PICO OS 5 ignores the declaration.
+  appFunctions: [{ id: 'getRuntimeInfo' }],
   targetProfile: 'auto',
   targetDevices: ['pico-4', 'pico-4-ultra', 'swan'],
   spatialMode: 'shared-space',

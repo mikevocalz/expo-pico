@@ -5,9 +5,12 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PICO_CLI_PACKAGE } from '../pico-cli.mjs';
+import { acceptance } from './acceptance.mjs';
+import { appFunction } from './appfunction.mjs';
 import { artifact } from './artifact.mjs';
 import { EXIT, PicoError, createContext, parse } from './core.mjs';
 import { build, devices, install, launch, run } from './device.mjs';
+import { emulator } from './emulator.mjs';
 import { env } from './env.mjs';
 import { compare, screenshot } from './image.mjs';
 import { accessibility, interact } from './interact.mjs';
@@ -30,6 +33,9 @@ export const COMMANDS = {
   accessibility,
   interact,
   artifact,
+  emulator,
+  'app-function': appFunction,
+  acceptance,
 };
 
 const EXIT_HELP = `Exit codes: 0 ok, 1 check failed or regression, 2 usage error, 3 environment not ready,
@@ -63,6 +69,7 @@ export function execute(argv, dependencies = {}) {
   let ctx;
   let outcome;
   let json = rest.includes('--json');
+  const evidenceClass = command.evidenceClass?.(rest);
   try {
     const args = parse(rest, command.options, command.positionals);
     json = Boolean(args.json);
@@ -102,6 +109,9 @@ export function execute(argv, dependencies = {}) {
     dryRun: Boolean(ctx?.dryRun),
     summary: outcome.summary ?? [],
     data: outcome.data ?? null,
+    // Emulator results say so at the top level, on success, failure and dry run,
+    // so nothing downstream can count them as hardware evidence.
+    ...(evidenceClass ? { evidenceClass } : {}),
     ...(outcome.error ? { error: outcome.error } : {}),
     cli: ctx?.calls ?? [],
   };

@@ -13,9 +13,15 @@ target_include_directories(ExpoPicoCore PRIVATE
 )
 target_sources(ExpoPicoCore PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/ExpoPicoCoreOnLoad.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAppFunctionFailureCode.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAppFunctionInvocation.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_AppFunctionFailureCode_std__string.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_AppFunctionInvocation.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_PanelClosedEvent.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_PanelOpenedEvent.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__string.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoAppFunctionsSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoCoreSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoPanelHostSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoRuntimeSpec.cpp"

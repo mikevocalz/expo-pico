@@ -99,3 +99,31 @@ test('the layer maps an offline serial to exit 4 through the real CLI', { skip }
   assert.equal(exitCode, EXIT.DEVICE, JSON.stringify(result.error));
   assert.equal(result.status, 'device-not-found');
 });
+
+// The emulator module of the CLI knows macOS and Windows hosts only. This is the
+// evidence for having no emulator job on ubuntu-latest: if a Linux runner ever
+// reports a supported platform here, this test fails and the job can be added.
+test('emulator doctor names the host platform, and Linux is unsupported', { skip }, () => {
+  const payload = JSON.parse(cli(['emulator', 'doctor', '--format', 'json']).stdout);
+  const expected = { darwin: 'macos', win32: 'windows' }[process.platform] ?? 'unsupported';
+  assert.equal(payload.data.platform, expected);
+});
+
+test('the emulator layer answers through the real CLI on a host with no emulator', { skip }, () => {
+  const { exitCode, result } = execute(['emulator', 'list', '--json'], { env, cwd: home });
+  const supported =
+    (process.platform === 'darwin' && process.arch === 'arm64') || process.platform === 'win32';
+  // The isolated home has no bundle: exit 3 on a supported host, exit 6 elsewhere.
+  assert.equal(exitCode, supported ? EXIT.ENV_NOT_READY : EXIT.UNSUPPORTED, JSON.stringify(result));
+  assert.equal(result.status, supported ? 'emulator-not-installed' : 'unsupported-host');
+  assert.equal(result.evidenceClass, 'emulator');
+});
+
+test('app-function maps an offline serial to exit 4 through the real CLI', { skip }, () => {
+  const { exitCode, result } = execute(
+    ['app-function', 'list', '--device', 'contract-test-absent', '--json'],
+    { env, cwd: home }
+  );
+  assert.equal(exitCode, EXIT.DEVICE, JSON.stringify(result.error));
+  assert.equal(result.status, 'device-not-found');
+});

@@ -38,6 +38,25 @@ export const CLI_CONTRACT = [
     flags: ['--session', '--package', '--fps'],
   },
   { path: ['perf', 'session', 'close'], flags: [] },
+  // emulator
+  { path: ['emulator', 'list'], flags: ['--format'] },
+  { path: ['emulator', 'status'], flags: ['--adb-device', '--format'] },
+  { path: ['emulator', 'start'], flags: ['--avd', '--format'] },
+  { path: ['emulator', 'stop'], flags: ['--avd', '--adb-device', '--yes', '--format'] },
+  { path: ['emulator', 'log'], flags: ['--last', '--format'] },
+  { path: ['emulator', 'config', 'get', 'background'], flags: ['--format'] },
+  { path: ['emulator', 'config', 'get', 'quality'], flags: ['--avd', '--format'] },
+  { path: ['emulator', 'config', 'set', 'background'], flags: ['--format'] },
+  { path: ['emulator', 'config', 'set', 'quality'], flags: ['--avd', '--yes', '--format'] },
+  { path: ['emulator', 'config', 'reset', 'background'], flags: ['--format'] },
+  { path: ['emulator', 'input', 'status'], flags: ['--format'] },
+  { path: ['emulator', 'input', 'mode'], flags: ['--format'] },
+  { path: ['emulator', 'input', 'tap'], flags: ['--source', '--hand', '--x', '--y', '--format'] },
+  { path: ['emulator', 'input', 'drag'], flags: ['--source', '--hand', '--format'] },
+  // app functions. `shell` carries `cmd app_function execute-app-function`: the CLI
+  // has no subcommand that invokes a third-party app's function.
+  { path: ['app-function', 'list'], flags: ['--device', '--format'] },
+  { path: ['shell'], flags: ['--device', '--command-file', '--format'] },
 ];
 
 // The row whose path is the longest prefix of an argv.

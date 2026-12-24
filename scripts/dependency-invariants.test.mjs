@@ -152,6 +152,37 @@ test('Gradle fallbacks in every package match the React Native version catalog',
   }
 });
 
+// A directory under android/src that Gradle does not know about is compiled
+// into nothing, and the package still builds.
+test('every Android source directory belongs to a source set Gradle compiles', () => {
+  for (const file of gradleFiles) {
+    const gradle = read(file);
+    const listed = [...gradle.matchAll(/java\.srcDirs = \[([^\]]+)\]/g)].flatMap(([, dirs]) =>
+      [...dirs.matchAll(/"src\/([^"]+)"/g)].map(([, dir]) => dir)
+    );
+    const flavors = /productFlavors \{([\s\S]*?)\n {4}\}/.exec(gradle)?.[1] ?? '';
+    const known = new Set([
+      'main',
+      ...listed,
+      ...[...flavors.matchAll(/^ {8}(\w+) \{/gm)].map(([, n]) => n),
+    ]);
+    for (const dir of readdirSync(join(ROOT, file, '../src'))) {
+      assert.ok(known.has(dir), `${file}: src/${dir} is in no source set`);
+    }
+  }
+});
+
+// android.app.appfunctions (packages/expo-pico-core/android/src/appfunctions)
+// is an API 36 package: it compiles only at compileSdk 36 or later, and runs
+// behind an SDK_INT check because minSdk is 24.
+test('compileSdk is high enough for the App Function service', () => {
+  assert.ok(Number(catalog.compileSdk) >= 36, `compileSdk ${catalog.compileSdk}`);
+  const service = read(
+    'packages/expo-pico-core/android/src/appfunctions/PicoAppFunctionService.kt'
+  );
+  assert.match(service, /@RequiresApi\(36\)/);
+});
+
 test('CI installs the NDK the React Native version catalog names', () => {
   const ndks = [...read('.github/workflows/ci.yml').matchAll(/"ndk;([^"]+)"/g)].map(([, v]) => v);
   assert.ok(ndks.length > 0);

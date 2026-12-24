@@ -1,0 +1,8 @@
+{
+  "steps": [
+    { "assertText": "Enter the XR scene" },
+    { "tap": { "text": "Enter the XR scene" } },
+    { "wait": 3000 },
+    { "screenshot": "after-enter-xr.png" }
+  ]
+}

@@ -36,6 +36,9 @@ test('every command plans in --dry-run without starting a process, inside the CL
     perf: ['--device', SERIAL],
     accessibility: ['--device', SERIAL],
     devices: ['--device', SERIAL],
+    emulator: ['start', '--avd', 'Pico_Emulator_6_0'],
+    'app-function': ['invoke', '--device', SERIAL, '--function', 'getRuntimeInfo'],
+    acceptance: ['--target', 'emulator', '--avd', 'Pico_Emulator_6_0'],
     compare: null, // reads two files and calls nothing
     interact: null, // needs a script file; covered below
   };
@@ -45,6 +48,7 @@ test('every command plans in --dry-run without starting a process, inside the CL
     if (flags[name] === null) continue;
     const { exitCode, result } = execute([name, '--dry-run', ...(flags[name] ?? [])], {
       run: boom,
+      host: { platform: 'darwin', arch: 'arm64' },
     });
     assert.equal(exitCode, EXIT.OK, `${name}: ${JSON.stringify(result.error)}`);
     assert.equal(result.status, 'dry-run');

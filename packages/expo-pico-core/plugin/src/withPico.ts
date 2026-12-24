@@ -7,6 +7,7 @@ import {
   withPicoPlatformServiceManifest,
 } from './withPicoAndroidManifest';
 import { withMetaEntryRemovals } from './withMetaEntryRemovals';
+import { withPicoAppFunctions } from './withPicoAppFunctions';
 import { withPicoDiagnostics } from './withPicoDiagnostics';
 import { markPicoFlavorPresent } from './withPicoFlavorEntries';
 import { withPicoAppBuildGradle, withPicoProjectBuildGradle } from './withPicoGradle';
@@ -75,6 +76,7 @@ const withPico: ConfigPlugin<PicoPluginOptions | void> = (config, rawOptions) =>
     // permissions and features to this flavor manifest instead of main.
     markPicoFlavorPresent(config);
     config = withPicoAndroidManifest(config, options);
+    config = withPicoAppFunctions(config, options);
   }
 
   // pvr.app.id (PPS app ID) goes to the pico, dual and mobile flavor
