@@ -27,6 +27,17 @@ async function requestPermissions() {
     (0, platform_service_common_1.guardService)(isNotificationsAvailable(), PKG, 'requestPermissions');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'requestPermissions', native().requestPermissions());
 }
+/**
+ * Registers with the PICO push service and resolves with the push token.
+ *
+ * The service needs the PICO app ID, read from the `pvr.app.id` manifest
+ * meta-data that `@expo-pico/core` writes when `platformService.picoAppId` (or
+ * `picoAppId`) is set in its plugin options.
+ *
+ * @throws PicoServiceError `SERVICE_UNAVAILABLE` when the build has no PICO push SDK.
+ * @throws PicoServiceError `INITIALIZATION_FAILED` when the manifest has no app ID.
+ * @throws PicoServiceError `UNKNOWN` when the push service refuses the registration.
+ */
 async function registerForPushNotifications() {
     (0, platform_service_common_1.guardService)(isNotificationsAvailable(), PKG, 'registerForPushNotifications');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'registerForPushNotifications', native().registerForPushNotifications());
