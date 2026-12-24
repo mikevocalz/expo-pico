@@ -120,6 +120,9 @@ All default to `false` / empty. Each emits `uses-feature` (`android:required="fa
 | `boundary`                | `pico.hardware.boundary` + `com.picovr.permission.BOUNDARY` _(seam)_                                  |
 | `highSamplingRateSensors` | `android.permission.HIGH_SAMPLING_RATE_SENSORS`                                                       |
 | `refreshRates`            | `com.pico.refreshRates` meta with comma-separated Hz values _(seam)_                                  |
+| `controllerHaptics`       | `pico.hardware.controller.haptic` _(seam)_                                                            |
+| `picoSenseController`     | `pico.hardware.controller` + `com.picovr.permission.CONTROLLER` _(seam)_                              |
+| `motionTracker`           | `pico.hardware.motiontracker` + `com.picovr.permission.MOTION_TRACKER` _(seam)_                       |
 
 PICO Spatial SDK 6.2.8 made hand, mesh and plane tracking runtime grants. `HAND_TRACKING` and `SPATIAL_DATA` are requested in the immersive activity: the root registered with `registerImmersiveScene()` asks on mount (after eye tracking), and `capabilities.hand.enable()` asks before it runs. A root that `registerImmersiveScene()` did not register calls `ensureImmersivePermissions(getXrMode())` on mount. Each permission is asked for at most once per process and only when the manifest declares it.
 
@@ -162,6 +165,16 @@ Dimensions must be positive dp strings; anything else stops prebuild with the op
 | ------------------------- | --------- | --------------------- | -------------------------------------------------------------------------- |
 | `ndkAbiFilters`           | `boolean` | `xrMode !== 'mobile'` | Restrict `pico`/`dual` flavors to `arm64-v8a`. `mobile` is never filtered. |
 | `openXrLoaderDeclaration` | `boolean` | `xrMode !== 'mobile'` | Emit `<uses-native-library>` for `libopenxr_loader.so`                     |
+| `openXrLoaderOverlay`     | `boolean` | immersive PICO builds | Use the bundled OpenXR loader override in the `pico`/`dual` flavors.       |
+| `viroRendererOverlay`     | `boolean` | `false`               | Stage the bundled `libviro_renderer.so` over react-viro's. `arm64-v8a`.    |
+
+### App Function declarations
+
+| Option         | Type                                           | Default | Description                                                                         |
+| -------------- | ---------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `appFunctions` | `{ id: string; enabledByDefault?: boolean }[]` | `[]`    | Android App Functions the PICO flavor exposes. See [App Functions](#app-functions). |
+
+An `id` starts with a letter, then letters, digits, `_`, `.`, `#` or `-`, up to 128 characters. Ids must be unique and an app can declare at most 100. Prebuild stops on anything else and names the entry.
 
 ## Build variants
 
@@ -243,12 +256,30 @@ if (report.summary.hasError) {
 
 All device / identity / SDK getters are synchronous. They read compile-time constants and BuildConfig fields resolved at module init.
 
+The package root also exports:
+
+| Export                                                                                                                                                                          | What it does                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `registerImmersiveScene`, `hasImmersiveSceneRegistered`, `IMMERSIVE_ROOT_COMPONENT`                                                                                             | Register the root component the immersive activity mounts.                                                     |
+| `enterImmersiveScene()`, `exitImmersiveScene()`, `hasImmersiveActivity()`                                                                                                       | Start and finish the immersive activity. `enterImmersiveScene()` resolves `false` when no scene is registered. |
+| `ensureImmersivePermissions`, `ensureEyeTrackingPermission`, `ensureHandTrackingPermission`, `ensureSpatialDataPermission`                                                      | Ask for the runtime tracking permissions the manifest declares.                                                |
+| `eyeTrackingPermissionFor`, `PICO_EYE_TRACKING_PERMISSION`, `HORIZON_EYE_TRACKING_PERMISSION`, `PICO_HAND_TRACKING_PERMISSION`, `PICO_SPATIAL_DATA_PERMISSION`                  | The permission names those calls request.                                                                      |
+| `setPassthrough()`, `isPassthroughAvailable()`, `pulseHaptic()`, `isHapticsAvailable()`                                                                                         | Passthrough and controller haptics. See [Capability runtime](#capability-runtime).                             |
+| `getDeclaredCapabilities`, `getDeclaredRefreshRates`, `getDeclaredTargetDevices`, `getCapabilitySnapshot`, `isCapabilityAvailable`, `display`, `hand`, `controllers`, `sensors` | The members of `capabilities`, exported by name.                                                               |
+| `getPicoLocation()`, `requestLocationPermission()`, `isLocationAvailable()`                                                                                                     | Location through `expo-location`.                                                                              |
+| `buildDiagnosticsReport`, `readBuildTimeFacts`, `readRuntimeFacts`                                                                                                              | The steps `getPicoDiagnostics()` runs.                                                                         |
+| `PicoWindows`, `PicoPanelHost`                                                                                                                                                  | Secondary panels. See [Panels](#panels).                                                                       |
+| `PicoAppFunctions`, `addAppFunctionHandlers`                                                                                                                                    | See [App Functions](#app-functions).                                                                           |
+| `getIconMesh`, `getLucideIconMesh`, `iconMeshToViroGeometry`, `LUCIDE_ICONS`, `LUCIDE_VERSION`, `DEFAULT_ICON_STROKE_WIDTH`, `DEFAULT_ICON_TOLERANCE`                           | Lucide icons as triangle meshes for the immersive Viro scene.                                                  |
+
+Types: `PicoAppType`, `PicoRuntimeInfo`, `PicoSpatialMode`, `PicoTargetProfileRuntime`, `PicoXRMode`, `HapticHand`, `PicoPlatformSdkProbe`, `ExpoPicoModuleInterface`, `PicoOsVersion`, `PicoCoordinates`, `PicoCapabilityName`, `PicoCapabilitySnapshotEntry`, `PicoDeclaredCapabilities`, `PicoFoveationLevel`, `PicoHighRateSensor`, `PicoDiagnosticsReport`, `DiagnosticFinding`, `DiagnosticSeverity`, `DeclaredFeature`, `DeclaredPermission`, `BuildTimeFacts`, `RuntimeFacts`, `PanelSizeDp`, `PanelOpenedEvent`, `PanelClosedEvent`, `PanelCloseReason`, `ListenerSubscription`, `IconMesh`, `IconMeshOptions`, `ViroIconGeometry`, `ViroIconGeometryOptions` and `LucideIconName`.
+
 ## Capability runtime
 
 Every method in the capability runtime performs a real native call. A capability the plugin can declare but that has no method here (eye, face and body tracking, boundary, scene understanding, scene mesh, motion trackers, spatial audio) is a manifest declaration only, and `capabilities.isAvailable(name)` resolves `false` for it.
 
 ```ts
-import { capabilities } from 'expo-pico-core';
+import { capabilities } from '@expo-pico/core';
 
 // Synchronous: what did the prebuild plugin declare?
 const decl = capabilities.getDeclared();
@@ -283,7 +314,7 @@ if (await capabilities.isAvailable('controllerHaptics')) {
 const sensors = await capabilities.sensors.getHighRate();
 ```
 
-The capability runtime is reflection-gated on the Kotlin side. For the modern PPS surfaces (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) there's nothing to "drop in" — `withPicoGradle` registers the public Bytedance Maven repo and pulls `com.pico.pps:platform-service-*` into the `picoDebug` flavor automatically, so the PPS classes resolve at runtime with no further setup. The reflection layer is what lets sibling packages stay decoupled across PPS / legacy PVR class-name variance and across the `mobile` vs `picoDebug` split. For the Spatial SDK surfaces still gated by the older PVR-prefixed SDK you still drop the legacy AAR into `vendor/pico-sdk/` or `android/app/libs/`; the probes light up the same way.
+The capability runtime is reflection-gated on the Kotlin side. For the modern PPS surfaces (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) there's nothing to "drop in" — `withPicoGradle` registers the public Bytedance Maven repo and pulls `com.pico.pps:platform-service-*` into the `picoDebug` flavor automatically, so the PPS classes resolve at runtime with no further setup. The reflection layer is what lets sibling packages stay decoupled across PPS / legacy PVR class-name variance and across the `mobile` vs `picoDebug` split. The PICO Spatial SDK is separate: the `enableSpatialSdk` option of `@expo-pico/spatial` adds its Maven artifacts.
 
 Passthrough, hand tracking, foveation and controller haptics need no AAR. They call the Viro renderer's `com.viro.core.ViroViewOpenXR` in the immersive activity, by reflection, so each one works only on a renderer build whose view has the method:
 
@@ -316,25 +347,50 @@ This package turns hand tracking on and off. It does not deliver joints. The vie
 
 react-viro documents `handTrackingEnabled` and `onHandUpdate` for Meta Quest.
 
-### Removed in 3.0
+## App Functions
 
-These exports rejected with `NOT_IMPLEMENTED`, or never fired, and neither renderer build has a method for them. They are gone from `capabilities`, from the package root and from `PicoRuntime`:
+Android App Functions let the system call a function your app declares. Declare the ids with the `appFunctions` plugin option and answer them in the app entry file:
 
-| Removed                                                                                                    | Use instead                                                                            |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `capabilities.hand.getPose()`, `PicoHandPose`, `PicoHandPoseSide`                                          | `onHandUpdate` on react-viro's `ViroXRSceneNavigator`                                  |
-| `capabilities.display.getCurrentRefreshRate()`, `setRefreshRate()`                                         | The `refreshRates` plugin option; `getSupportedRefreshRates()` reads it back           |
-| `capabilities.display.getFoveationLevel()`                                                                 | Keep the level you passed to `setFoveationLevel()`                                     |
-| `capabilities.eye`, `PicoEyePose`                                                                          | Nothing in this package. `ensureEyeTrackingPermission()` still asks for the permission |
-| `capabilities.face`, `capabilities.body`, `PicoBodyJoint`                                                  | Nothing in this package                                                                |
-| `capabilities.boundary`                                                                                    | Nothing in this package. react-viro has `requestSpaceSetup` for the room setup flow    |
-| `capabilities.scene`, `PicoDetectedPlane`                                                                  | react-viro's plane and anchor components. `ensureSpatialDataPermission()` still asks   |
-| `capabilities.controllers.list()`, `PicoController`                                                        | react-viro's controller events                                                         |
-| `capabilities.motionTracker`, `PicoMotionTracker`                                                          | Nothing in this package                                                                |
-| `capabilities.spatialAudio`                                                                                | react-viro's `ViroSpatialSound`                                                        |
-| `addPassthroughDialListener()`, `PassthroughLevelEvent`, `Subscription`                                    | Nothing. No renderer build reports the dial; the listener never fired                  |
-| `PicoRuntime.removeListener()`, `PicoVec3`, `PicoQuat`, `PicoExtent`, `PicoJoint` and the other pose types | Nothing. They served only the calls above                                              |
-| `storage` and `rtc` keys of `getPlatformSdkProbe()`                                                        | Nothing. `@expo-pico/storage` and `@expo-pico/rtc` were removed                        |
+```ts
+// index.js, at module scope
+import { addAppFunctionHandlers, getXrMode } from '@expo-pico/core';
+
+addAppFunctionHandlers({
+  getRuntimeInfo: () => ({ xrMode: getXrMode() }),
+});
+```
+
+App Functions are an Android 16 (API 36) platform feature, so they need PICO OS 6. On PICO OS 5 the declaration is ignored and no handler runs. `new PicoAppFunctions().isSupported` is `true` on API 36 and later.
+
+- The platform can start the app only to run a function, with no screen mounted. Register handlers at module scope, not inside a component.
+- A handler receives the caller's parameters as an object and returns a value that survives `JSON.stringify`. It may be async. Returning `undefined` answers `null`.
+- A call for an id with no handler fails with `NOT_FOUND`. A handler that throws an `Error` whose message starts with `INVALID_ARGUMENT:` fails the call with `INVALID_ARGUMENT`; any other error reaches the caller as `UNKNOWN`.
+- A call nobody settles fails on the native side after 30 seconds.
+- `addAppFunctionHandlers()` returns a subscription with `remove()`. On a build without the native library it does nothing.
+
+For lower-level access, `PicoAppFunctions.addOnInvocationListener()` delivers each `AppFunctionInvocation` (`functionId`, `parametersJson`, `callingPackage`, `respond()`, `fail()`). Types: `AppFunctionHandler`, `AppFunctionInvocation`, `AppFunctionFailureCode`.
+
+The plugin writes the `pico_app_functions.xml` asset and one `AppFunctionService` manifest entry into the PICO flavor. CI builds this and the plugin is unit-tested. It has not been run on a headset.
+
+## Removed in 3.0
+
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md). These exports are gone from `capabilities`, from the package root and from `PicoRuntime`. Each one rejected with `NOT_IMPLEMENTED` or never fired, and neither renderer build has a method for it.
+
+| Removed API                                                                                                                                                                  | Why                                                                                                        | Use instead                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `capabilities.hand.getPose()`, `PicoHandPose`, `PicoHandPoseSide`                                                                                                            | The renderer keeps one hand listener and react-viro owns it. A second listener would cut react-viro's off. | `onHandUpdate` on react-viro's `ViroXRSceneNavigator`                                    |
+| `capabilities.display.getCurrentRefreshRate()`, `setRefreshRate()`                                                                                                           | No native call behind them.                                                                                | The `refreshRates` plugin option. `getSupportedRefreshRates()` reads it back.            |
+| `capabilities.display.getFoveationLevel()`                                                                                                                                   | No renderer build has a getter.                                                                            | Keep the level you passed to `setFoveationLevel()`.                                      |
+| `capabilities.eye`, `PicoEyePose`                                                                                                                                            | No native call behind them.                                                                                | Nothing in this package. `ensureEyeTrackingPermission()` still asks for the permission.  |
+| `capabilities.face`, `capabilities.body`, `PicoBodyJoint`                                                                                                                    | No native call behind them.                                                                                | Nothing in this package.                                                                 |
+| `capabilities.boundary`                                                                                                                                                      | No native call behind it.                                                                                  | Nothing in this package. react-viro exports `requestSpaceSetup` for the room setup flow. |
+| `capabilities.scene`, `PicoDetectedPlane`                                                                                                                                    | No native call behind them.                                                                                | react-viro's plane and anchor components. `ensureSpatialDataPermission()` still asks.    |
+| `capabilities.controllers.list()`, `PicoController`                                                                                                                          | No native call behind them.                                                                                | react-viro's controller events.                                                          |
+| `capabilities.motionTracker`, `PicoMotionTracker`                                                                                                                            | No native call behind them.                                                                                | Nothing in this package.                                                                 |
+| `capabilities.spatialAudio`                                                                                                                                                  | No native call behind it.                                                                                  | react-viro's `ViroSpatialSound`.                                                         |
+| `addPassthroughDialListener()`, `PassthroughLevelEvent`, `Subscription`                                                                                                      | No renderer build reports the passthrough dial, so the listener never fired.                               | Nothing.                                                                                 |
+| `PicoRuntime` members for all of the above, `PicoRuntime.removeListener()`, `PicoVec3`, `PicoQuat`, `PicoExtent`, `PicoJoint`, `PicoControllerHand`, `PicoTrackerAttachment` | They served only the calls above.                                                                          | Nothing.                                                                                 |
+| `storage` and `rtc` keys of `getPlatformSdkProbe()`                                                                                                                          | `@expo-pico/storage` and `@expo-pico/rtc` no longer exist.                                                 | Nothing. See [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md#deleted-packages).        |
 
 The plugin options with the same names (`eyeTracking`, `boundary`, `sceneMesh` and the rest) are unchanged. They write manifest entries.
 
@@ -435,19 +491,19 @@ reproduce the resolution locally.
 
 ## Sibling packages
 
-Each sibling adds a narrow native surface and a matching JS API. All are peer-depend on `expo-pico-core`.
+Each sibling adds a narrow native surface and a matching JS API. All peer-depend on `expo-pico-core`.
 
-| Package                                                                                                         | Surface                                        |
-| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| [`expo-pico-spatial`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-spatial)             | Spatial anchors, containers, space transitions |
-| [`expo-pico-account`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-account)             | PICO account identity                          |
-| [`expo-pico-iap`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-iap)                     | PICO store in-app purchases                    |
-| [`expo-pico-notifications`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-notifications) | Push registration + tokens                     |
-| [`expo-pico-rooms`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-rooms)                 | Friends and the rooms they are in              |
-| [`expo-pico-achievements`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-achievements)   | Achievements                                   |
-| [`expo-pico-leaderboards`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-leaderboards)   | Leaderboards                                   |
-| [`expo-pico-social`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-social)               | Friends, presence, invites                     |
-| [`expo-pico-subscription`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-subscription)   | Subscription billing + entitlements            |
+| Package                                                                                                         | Surface                                             |
+| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [`expo-pico-spatial`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-spatial)             | WindowContainers, Full Space, eye and body tracking |
+| [`expo-pico-account`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-account)             | PICO account identity                               |
+| [`expo-pico-iap`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-iap)                     | PICO store in-app purchases                         |
+| [`expo-pico-notifications`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-notifications) | Push registration + tokens                          |
+| [`expo-pico-rooms`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-rooms)                 | Friends and the rooms they are in                   |
+| [`expo-pico-achievements`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-achievements)   | Achievements                                        |
+| [`expo-pico-leaderboards`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-leaderboards)   | Leaderboards                                        |
+| [`expo-pico-social`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-social)               | Friends, presence, invites                          |
+| [`expo-pico-subscription`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-subscription)   | Subscription billing + entitlements                 |
 
 ## Limitations
 
@@ -455,7 +511,7 @@ Each sibling adds a narrow native surface and a matching JS API. All are peer-de
 - New Architecture only. `newArchEnabled: true` is required.
 - Plugin emits a single `withDangerousMod` when writing the PICO-flavor source-set manifest. That is the only filesystem mutation; every other mutation uses safe structured mods.
 - Some hardware capability keys are best-known seams, flagged in the options table. Emitted with `android:required="false"` so misnames are install-safe.
-- PICO Platform Service SDK (PPS) bindings (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) are live on `picoDebug` builds — `withPicoGradle` pulls `com.pico.pps:platform-service-*` from the public Bytedance Maven automatically, so consumers don't drop any AAR. PPS-backed siblings only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time. `expo-pico-spatial` still rides the older PVR-prefixed AAR (`com.pvr.spatial:spatial-sdk:1.0.0`), which is not on public Maven and does require dropping the AAR into `vendor/pico-sdk/` or `android/app/libs/`. `expo-pico-core`'s passthrough, hand tracking, foveation and haptics calls need no AAR; they call the Viro renderer (see Capability runtime).
+- PICO Platform Service SDK (PPS) bindings (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) are live on `picoDebug` builds — `withPicoGradle` pulls `com.pico.pps:platform-service-*` from the public Bytedance Maven automatically, so consumers don't drop any AAR. PPS-backed siblings only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time. `expo-pico-spatial` links PICO Spatial SDK 6.3.4 from Maven when its `enableSpatialSdk` option is set. `expo-pico-core`'s passthrough, hand tracking, foveation and haptics calls need no AAR; they call the Viro renderer (see Capability runtime).
 
 ## Links
 

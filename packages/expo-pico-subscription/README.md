@@ -148,35 +148,38 @@ import { launchStore } from '@expo-pico/social';
 await launchStore();
 ```
 
-`cancelSubscription()` was removed in 3.0.0 because it rejected on every call.
+`cancelSubscription()` was removed in 3.0 because it rejected on every call.
 Replace it with a "Manage subscription" button that calls `launchStore()`, then
 re-read `getSubscriptionEntitlement(sku)` when the app returns to the
 foreground.
 
-## Changed in 3.0
+Types: `SubscriptionProduct`, `SubscriptionEntitlement`, `SubscriptionStatus`,
+`SubscriptionPeriodType`, `SubscriptionCancelReason`, `SubscribeOptions`.
 
-- `getActiveSubscriptions()` is now `getSubscriptions()` and resolves
-  `SubscriptionEntitlement[]`. It includes expired and cancelled subscriptions;
-  filter on `status`.
-- `EntitlementStatus` is now `SubscriptionStatus`, the PPS enum member for
-  member: `'active'` is `'valid'`, `'in-grace'` is `'grace-period'`, `'paused'`
-  is `'pause'`, `'cancelled'` is `'cancel'`. `'not-subscribed'` merged PPS's
-  `default` and `invalid`; both are now reported as themselves.
-- `ActiveSubscription` and `SubscriptionEntitlement.currentSubscription` are
-  gone. Their fields are on `SubscriptionEntitlement`: `currentPeriodStartMs`
-  is `startTime`, and `currentPeriodEndMs` and `expiresAtMs` are `endTime`, all
-  without the times-1000 the bridge assumed. `orderId` and `purchaseToken` were
-  both `outerID`; read `outerId`. `autoRenewing` was `nextPeriod > 0`, a guess;
-  read `nextPeriod`.
-- `SubscriptionPeriod` and `SubscriptionProduct.period` are gone. The mapping
-  turned every unknown period into `'monthly'`. Read `periodType`.
-- `SubscriptionProduct.trialDays` is now `trialPeriodUnit` and
-  `trialPeriodValue`. `introductoryFormattedPrice` is now `originalPrice`.
+## Removed in 3.0
+
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md).
+
+| Removed API                                                         | Why                                                                                                   | Use instead                                                                                                            |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `cancelSubscription()`                                              | `IapClient` has no cancel call. The method rejected on every call.                                    | `launchStore()` from `@expo-pico/social`, then re-read `getSubscriptionEntitlement(sku)`.                              |
+| `getActiveSubscriptions()`                                          | Renamed. The result includes expired and cancelled subscriptions.                                     | `getSubscriptions()`, which resolves `SubscriptionEntitlement[]`. Filter on `status`.                                  |
+| `EntitlementStatus`                                                 | Replaced by the PPS enum, member for member. `'not-subscribed'` merged PPS's `default` and `invalid`. | `SubscriptionStatus`: `active` is `valid`, `in-grace` is `grace-period`, `paused` is `pause`, `cancelled` is `cancel`. |
+| `ActiveSubscription`, `SubscriptionEntitlement.currentSubscription` | `SubscriptionEntitlement` is flat.                                                                    | The fields on `SubscriptionEntitlement`.                                                                               |
+| `currentPeriodStartMs`, `currentPeriodEndMs`, `expiresAtMs`         | They multiplied the PPS value by 1000, an assumption about its unit.                                  | `startTime` and `endTime`, as PPS sends them.                                                                          |
+| `orderId`, `purchaseToken`                                          | Both were `outerID`.                                                                                  | `outerId`.                                                                                                             |
+| `autoRenewing`                                                      | It was `nextPeriod > 0`, a guess.                                                                     | `nextPeriod`.                                                                                                          |
+| `SubscriptionPeriod`, `SubscriptionProduct.period`                  | The mapping turned every unknown period into `'monthly'`.                                             | `periodType`.                                                                                                          |
+| `SubscriptionProduct.trialDays`, `introductoryFormattedPrice`       | Renamed to the fields PPS sends.                                                                      | `trialPeriodUnit` and `trialPeriodValue`; `originalPrice`.                                                             |
+| `SubscribeOptions.promoCode`                                        | The 1.1.2 client reads no `promoCode` key from the purchase extras, so the option did nothing.        | Nothing.                                                                                                               |
+
+### Changed in 3.0
+
 - `SubscriptionProduct.title`, `description`, `formattedPrice`, `priceMicros`
   and `currency` are optional. They used to read `''` or `0` when PPS sent
   nothing.
-- `SubscribeOptions.promoCode` is gone. The 1.1.2 client reads no `promoCode`
-  key from the purchase extras, so the option did nothing.
+- New `SubscriptionEntitlement.periodType`, `cancelReason` and `isFreeTrial`.
+- `getSubscriptions()` reads every page of the purchase list.
 
 ## Limitations
 

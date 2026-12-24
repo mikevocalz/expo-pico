@@ -120,7 +120,7 @@ call rejects with `INITIALIZATION_FAILED` and a `PICO_APP_ID_MISSING` message
 that names the option. Registration and token delivery have not been verified
 on a headset.
 
-Types: `NotificationToken`, `NotificationPermissionStatus`, `NotificationPermissionResult`.
+Types: `NotificationToken`, `NotificationPermissionStatus`, `NotificationPermissionResult`, `NotificationProvider`, `PicoPushMessage`, `PicoPushRevocation`.
 
 ## Runtime diagnostics
 
@@ -131,7 +131,7 @@ const probe = await getPlatformSdkProbe();
 console.log('Push SDK live:', probe.notifications);
 ```
 
-The `DiagnosticsPanel` shows the `permission.ungranted:android.permission.POST_NOTIFICATIONS` info when the user hasn't accepted the runtime prompt yet.
+`getPicoDiagnostics()` from `@expo-pico/core` reports the finding `permission.ungranted:android.permission.POST_NOTIFICATIONS` when the user hasn't accepted the runtime prompt yet.
 
 ## Native artifacts
 
@@ -151,7 +151,8 @@ for the full artifact list and the two cases that can still duplicate
 
 - Delivery is the backend's responsibility; this package only handles registration and token retrieval on the client.
 - Android 13+ requires runtime `POST_NOTIFICATIONS` consent. The plugin option `requestPostNotificationsPermission: true` (default) declares the permission; the app must call `requestPermissions()` at the feature-use site.
-- Foreground notification event listeners (e.g. `addNotificationReceivedListener`) are a future addition. Today the package exposes only registration and permission flow.
+- `addPushMessageListener()` and `addPushRevocationListener()` return a subscription that never fires when the push SDK is not in the build.
+- CI builds the package and it is unit-tested. It has not been run on a headset or the PICO emulator.
 
 ## Links
 

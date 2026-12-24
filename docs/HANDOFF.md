@@ -1,4 +1,8 @@
-# Handoff — PICO bridge release gates
+# Handoff: PICO bridge release gates
+
+A snapshot of the PICO release gates and the first headset session, taken on 2026-09-18.
+
+> Superseded. Read on 2026-12-23, this page describes the `codex/pico-cli-bridge` branches at the heads below, built with Expo 57, React Native 0.86 and the paired Viro fork. `main` has since moved to Expo 59, React Native 0.89, published `@reactvision/react-viro` 3.6.0 and Nitro Modules V1, and that tree has not been run on a headset. Use this page for what the device showed in September 2026, not for the current state. Current state: [Viro + Expo-PICO integration](./VIRO-PICO-INTEGRATION.md) and [the acceptance dashboard](./ACCEPTANCE-DASHBOARD.md).
 
 State as of 2026-09-18. Everything below was verified by running it, not read
 off a previous note. Where something is an inference it says so.

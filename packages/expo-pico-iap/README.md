@@ -124,22 +124,27 @@ one million and is absent when `price` does not parse.
 Both list calls read page by page: the response carries `hasMore` and a
 `bodyParams` cursor, and the bridge keeps calling until `hasMore` is not true.
 
-## Changed in 3.0
+## Removed in 3.0
 
-- `consumePurchase()` takes a SKU and resolves `void`. The 1.1.2 client sends
-  its argument as `CommonProductRequest.sku`, so the purchase id the old
-  signature asked for was the wrong value. `ConsumeResult` is gone: its `sku`
-  was an empty string and `consumedAtMs` was the device clock.
-- `purchase()` resolves `IapPurchase`. `PurchaseResult` is gone.
-- `IapPurchase.orderId` and `purchaseToken` were both `purchaseId`. Read
-  `purchaseId`.
-- `IapPurchase.purchasedAtMs` is now `grantTime`, the value PPS sends, with no
-  unit conversion. `isConsumed` is gone: PPS has no such field and the bridge
-  hard-coded `false`.
-- `IapProduct.type` and `IapProductType` are gone: `'consumable'` was a guess
-  from `isContinuous`. Read `isContinuous`.
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md).
+
+| Removed API                            | Why                                                                                                            | Use instead                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `consumePurchase(purchaseId)`          | The 1.1.2 client sends its argument as `CommonProductRequest.sku`, so a purchase id was the wrong value.       | `consumePurchase(sku)`, which resolves `void`. |
+| `ConsumeResult`                        | Its `sku` was an empty string and `consumedAtMs` was the device clock. `ConsumeProductResponse` has no fields. | Nothing. The call resolving is the result.     |
+| `PurchaseResult`                       | `purchase()` resolves the `IapPurchase` PPS returns.                                                           | `IapPurchase`.                                 |
+| `IapPurchase.orderId`, `purchaseToken` | Both were copies of `purchaseId`.                                                                              | `purchaseId`.                                  |
+| `IapPurchase.purchasedAtMs`            | It is now the value PPS sends, with no unit conversion.                                                        | `grantTime`.                                   |
+| `IapPurchase.isConsumed`               | PPS has no such field. The bridge hard-coded `false`.                                                          | Nothing.                                       |
+| `IapProduct.type`, `IapProductType`    | `'consumable'` was a guess from `isContinuous`.                                                                | `isContinuous`.                                |
+
+### Changed in 3.0
+
 - `IapProduct.title`, `description`, `formattedPrice`, `priceMicros` and
   `currency` are optional. They used to read `''` or `0` when PPS sent nothing.
+- New `IapProduct.price`, the decimal string PPS sends, and optional
+  `IapPurchase.expirationTime`, `outerId` and `orderComment`.
+- `getProducts()` and `getPurchaseHistory()` read every page.
 
 ## Runtime diagnostics
 

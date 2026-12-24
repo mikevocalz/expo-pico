@@ -3,7 +3,7 @@
 [![n/a](https://img.shields.io/badge/PPS_1.x-n%2Fa-0B0B0C?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
-Welcome. This project was bootstrapped from [`expo-pico-template`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-template) and ships with everything wired to build and install on PICO 4 / 4 Ultra / Swan.
+Welcome. This project was bootstrapped from [`expo-pico-template`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-template) and is configured to build a PICO-flavor APK for PICO 4 / 4 Ultra / Swan.
 
 ## What's already wired
 
@@ -65,8 +65,11 @@ Packages are installed from GitHub release branches. See the
 [branch map and peer dependencies](https://github.com/mikevocalz/expo-pico/blob/main/docs/INSTALL-FROM-GITHUB.md)
 and [current support matrix](https://github.com/mikevocalz/expo-pico#packages).
 PICO publishes no RTC or cloud storage service; `@expo-pico/app-kit` covers
-voice on Fishjam and device-local storage on MMKV. Core XR tracking
-controls are not implemented, and an SDK archive does not enable those methods.
+voice on Fishjam and device-local storage on MMKV. `@expo-pico/core` switches
+passthrough and hand tracking through the Viro renderer, so those calls need
+the 3D renderer below. Its eye, face and body tracking, boundary and scene
+calls are gone; see
+[Removed in 3.0](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-core#removed-in-30).
 
 Account autolinks and uses Core's Platform Service configuration; it has no
 separate config plugin. Add plugin entries for packages that expose one:
@@ -82,7 +85,7 @@ plugins: [
 Per-sibling docs: each package ships a README with a usage snippet, API table, and runtime-probe pattern. Source packages:
 
 - [expo-pico-core](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-core): the plugin family's foundation.
-- [expo-pico-spatial](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-spatial): spatial anchors, containers, space states.
+- [expo-pico-spatial](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-spatial): WindowContainers, Full Space, eye and body tracking.
 - [expo-pico-account](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-account): PICO account identity.
 - [expo-pico-iap](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-iap): in-app purchases.
 - [expo-pico-subscription](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-subscription): subscription billing.
@@ -98,7 +101,10 @@ Per-sibling docs: each package ships a README with a usage snippet, API table, a
 The starter does not include a 3D renderer. Install a Viro release with matching
 native renderer and bridge artifacts, following the
 [Viro integration guide](https://github.com/mikevocalz/expo-pico/blob/main/docs/VIRO-PICO-INTEGRATION.md).
-Then configure an immersive PICO activity:
+This repository builds against `@reactvision/react-viro` 3.6.0. That release
+declares `expo >=58.0.0 <59.0.0` and `react-native >=0.88.0 <0.89.0` as peers,
+and this template is on Expo 59 and React Native 0.89.1, so your package
+manager reports a peer mismatch. Then configure an immersive PICO activity:
 
 ```ts
 plugins: [

@@ -19,7 +19,7 @@ Every export calls PICO Spatial SDK 6.3.4 (`com.pico.spatial.core:core`, `com.pi
 - **Tracking:** eye gaze and body tracking streams over `EyeTrackingProvider` and `BodyTrackingProvider`. See [Eye gaze and body tracking](#eye-gaze-and-body-tracking).
 - **Diagnostics:** SDK class probes, runtime capability flags, the linked SDK version and native bridge status.
 
-There is no anchor, scene mesh or face tracking API. SDK 6.3.4 has none to call; see [Removed in 3.0.0](#removed-in-300).
+There is no anchor, scene mesh or face tracking API. SDK 6.3.4 has none to call; see [Removed in 3.0](#removed-in-30).
 
 ## Install
 
@@ -193,24 +193,41 @@ Poses are in the coordinate system of the current Stage. `GazePose.direction` is
 
 When the native module itself is absent, the asynchronous wrappers reject with `SERVICE_UNAVAILABLE`, the getters return `unknown`, `none`, `null` or all-false, and listeners return a subscription that never fires.
 
-Types include `PicoSpaceState`, `PicoContainerType`, `SpatialCapabilities`, `WindowContainerProperties`, `WindowContainerConstraints`, `WindowContainerResult`, `PicoSpatialLayoutBridgeStatus`, `TrackingSupportState`, `GazePose`, `BodyJoint` and `BodyJointName`.
+Types include `PicoSpaceState`, `PicoContainerType`, `SpatialCapabilities`, `WindowContainerProperties`, `WindowContainerConstraints`, `WindowContainerOptions`, `WindowContainerResult`, `PicoSpatialLayoutBridgeStatus`, `TrackingSupportState`, `GazePose`, `BodyJoint`, `BodyJointName`, `ExpoPicoEyeGazeModuleInterface` and `ExpoPicoBodyTrackingModuleInterface`. `TrackingUnavailableError` is exported as a class.
+
+### Layout helpers
+
+These are pure TypeScript, except `getSpatialLayoutReadiness()`, which reads `getSpatialSdkProbe()` and `getLayoutBridgeStatus()`. The shell geometry is described in [ADR 0001](../../docs/adr/0001-spatial-shell-rail-main-detail.md).
+
+| Export                                                                    | What it does                                                                                                        |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `createSpatialShell(tokens)`, `attachedWindowFrame(window)`               | Geometry for the rail, main panel and detail panel.                                                                 |
+| `detailPanelCommand(input)`, `detailPanelStatusAfter(event)`              | Whether to open or close the detail panel, and its status after a lifecycle event.                                  |
+| `fitMainContent(width, height, aspectRatio)`                              | The largest centred frame of an aspect ratio inside a host, or `null` before the host has a size.                   |
+| `resolvePicoLayoutPrimitive(role, placement?)`                            | The Spatial SDK primitive name for a layout role. Only the WindowContainer open and close calls are bound natively. |
+| `layoutReadinessFromProbe(probe, bridge?)`, `getSpatialLayoutReadiness()` | Which spatial UI classes are present and whether the WindowContainer bridge can run.                                |
+| `ATTACHED_WINDOW_GAP_DP`, `PANEL_WIDTH_RANGE_DP`, `RAIL_WINDOW_LABEL`     | Constants the shell uses.                                                                                           |
+
+Their types: `SpatialShell`, `SpatialShellTokens`, `SpatialWindowSpec`, `SpatialWindowPlacement`, `SpatialAnchorHorizontal`, `SpatialAnchorPoint`, `SpatialOffsetStep`, `DetailPanelStatus`, `DetailPanelEvent`, `MainContentFrame`, `PicoSpatialLayoutRole`, `PicoSpatialLayoutPlacement`, `PicoSpatialLayoutPrimitive` and `PicoSpatialLayoutReadiness`.
 
 The plugin options `anchorPersistence` and `sceneMeshEnabled` only write `<uses-feature>` entries to the manifest. No API in this package depends on them.
 
-## Removed in 3.0.0
+## Removed in 3.0
 
-These exports had no native code behind them. The 6.3.4 `core`, `foundation` and `tracking` artifacts were searched class by class for face, blend-shape, mesh, plane, scene, anchor and persistence APIs. The tracking artifact has `body`, `controller`, `eye`, `hand`, `hmd` and `motion` packages only, and the matches in `core` are rendering classes (`MeshResource`, `AnchorEntity`, `BlendShapeControllerComponent`).
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md). These exports had no native code behind them. The 6.3.4 `core`, `foundation` and `tracking` artifacts were searched class by class for face, blend-shape, mesh, plane, scene, anchor and persistence APIs. The tracking artifact has `body`, `controller`, `eye`, `hand`, `hmd` and `motion` packages only, and the matches in `core` are rendering classes (`MeshResource`, `AnchorEntity`, `BlendShapeControllerComponent`).
 
-| Removed                                                                                                     | Use instead                                                                                      |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `createSpatialAnchor`, `SpatialAnchorHandle`, `SpatialPose`                                                 | Nothing in this package. It always rejected.                                                     |
-| `getSceneMesh`, `addSceneMeshUpdateListener`, `isSceneMeshAvailable`, `SceneMesh`, `SceneMeshRaw`           | Nothing in this package. The call rejected and the listener never fired.                         |
-| `addFaceListener`, `isFaceTrackingAvailable`, `FaceBlendShapes`                                             | Nothing in this package. The listener never fired.                                               |
-| `SpatialCapabilities.spatialAnchors`, `sceneUnderstanding`, `passthrough`, `handTracking`                   | They were hard-coded `false`. Hand tracking and passthrough are `@expo-pico/core` settings.      |
-| `WindowContainerProperties.width`, `height`, `depthOffset`, `resizable`                                     | `widthDp` and `heightDp`. The SDK has no runtime setter for depth offset or resizability.        |
-| `ExpoPicoSpatialModuleInterface`, `ExpoPicoSceneMeshModuleInterface`, `ExpoPicoFaceTrackingModuleInterface` | Unused leftovers from the Expo Modules bridge.                                                   |
-| `getSpatialSdkVersion()` returning `"present"`                                                              | It now returns the version string.                                                               |
-| `getSpaceState()` returning the configured `spatialMode`                                                    | It now returns the live state. `getSpatialMode()` in `@expo-pico/core` has the configured value. |
+| Removed API                                                                                                 | Why                                                                              | Use instead                                                                                         |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `createSpatialAnchor`, `SpatialAnchorHandle`, `SpatialPose`                                                 | SDK 6.3.4 has no anchor API. The call always rejected.                           | Nothing in this package.                                                                            |
+| `getSceneMesh`, `addSceneMeshUpdateListener`, `isSceneMeshAvailable`, `SceneMesh`, `SceneMeshRaw`           | SDK 6.3.4 has no scene mesh API. The call rejected and the listener never fired. | Nothing in this package.                                                                            |
+| `addFaceListener`, `isFaceTrackingAvailable`, `FaceBlendShapes`                                             | SDK 6.3.4 has no face tracking API. The listener never fired.                    | Nothing in this package.                                                                            |
+| `SpatialCapabilities.spatialAnchors`, `sceneUnderstanding`, `passthrough`, `handTracking`                   | They were hard-coded `false`.                                                    | Hand tracking and passthrough are `@expo-pico/core` calls.                                          |
+| `WindowContainerProperties.width`, `height`, `depthOffset`, `resizable`                                     | The SDK has no runtime setter for depth offset or resizability.                  | `widthDp` and `heightDp`.                                                                           |
+| `ExpoPicoSpatialModuleInterface`, `ExpoPicoSceneMeshModuleInterface`, `ExpoPicoFaceTrackingModuleInterface` | Unused leftovers from the Expo Modules bridge.                                   | Nothing.                                                                                            |
+| `getSpatialSdkVersion()` returning `"present"`                                                              | Replaced by the linked SDK's version string.                                     | The same call. It now returns the version string, for example `6.3.4`.                              |
+| `getSpaceState()` returning the configured `spatialMode`                                                    | It returned the build setting, not the live state.                               | The same call for the live state. `getSpatialMode()` in `@expo-pico/core` has the configured value. |
+| `GazePose.valid`                                                                                            | The SDK has no source for it.                                                    | `GazePose.rotation` and `timestamp`.                                                                |
+| Native `eyeGazeAvailable` and `bodyTrackingAvailable` properties                                            | Replaced by the support-state calls.                                             | `getEyeGazeSupportState()` and `getBodyTrackingSupportState()`.                                     |
 
 If PICO's OpenXR runtime offers anchors, scene meshes or face tracking as extensions, the Viro/OpenXR immersive path is where an app would reach them. This repository does not bind them.
 

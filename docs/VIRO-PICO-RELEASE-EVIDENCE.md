@@ -1,5 +1,9 @@
 # Viro + PICO release evidence
 
+The record of what was run, on which revisions, for the September 2026 three-repository PICO release.
+
+> Note added 2026-12-23. This ledger covers expo-pico `a3500263` (2026-09-17), which built Expo 57.0.16, React Native 0.86.2 and the fork tarball `reactvision-react-viro-3.0.0-moyo.3.tgz`. It does not cover the current tree: Expo 59, React Native 0.89, published `@reactvision/react-viro` 3.6.0 and Nitro Modules V1 have CI build and unit-test evidence only, and no headset or emulator run. Nothing below this note has been changed.
+
 This is the evidence ledger for the three-repository PICO release. It records what was actually
 run, on which revisions, with which tools. The three pull requests (ViroCore, Viro, Expo-PICO) all
 link here.

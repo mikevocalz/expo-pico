@@ -6,7 +6,8 @@ Deeper references once you're up and running:
 
 - [README](../README.md): package overview
 - [Installing from GitHub](./INSTALL-FROM-GITHUB.md): release packages and required peers
-- [docs/EAS.md](./EAS.md): hosted builds plus PICO Store submission
+- [EAS Build and Submit](./EAS.md): hosted builds plus PICO Store submission
+- [Migrating to 3.0](./MIGRATING-TO-3.0.md): APIs and packages removed since 2.x
 
 ## 0. Prerequisites
 
@@ -151,7 +152,7 @@ If you don't have a headset connected right now, use the mobile flavor to confir
 npx expo run:android --variant mobileDebug
 ```
 
-The mobile flavor is deliberately mostly-no-op. `expo-pico-core` doesn't touch the mobile manifest beyond `<queries>` deferred to the pico flavor.
+The plugin writes its launcher categories, PICO meta-data and `<queries>` entries to the pico flavor's manifest, so the mobile flavor builds without them.
 
 ## 6. Add a diagnostics panel
 
@@ -203,9 +204,11 @@ const styles = StyleSheet.create({
 });
 ```
 
-The example app in this repo has a richer version of this with tabs, a 3D animating scene, a per-surface probe table, and a share button. See [`example/App.tsx`](../example/App.tsx) if you want to clone that layout.
+The example app's version adds a per-package probe table and a share button. See [`example/src/scene/DiagnosticsPanel.tsx`](../example/src/scene/DiagnosticsPanel.tsx).
 
 ## 7. What you should see
+
+These are the values the code returns for each build and device combination. CI builds the pico flavor and unit-tests these functions; this guide's steps have no dated headset run behind them.
 
 On a PICO device with developer mode enabled:
 
@@ -270,30 +273,42 @@ Spatial SDK 6.3.4 has none to call.
 capability flags report unavailable. Adding an AAR or declaring a capability
 cannot add those APIs.
 
-Core passthrough, hand tracking, foveation and controller haptics are
-implemented against the Viro renderer's OpenXR view and work inside the
-immersive scene: passthrough and hand tracking with the
-`@reactvision/react-viro` 3.6.0 renderer and the `mikevocalz/virocore` fork,
-haptics and foveation with the fork only. They have not been run on a headset yet.
+Core passthrough, hand tracking, foveation and controller haptics call the
+Viro renderer's OpenXR view, so they are available inside the immersive scene
+only. Published `@reactvision/react-viro` 3.6.0 has the passthrough and hand
+tracking methods. It has no haptics or foveation method: those two calls need
+the `mikevocalz/virocore` fork and reject with `NOT_SUPPORTED` on 3.6.0. CI
+builds this code and JVM tests cover it against fake view classes. It has not
+been run on a headset or the PICO emulator.
+
+`@reactvision/react-viro` 3.6.0 declares peers of Expo 58 and React Native
+0.88, and this repo builds it on Expo 59 and React Native 0.89. See
+[Viro on Expo 59](./VIRO-PICO-INTEGRATION.md#viro-on-expo-59).
+
+### App Functions
+
+Android App Functions need Android 16 (API 36), which on PICO means PICO OS 6.
+PICO OS 5 headsets ignore the declaration. See [App Functions](./APP-FUNCTIONS.md).
 
 ## 9. Shipping
 
 When you're ready to submit to the PICO Store:
 
-- Follow [docs/EAS.md](./EAS.md) to set up hosted builds, signing, and secrets.
+- Follow [EAS Build and Submit](./EAS.md) to set up hosted builds, signing, and secrets.
 
 ## Troubleshooting
 
-| Problem                                                                 | Cause or next check                                                        | Action                                                                                                                                                                                                  |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Package install returns an npm 404 for `@expo-pico/*`.                  | The packages are distributed through GitHub release branches.              | Use the release URLs and install required peers from [Installing from GitHub](./INSTALL-FROM-GITHUB.md).                                                                                                |
-| `Task :app:assemblePicoDebug not found`.                                | Plugin missing, or `buildVariant: 'mobile'`.                               | Add the core plugin, select `buildVariant: 'pico'`, and prebuild again.                                                                                                                                 |
-| The starter appears in the PICO launcher's 2D apps section.             | The starter uses `appType: '2d'`.                                          | This is expected for its React Native panel. Follow immersive setup when adding a 3D renderer.                                                                                                          |
-| An OS 5 immersive app builds but the OS closes it at launch.            | Device entitlement may require a registered app identity.                  | Supply the app ID for your Android package and rebuild. See the [device investigation](./PICO-ENTITLEMENT-BLOCKS-LAUNCH.md).                                                                            |
-| A PPS call returns `SERVICE_UNAVAILABLE`.                               | Native module/service unavailable, wrong flavor, or unsupported host.      | Check the installed sibling, `picoDebug` variant and device, then inspect `getPlatformSdkProbe()`. Maven dependency-resolution failures appear in the Gradle build log; do not download unrelated AARs. |
-| An XR call returns `NOT_IMPLEMENTED`.                                   | The package has no native implementation for this method.                  | Check its capability flag and support matrix. Installing an SDK or rerunning prebuild does not enable it.                                                                                               |
-| SDK 6 WindowContainer does not open.                                    | SDK unlinked or device is not a spatial platform.                          | Enable the spatial plugin's `enableSpatialSdk` option, rebuild, and read `getLayoutBridgeStatus()` for the specific reason.                                                                             |
-| Doctor says `identity.missing` although an environment variable is set. | The dynamic config must pass that variable to `platformService.picoAppId`. | Use the config above and check it in the environment that runs prebuild.                                                                                                                                |
-| The first Android build takes longer.                                   | Gradle downloads the declared dependencies and compiles native modules.    | Inspect the build log for progress or network errors. Later builds reuse normal caches. Prebuild itself does not resolve Maven artifacts.                                                               |
+| Problem                                                                 | Cause or next check                                                           | Action                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package install returns an npm 404 for `@expo-pico/*`.                  | The packages are distributed through GitHub release branches.                 | Use the release URLs and install required peers from [Installing from GitHub](./INSTALL-FROM-GITHUB.md).                                                                                                |
+| `Task :app:assemblePicoDebug not found`.                                | Plugin missing, or `buildVariant: 'mobile'`.                                  | Add the core plugin, select `buildVariant: 'pico'`, and prebuild again.                                                                                                                                 |
+| The starter appears in the PICO launcher's 2D apps section.             | The starter uses `appType: '2d'`.                                             | This is expected for its React Native panel. Follow immersive setup when adding a 3D renderer.                                                                                                          |
+| An OS 5 immersive app builds but the OS closes it at launch.            | Device entitlement may require a registered app identity.                     | Supply the app ID for your Android package and rebuild. See the [device investigation](./PICO-ENTITLEMENT-BLOCKS-LAUNCH.md).                                                                            |
+| A PPS call returns `SERVICE_UNAVAILABLE`.                               | Native module/service unavailable, wrong flavor, or unsupported host.         | Check the installed sibling, `picoDebug` variant and device, then inspect `getPlatformSdkProbe()`. Maven dependency-resolution failures appear in the Gradle build log; do not download unrelated AARs. |
+| `pulseHaptic()` or `setFoveationLevel()` rejects with `NOT_SUPPORTED`.  | Published `@reactvision/react-viro` 3.6.0 has no haptics or foveation method. | Build with a renderer that has them, such as the `mikevocalz/virocore` fork.                                                                                                                            |
+| An import from `@expo-pico/*` no longer resolves after an update.       | The API or package was removed because nothing native backed it.              | See [Migrating to 3.0](./MIGRATING-TO-3.0.md) for each removal and its replacement.                                                                                                                     |
+| SDK 6 WindowContainer does not open.                                    | SDK unlinked or device is not a spatial platform.                             | Enable the spatial plugin's `enableSpatialSdk` option, rebuild, and read `getLayoutBridgeStatus()` for the specific reason.                                                                             |
+| Doctor says `identity.missing` although an environment variable is set. | The dynamic config must pass that variable to `platformService.picoAppId`.    | Use the config above and check it in the environment that runs prebuild.                                                                                                                                |
+| The first Android build takes longer.                                   | Gradle downloads the declared dependencies and compiles native modules.       | Inspect the build log for progress or network errors. Later builds reuse normal caches. Prebuild itself does not resolve Maven artifacts.                                                               |
 
 Still stuck? Check [FAQ.md](./FAQ.md) or open a [GitHub issue](https://github.com/mikevocalz/expo-pico/issues).

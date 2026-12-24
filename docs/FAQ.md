@@ -1,6 +1,6 @@
 # FAQ
 
-Questions that keep coming up. If yours isn't here, open a [GitHub issue](https://github.com/mikevocalz/expo-pico/issues).
+Answers to the questions that come up most about building Expo apps for PICO with these packages. If yours isn't here, open a [GitHub issue](https://github.com/mikevocalz/expo-pico/issues).
 
 ## 1. Why Expo config plugins instead of a bare React Native library?
 
@@ -10,25 +10,25 @@ This works for projects on the managed workflow and on bare RN. The plugin runs 
 
 ## 2. Why is this Android-only?
 
-PICO hardware runs Android. There's no iOS PICO runtime. Every sibling's `android/` directory has real code; no sibling ships an `ios/` directory. The `platform: Android` in every README isn't a roadmap item. It's a hard constraint.
+PICO hardware runs Android and there is no iOS PICO runtime, so every package has an `android/` directory and none ships an `ios/` directory.
 
 ## 3. Why require the New Architecture?
 
-The packages target React Native 0.88, and React Native removed the Legacy Architecture in 0.82, so there is no other architecture to run on. `expo-pico-core` still emits a `WarningAggregator` notice when `newArchEnabled: true` is missing (see `withPicoNewArchCheck`), and its MainApplication flag guard extends `ReactNativeNewArchitectureFeatureFlagsDefaults`.
+The packages declare a React Native peer range of `>=0.88.0 <0.90.0` and this repo builds on 0.89.1. React Native removed the Legacy Architecture in 0.82, so there is no other architecture to run on. `expo-pico-core` still emits a `WarningAggregator` notice when `newArchEnabled: true` is missing (see `withPicoNewArchCheck`), and its MainApplication flag guard extends `ReactNativeNewArchitectureFeatureFlagsDefaults`.
 
-## 4. How is this different from [react-three/viro](https://github.com/ReactVision/viro) or other Quest / MR libraries?
+## 4. How is this different from [ReactVision/viro](https://github.com/ReactVision/viro) or other Quest / MR libraries?
 
-Viro's Quest support uses an `xRMode` axis (`AR | GVR | OVR_MOBILE`) that selects a Meta-specific native runtime. This repo studied that architecture and deliberately rebuilt it for PICO rather than shoehorning PICO into an Oculus-shaped enum:
+Viro is a renderer. Its config plugin has an `xRMode` option (`AR`, `GVR`, `OVR_MOBILE`, `QUEST` in published 3.6.0) and no PICO mode: a `PICO` entry is filtered out. `expo-pico-core` writes the PICO side of the Android project and renders nothing:
 
-| Concern                     | Viro (Quest)                                | `expo-pico-core`                                                 |
-| --------------------------- | ------------------------------------------- | ---------------------------------------------------------------- |
-| Native package name         | `ReactViroPackage(ViroPlatform.OVR_MOBILE)` | `PicoCorePackage(PicoXRPlatform.PICO_OS5 \| PICO_SWAN)`          |
-| Immersive launcher category | not emitted                                 | `IMMERSIVE_HMD` + `com.pico.intent.category.VR` + legacy PICO VR |
-| ABI filter                  | none                                        | `arm64-v8a` on pico flavor only                                  |
-| Platform SDK identity       | none                                        | `pico_app_id` / `pico_app_key` / IAP + foreign-region siblings   |
-| Runtime SDK detection       | none                                        | `PicoDevice.classPresent()` reflection probes                    |
-| Prebuild diagnostics        | limited `WarningAggregator` on new-arch     | 7-check `withPicoDiagnostics` + standalone `expo-pico-doctor`    |
-| Renderer                    | bundles its own OpenGL scene graph          | renderer-agnostic                                                |
+| Concern                     | Published `@reactvision/react-viro` 3.6.0, for PICO | `expo-pico-core`                                                 |
+| --------------------------- | --------------------------------------------------- | ---------------------------------------------------------------- |
+| Native package              | `ReactViroPackage(ViroPlatform.<mode>)` per mode    | one `PicoCorePackage`, `PicoXRPlatform.PICO_OS5` or `PICO_SWAN`  |
+| Immersive launcher category | none for PICO                                       | `IMMERSIVE_HMD` + `com.pico.intent.category.VR` + legacy PICO VR |
+| ABI filter                  | none for PICO                                       | `arm64-v8a` on pico flavor only                                  |
+| Platform SDK identity       | none                                                | `pico_app_id` / `pico_app_key` / IAP + foreign-region siblings   |
+| Runtime SDK detection       | none                                                | `PicoDevice.classPresent()` reflection probes                    |
+| Prebuild diagnostics        | none for PICO                                       | `withPicoDiagnostics` checks + standalone `expo-pico-doctor`     |
+| Renderer                    | its own native scene graph                          | none; bring a renderer                                           |
 
 For a step-by-step porting guide (including a JSX-component mapping table for the renderer swap), see [docs/MIGRATING-FROM-VIRO.md](./MIGRATING-FROM-VIRO.md).
 
@@ -38,11 +38,13 @@ The starter is a native React Native panel and does not need a 3D renderer. For 
 
 The PICO plugin configures the Android project. It does not turn React Native views into a 3D scene or implement tracking APIs. A different renderer must provide its own PICO-compatible OpenXR integration.
 
-## 6. Why is `expo-pico-core`'s version 0.1.x but the first release goes to 1.0.0?
+## 6. Which version am I installing?
 
-Changesets cascades peer-dep changes as major bumps per strict semver (hardcoded in `@changesets/assemble-release-plan`). The `expo-pico-*` siblings declare `peerDependencies: { "@expo-pico/core": ">=0.1.0" }`, so when core bumps minor, every sibling is forced to bump major. With the `linked` policy pulling everyone to the same version, the first release lands at 1.0.0 across all 12 packages.
+Every library package reads `2.0.0` in its `package.json`. The 12 library packages are in one Changesets `linked` group (`.changeset/config.json`), so they move to the same version together. The pending changesets in `.changeset/` include major bumps for the removed APIs, which makes the next version 3.0.0.
 
-The plugin option API itself is strictly additive. Every option defaults off or tracks an existing option. Configs written for `0.1.x` keep working unchanged on `1.0.0`. The major version reflects install-visible manifest / Gradle changes (launcher contract, ABI filter, `<uses-native-library>`), not a breaking API.
+That version bump has not happened. The `Version Packages` workflow (`.github/workflows/version-pr.yml`) fails on every merge to `main` with `GitHub Actions is not permitted to create or approve pull requests`, because that repository setting is off. The `Release branches` workflow is separate and does run: it publishes each merge to the `release/<name>` branches. So the release branches already carry the 3.0 removals while their manifests still say `2.0.0`.
+
+Until the version bump lands, identify a release by its source commit, not its version number. Pin a release commit or a `<name>@<version>+<source-short-sha>` tag as described in [Pinning a commit](./INSTALL-FROM-GITHUB.md#pinning-a-commit), and read [Migrating to 3.0](./MIGRATING-TO-3.0.md) before moving a pin.
 
 ## 7. Do I need to download or rebuild an AAR for every app build?
 
@@ -52,9 +54,9 @@ PICO Platform Services (PPS) are selected by the config plugin for the sibling p
 
 For PICO OS 6 WindowContainer support, install `@expo-pico/spatial` and set its plugin option `enableSpatialSdk: true`. The plugin adds the public Spatial SDK 6 Maven dependencies automatically. `getLayoutBridgeStatus()` distinguishes SDK presence from a device that can run the bridge.
 
-**An AAR does not complete an unfinished native method.** `@expo-pico/core` no longer exports the eye, face, body, boundary, scene, motion tracker, spatial audio and refresh-rate calls that had no native code; its README lists what to use instead. Their capability flags still write manifest entries and report unavailable at runtime. Downloading legacy PVR archives or turning on capability flags cannot add those calls. `@expo-pico/spatial` is separate: its WindowContainer, Full Space, window size and eye and body tracking calls go to PICO Spatial SDK 6, and it has no anchor, scene mesh or face tracking API because that SDK has none.
+**An AAR does not complete an unfinished native method.** `@expo-pico/core` no longer exports the eye, face, body, boundary, scene, motion tracker, spatial audio and refresh-rate calls that had no native code; [Migrating to 3.0](./MIGRATING-TO-3.0.md) lists what to use instead. Their capability flags still write manifest entries and report unavailable at runtime. Downloading legacy PVR archives or turning on capability flags cannot add those calls. `@expo-pico/spatial` is separate: its WindowContainer, Full Space, window size and eye and body tracking calls go to PICO Spatial SDK 6, and it has no anchor, scene mesh or face tracking API because that SDK has none.
 
-Core passthrough, hand tracking, foveation and controller haptics are implemented and need no AAR. They call the Viro renderer's OpenXR view, so they work inside the immersive scene only: passthrough and hand tracking with the `@reactvision/react-viro` 3.6.0 renderer and the `mikevocalz/virocore` fork, haptics and foveation with the fork only. Outside the immersive scene they reject with `SERVICE_UNAVAILABLE`; on a renderer build without the call they reject with `NOT_SUPPORTED`. They have not been run on a headset yet.
+Core passthrough, hand tracking, foveation and controller haptics need no AAR. They call the Viro renderer's OpenXR view, so they are available inside the immersive scene only. Published `@reactvision/react-viro` 3.6.0 has the passthrough and hand tracking methods and has no haptics or foveation method; those two need the `mikevocalz/virocore` fork. Outside the immersive scene the calls reject with `SERVICE_UNAVAILABLE`; on a renderer build without the method they reject with `NOT_SUPPORTED`. CI builds this code and JVM tests cover it against fake view classes. It has not been run on a headset or the PICO emulator.
 
 An immersive renderer such as Viro also needs its own matching native libraries. Those belong in the renderer's release package; see [native package requirements](./INSTALL-FROM-GITHUB.md#native-code). They are not the PPS libraries and do not need rebuilding for ordinary app changes.
 
@@ -96,12 +98,12 @@ We deliberately don't bundle `esbuild-register` or similar to transpile `.ts` co
 
 ## 11. What happens if I build the mobile flavor on a PICO device (or vice-versa)?
 
+This is the behavior the manifests and module code are written for. No dated device run in this repo covers either combination.
+
 - Mobile flavor on PICO hardware. The app runs, but appears in the PICO launcher's 2D-apps section, not the immersive section. No Platform SDK surfaces are wired. The diagnostics panel shows a `mobile-on-pico-device` warning. Useful for rapid iteration on UI that doesn't need XR.
-- Pico flavor on non-PICO hardware. The app installs (thanks to `android:required="false"` on every `uses-feature`), renders 2D content, and runs the PICO core module's no-op runtime init. PPS classes are present on the classpath (Gradle resolved them from public Maven at build time), but their runtime services aren't installed on the host, so the PPS-backed siblings still return `SERVICE_UNAVAILABLE`. Diagnostics shows `build-device-mismatch`. Useful for screenshot generation, unit tests, and CI.
+- Pico flavor on non-PICO hardware. The app installs (thanks to `android:required="false"` on every `uses-feature`), renders 2D content, and runs the PICO core module's no-op runtime init. PPS classes are present on the classpath (Gradle resolved them from public Maven at build time), but their runtime services aren't installed on the host, so the PPS-backed siblings still return `SERVICE_UNAVAILABLE`. Diagnostics shows `build-device-mismatch`.
 
-Both are intentional. Neither flavor crashes on the other hardware type.
-
-## 12. Can I ship just a few of the sibling packages without installing all 12?
+## 12. Can I ship just a few of the sibling packages without installing all of them?
 
 Yes. `expo-pico-core` is the only required package. Add siblings à la carte. Add the peers listed in [Installing from GitHub](./INSTALL-FROM-GITHUB.md), including `@expo-pico/platform-service-common` for service packages. Native dependencies and APK size depend on the selected features; installing `@expo-pico/iap` does not require installing `@expo-pico/account`.
 
@@ -121,7 +123,7 @@ Your app's `package.json` should declare:
 
 The packages are distributed through GitHub release branches, not npm. Keep your package-manager lockfile. For an immutable pin, replace `release/core` with a commit SHA from that release branch; see [Pinning a commit](./INSTALL-FROM-GITHUB.md#pinning-a-commit).
 
-The plugin option API is additive, so minor and patch updates are safe. We signal any breaking change with a major bump and call it out in the CHANGELOG.
+A branch spec follows every merge to `main`, including breaking ones (see [question 6](#6-which-version-am-i-installing)). Breaking changes are written up as changesets in `.changeset/` and in [Migrating to 3.0](./MIGRATING-TO-3.0.md).
 
 ## 14. My app opens straight into XR, and I want it to start as a 2D panel.
 
@@ -148,15 +150,16 @@ If you write both, mind the order: config plugin mods compose as a stack, so the
 plugin that writes `pvr.app.type=vr` must be listed BEFORE `@expo-pico/core` in
 order to run AFTER it.
 
-## 15. I paired this with `@reactvision/react-viro` and the OpenXR broker
+## 15. I paired this with `@reactvision/react-viro` and the OpenXR broker `<queries>` entry vanished from my manifest.
 
-`<queries>` entry vanished from my manifest.
+Check your react-viro version first. The `withViroAndroid` in published 3.6.0
+adds its ARCore package to an existing `<queries>` block and keeps what is
+there. Older releases assigned the block (`contents.manifest.queries = [...]`),
+which discarded whatever wrote a `<queries>` child earlier.
 
-`withViroAndroid` does `contents.manifest.queries = [...]` — an assignment, not
-a push — so whatever wrote a `<queries>` child earlier is discarded.
-
-List `withPicoOpenXrLoader` (and any plugin of your own that writes `<queries>`)
-BEFORE `@reactvision/react-viro` in the `plugins` array. Expo composes mods as a
+On one of those older releases, list `withPicoOpenXrLoader` (and any plugin of
+your own that writes `<queries>`) BEFORE `@reactvision/react-viro` in the
+`plugins` array. Expo composes mods as a
 stack: each runs its action then calls the previously registered mod, so **the
 last plugin listed edits the file first and the first plugin listed edits it
 last**. Listed after Viro, your entry is written and then thrown away.
@@ -174,9 +177,11 @@ and the symptom is identical: a black or near-black eye buffer.
    `XR_ERROR_VALIDATION_FAILURE` with nothing in logcat. With no instance, a
    Viro `VRActivity` falls back to drawing its React root as a flat 2D window —
    so "my 2D app is floating in the XR scene" is this, not a layout bug.
-2. **4KB-aligned `libopenxr_loader.so`** → PICO OS 5 on Android 14+ refuses it.
-   `expo-pico-core` ships a 16KB-aligned overlay; confirm one is in `jniLibs`
-   and check with `scripts/verify-16kb-alignment.py <apk>`.
+2. **4KB-aligned `libopenxr_loader.so`** → it fails to load on a device with
+   16KB memory pages. The PICO 4 Ultra tested on 2026-09-18 reported
+   `PAGE_SIZE 4096`, so this did not apply to that unit. `expo-pico-core`
+   ships a 16KB-aligned overlay; confirm one is in `jniLibs` and check with
+   `scripts/verify-16kb-alignment.py <apk>`.
 3. **Wrong scene root** → a fully-virtual scene uses `ViroScene`. `ViroARScene`
    is the mixed-reality root and its plane/anchor path is Meta's `XR_FB_scene`,
    which PICO does not have.

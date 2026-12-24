@@ -14,6 +14,7 @@ module.exports = {
     'example/ios/**',
     '.vendor/**',
     'vendor/**',
+    'docs-site/**',
   ],
   overrides: [
     {

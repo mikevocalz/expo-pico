@@ -144,7 +144,11 @@ only. `addAchievementUnlockedListener` fires when `unlockAchievement`,
 `justUnlocked`. An unlock made on the PICO server, on another device or in
 another session does not reach it. Call `getAllAchievements()` to see those.
 
+Types: `Achievement`, `AchievementType`, `AchievementVisibility`, `AchievementUnlockedEvent`, `UnlockAchievementResult`, `AddCountResult`, `AddBitfieldResult`.
+
 ### Changed in 3.0
+
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md). No export was removed from this package.
 
 | Changed                                             | What to do                                                   |
 | --------------------------------------------------- | ------------------------------------------------------------ |

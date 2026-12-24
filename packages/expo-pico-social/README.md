@@ -193,6 +193,12 @@ travels as a decimal string.
   `lobbySessionId`, `matchSessionId`, `extra`. These are the five fields of the
   PPS `PresenceOptions`. A field you leave out is not sent.
 
+All exported types: `SocialUser`, `FriendshipStatus`, `SocialPageCursor`,
+`FriendListResult`, `InvitableUsersResult`, `SentInvite`,
+`SentInviteListResult`, `InviteOptions`, `PresenceOptions`, `PicoDestination`,
+`DestinationListResult`, `PicoLaunchType`, `PicoLaunchResult`,
+`PicoLaunchDetails` and `LaunchAppOptions`.
+
 ## Events
 
 PPS 1.x has one push mechanism on the social side:
@@ -225,6 +231,27 @@ report whether the user went on to send the request.
 `getFriendshipStatus(userId)` returns `'friends'` or `'not-friends'`. It reads
 the whole friend list, one request per page. PPS reports no pending or blocked
 state.
+
+## Removed in 3.0
+
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md).
+
+| Removed API                                                                                                                       | Why                                                                                     | Use instead                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `getPendingFriendRequests()`, `acceptFriendRequest()`, `declineFriendRequest()`, `removeFriend()`, `blockUser()`, `unblockUser()` | `IFriendClient` has none of these calls.                                                | Nothing. The user does them in the PICO system UI.                                                                        |
+| `addFriendPresenceChangedListener()`, `FriendPresenceChangedEvent`                                                                | PPS has no presence callback, so the listener never fired.                              | `getFriendList()` when you need current presence.                                                                         |
+| `addFriendRequestReceivedListener()`                                                                                              | `ISocialClient` has no such callback.                                                   | Nothing.                                                                                                                  |
+| `addInviteReceivedListener()`, `InviteReceivedEvent`                                                                              | PPS has no received-invite callback. An accepted invite arrives as a launch.            | `getLaunchDetails()` at startup and `addLaunchDetailsListener()`, checking `launchType === 'invite'`.                     |
+| `FriendRequest`                                                                                                                   | PPS gives a request no id, sender or time.                                              | `sendFriendRequest()` resolves the boolean `launchFriendRequestFlow` returns.                                             |
+| `FriendshipStatus` members other than `'friends'` and `'not-friends'`                                                             | PPS reports nothing finer.                                                              | `'friends'` or `'not-friends'`.                                                                                           |
+| `PresenceStatus`, `PresenceOptions.status`, `PresenceOptions.richText`                                                            | PPS presence is joinable or not; `'away'` and `'busy'` were sent as plain not-joinable. | `isJoinable` (`status: 'online'` is `isJoinable: true`) and `extra`.                                                      |
+| Page-token and page-size arguments of `getFriendList()`, `getInvitableUsers()`, `getSentInvites()`, `getDestinations()`           | PPS takes no page size and pages by cursor.                                             | The returned `nextCursor` with `getNextFriendList`, `getNextInvitableUsers`, `getNextSentInvites`, `getNextDestinations`. |
+| `FriendListResult.totalCount`                                                                                                     | It was the page length.                                                                 | Count the entries you read.                                                                                               |
+| `SentInvite.inviteId`, `toUserId`, `destinationApiName`                                                                           | Renamed to the PPS `SentInviteInfo` fields.                                             | `id`, `recipient?.userId`, `destination?.apiName`.                                                                        |
+| `SentInvite.sentAt`, `expiresAt`                                                                                                  | PPS sends neither.                                                                      | Nothing.                                                                                                                  |
+| `InviteOptions.data`                                                                                                              | It was never sent.                                                                      | Session data on presence: `extra`, `lobbySessionId`, `matchSessionId`.                                                    |
+| `SocialUser.isInSameApp`                                                                                                          | PPS sends no such field.                                                                | Nothing.                                                                                                                  |
+| `SocialUser.presenceRichText`                                                                                                     | Split into the two fields PPS sends.                                                    | `presenceExtra` and `presenceDeepLinkMessage`.                                                                            |
 
 ## Native artifacts
 

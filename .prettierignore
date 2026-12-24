@@ -31,3 +31,7 @@ patches/
 
 # PICO CLI output recorded verbatim, one payload per line.
 scripts/pico/fixtures/
+
+# The docs site is its own npm project with its own lint and type checks
+# (.github/workflows/docs-site.yml).
+docs-site/

@@ -1,4 +1,6 @@
-# PPS 1.x — the real API surface
+# PPS 1.x: the real API surface
+
+The public signatures of the PICO Platform Service SDK that the `@expo-pico/*` packages call, read from the published artifacts with `javap`.
 
 Extracted from the published artifacts on the public Volcengine Maven
 (`https://artifact.bytedance.com/repository/Volcengine/`), the same repo

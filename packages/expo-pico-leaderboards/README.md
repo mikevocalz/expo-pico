@@ -169,17 +169,22 @@ interface LeaderboardEntryPage {
 fields. PPS sends no title, no sort order and no flag for the signed-in
 player's row, so none of those is exported.
 
+Types: `Leaderboard`, `LeaderboardEntry`, `LeaderboardEntryPage`, `LeaderboardFilter`, `LeaderboardStartAt`, `LeaderboardPageOptions`, `GetEntriesOptions`, `GetEntriesByIdsOptions`, `WriteScoreOptions`.
+
 ## Removed in 3.0
 
-| Removed                                      | Use instead                                                                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `getUserEntry(apiName)`                      | `getEntriesByIds(apiName, [userId])` with the `userId` from `@expo-pico/account`                                                |
-| `Leaderboard.sortOrder`, `Leaderboard.title` | Keep the order and title you set in the PICO developer console in your app. `destinationDisplayName` is the label PPS does send |
-| `LeaderboardEntry.isCurrentUser`             | Compare `entry.userId` with the account `userId`                                                                                |
-| `LeaderboardEntry.updatedAtMs` as required   | It is optional now, absent when PPS sends no timestamp                                                                          |
-| `filter: 'viewer-and-friends'`               | `'friends'`. PPS has no combined filter                                                                                         |
-| `WriteScoreResult`                           | `writeScore` resolves the boolean PPS answers. Read the new rank with `getEntriesByIds`                                         |
-| `GetEntriesOptions` on `getEntriesAfterRank` | `LeaderboardPageOptions` (`pageSize`, `pageToken`). The call never used `filter` or `startAt`                                   |
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md).
+
+| Removed API                                                          | Why                                                                   | Use instead                                                                                                                      |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `getUserEntry(apiName)`                                              | It read one row centered on the viewer and marked it as the viewer's. | `getEntriesByIds(apiName, [userId])` with the `userId` from `@expo-pico/account`.                                                |
+| `Leaderboard.sortOrder`, `Leaderboard.title`, `LeaderboardSortOrder` | PPS sends neither field.                                              | Keep the order and title you set in the PICO developer console in your app. `destinationDisplayName` is the label PPS does send. |
+| `LeaderboardEntry.isCurrentUser`                                     | PPS sends no flag for the signed-in player's row.                     | Compare `entry.userId` with the account `userId`.                                                                                |
+| `LeaderboardEntry.userId`, `displayName`, `updatedAtMs` as required  | They are absent when PPS sends none.                                  | Treat all three as optional.                                                                                                     |
+| `filter: 'viewer-and-friends'`                                       | PPS has no combined filter.                                           | `'friends'`.                                                                                                                     |
+| `WriteScoreResult`                                                   | `previousScore` was always `null`.                                    | `writeScore` resolves the boolean PPS answers. Read the new rank with `getEntriesByIds`.                                         |
+| `GetEntriesOptions` on `getEntriesAfterRank`                         | The call never used `filter` or `startAt`.                            | `LeaderboardPageOptions` (`pageSize`, `pageToken`).                                                                              |
+| An unknown `pageToken` reading page 0                                | It hid a bad token.                                                   | The read rejects with `INVALID_ARGUMENT`.                                                                                        |
 
 ## Native artifacts
 

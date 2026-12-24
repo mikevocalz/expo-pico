@@ -1,26 +1,29 @@
 # One copy of the PICO SDK, however many packages you install
 
+How the config plugin keeps one copy of the PICO Platform Service SDK on the Android classpath when an app installs several `@expo-pico/*` packages.
+
 Installing `@expo-pico/account`, `@expo-pico/social`, `@expo-pico/iap` and
-`@expo-pico/rooms` in the same app must not put four copies of the PICO
-Platform Service SDK on the Android classpath. This is how that is arranged,
-and what still needs a human decision.
+`@expo-pico/rooms` in the same app must not put four copies of the SDK on
+the classpath.
 
 ## The rule
 
-**`expo-pico-core` declares every `com.pico.pps` coordinate, in the app
-module, once. No other package in the family declares one.**
+**`expo-pico-core`'s config plugin declares every `com.pico.pps` coordinate
+that is packaged into the APK, in the app module, once. The other packages
+declare theirs `compileOnly`.**
 
-That is checkable, not aspirational:
+You can check it:
 
 ```console
-$ rg 'com\.pico\.pps' packages/*/android/build.gradle
-$ # (no matches — only expo-pico-core's config plugin emits these)
+$ rg 'com\.pico\.pps:' packages/*/android/build.gradle
+packages/expo-pico-account/android/build.gradle:    compileOnly "com.pico.pps:platform-service-auth:1.1.2"
+packages/expo-pico-account/android/build.gradle:    compileOnly "com.pico.pps:pps_sdk_base:1.1.3"
+...
 ```
 
-The sibling packages reach the SDK through `implementation
-project(':expo-pico-core')`, so adding one to an app adds a project
-dependency, never a second Maven coordinate. Nothing about installing more
-of them can produce a duplicate declaration.
+Every match is `compileOnly`. A sibling package compiles against the service
+it wraps and packages nothing, so adding more of them never adds a second
+runtime copy. Their versions match the pins below.
 
 ## What is actually on the classpath
 

@@ -91,21 +91,21 @@ async function loadUser() {
 
 ## API
 
-| Function                                  | PPS call                                                      | Result                                                                                                                 |
-| ----------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `isAccountAvailable()`                    | `PicoSignInClient.getSignInClient(context)` returned a client | `boolean`                                                                                                              |
-| `getAccountSdkVersion()`                  | none; the pinned artifact version                             | `'1.1.2'`, or `'unavailable'` without the library                                                                      |
-| `getAccountSdkStatus()`                   | `SignInApiAvailableChecker.isSignInAvailable`                 | `'READY'`, `'SDK_NOT_LINKED'`, `'CONTEXT_UNAVAILABLE'`, `'CLIENT_UNAVAILABLE'` or `'API_UNAVAILABLE'`                  |
-| `login()`                                 | `ISignInClient.signIn`                                        | `{ userId?, accessToken? }`. Shows the PICO sign-in UI when no session exists. Rejects with `CANCELLED` when dismissed |
-| `logout()`                                | `ISignInClient.signOut`                                       | `void`                                                                                                                 |
-| `getUserProfile()`                        | `ISignInClient.getUserInfo`                                   | `{ userId, displayName?, avatarUrl? }`. Rejects with `NOT_SIGNED_IN` when nobody is signed in                          |
-| `getAccessToken()`                        | `ISignInClient.getAccessToken`                                | `string`. Rejects with `NOT_SIGNED_IN` when there is no token                                                          |
-| `getIDTokenInfo(idToken, isOverseas)`     | `ISignInClient.getIDTokenInfo`                                | `PicoIdTokenInfo`: the claims the PICO token-info endpoint returned                                                    |
-| `getAdultStatus()`                        | `ISignInClient.isAdult`                                       | `'adult'`, `'minor'`, or `'unknown'` when PICO has not verified the account                                            |
-| `getAuthorizedScopes()`                   | `ISignInClient.getAuthorizedScopes`                           | `string[]`: scopes the user has granted this app                                                                       |
-| `requestAuthScopes(scopes)`               | `ISignInClient.requestAuthScopes`                             | `string[]`: the scopes actually granted                                                                                |
-| `sendAuthScopesRequest(scopes, authType)` | `ISignInClient.sendAuthScopesRequest`                         | `PicoAuthScopeResult`: granted scopes plus the credential `authType` asked for                                         |
-| `cancelAuthorization()`                   | `ISignInClient.cancelAuthorization`                           | `void`. Revokes this app's authorization                                                                               |
+| Function                                  | PPS call                                                      | Result                                                                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isAccountAvailable()`                    | `PicoSignInClient.getSignInClient(context)` returned a client | `boolean`                                                                                                                                     |
+| `getAccountSdkVersion()`                  | none; the pinned artifact version                             | `'1.1.2'`, or `'unavailable'` without the library                                                                                             |
+| `getAccountSdkStatus()`                   | `SignInApiAvailableChecker.isSignInAvailable`                 | `'READY'`, `'SDK_NOT_LINKED'`, `'CONTEXT_UNAVAILABLE'`, `'CLIENT_UNAVAILABLE'` or `'API_UNAVAILABLE'`; `'unknown'` without the native library |
+| `login()`                                 | `ISignInClient.signIn`                                        | `{ userId?, accessToken? }`. Shows the PICO sign-in UI when no session exists. Rejects with `CANCELLED` when dismissed                        |
+| `logout()`                                | `ISignInClient.signOut`                                       | `void`                                                                                                                                        |
+| `getUserProfile()`                        | `ISignInClient.getUserInfo`                                   | `{ userId, displayName?, avatarUrl? }`. Rejects with `NOT_SIGNED_IN` when nobody is signed in                                                 |
+| `getAccessToken()`                        | `ISignInClient.getAccessToken`                                | `string`. Rejects with `NOT_SIGNED_IN` when there is no token                                                                                 |
+| `getIDTokenInfo(idToken, isOverseas)`     | `ISignInClient.getIDTokenInfo`                                | `PicoIdTokenInfo`: the claims the PICO token-info endpoint returned                                                                           |
+| `getAdultStatus()`                        | `ISignInClient.isAdult`                                       | `'adult'`, `'minor'`, or `'unknown'` when PICO has not verified the account                                                                   |
+| `getAuthorizedScopes()`                   | `ISignInClient.getAuthorizedScopes`                           | `string[]`: scopes the user has granted this app                                                                                              |
+| `requestAuthScopes(scopes)`               | `ISignInClient.requestAuthScopes`                             | `string[]`: the scopes actually granted                                                                                                       |
+| `sendAuthScopesRequest(scopes, authType)` | `ISignInClient.sendAuthScopesRequest`                         | `PicoAuthScopeResult`: granted scopes plus the credential `authType` asked for                                                                |
+| `cancelAuthorization()`                   | `ISignInClient.cancelAuthorization`                           | `void`. Revokes this app's authorization                                                                                                      |
 
 Types: `PicoUserProfile`, `PicoLoginResult`, `PicoIdTokenInfo`, `PicoAdultStatus`, `PicoAuthType`, `PicoAuthScopeResult`.
 
@@ -154,7 +154,22 @@ rejects when the endpoint refuses the token.
 For anything security-sensitive, verify the ID token on your own server. The
 PICO SDK logs the token and the response body to logcat during this call.
 
-### Changed in 3.0.0
+## Removed in 3.0
+
+3.0 is the pending major version; see [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md).
+
+| Removed API                                                       | Why                                                                                                                   | Use instead                                                    |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `getAccountLinkStatus()`, `PicoAccountLinkStatus`                 | `ISignInClient` has no account-link call. The method returned `'unsupported'` every time.                             | `getAuthorizedScopes()` to read what the user granted the app. |
+| `status` and `message` on the `login()` result, `PicoLoginStatus` | A cancelled sign-in rejects with `CANCELLED` and a failed one rejects, so `'cancelled'` and `'error'` never resolved. | `try` / `catch` around `login()`.                              |
+| `code` on the `login()` result                                    | It held `SignInResponse.authCode`, which a token sign-in does not ask for.                                            | `sendAuthScopesRequest(scopes, 'auth-code')`.                  |
+
+`ISignInClient` in `com.pico.pps:platform-service-auth:1.1.2` has ten methods
+(`signIn`, `getIDTokenInfo`, `signOut`, `sendAuthScopesRequest`,
+`cancelAuthorization`, `getUserInfo`, `getAccessToken`, `requestAuthScopes`,
+`getAuthorizedScopes`, `isAdult`) and none reports an account link.
+
+### Changed in 3.0
 
 - `login()` resolves `{ userId?, accessToken? }`. `status`, `code`, `message`
   and the `PicoLoginStatus` type are gone: a cancelled sign-in rejects with
@@ -166,17 +181,9 @@ PICO SDK logs the token and the response body to logcat during this call.
   `userId` and `displayName` are optional. They read `''` when PPS left them
   unset. Checks such as `if (result.authCode)` keep working.
 - `getUserProfile()` rejects with `NOT_SIGNED_IN` when PPS returns a user with
-  no open user id. It resolved `userId: ''`.
-
-### Removed in 3.0.0
-
-`getAccountLinkStatus()` and the `PicoAccountLinkStatus` type are gone. The call
-resolved the constant `'unsupported'`: `ISignInClient` in
-`com.pico.pps:platform-service-auth:1.1.2` has ten methods (`signIn`,
-`getIDTokenInfo`, `signOut`, `sendAuthScopesRequest`, `cancelAuthorization`,
-`getUserInfo`, `getAccessToken`, `requestAuthScopes`, `getAuthorizedScopes`,
-`isAdult`) and none reports an account link. To learn what the user has granted
-this app, call `getAuthorizedScopes()`.
+  no open user id. It resolved `userId: ''`. `getAccessToken()` does the same
+  for an empty token.
+- New `getIDTokenInfo(idToken, isOverseas)`.
 
 ## Runtime diagnostics
 
