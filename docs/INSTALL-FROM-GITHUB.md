@@ -77,7 +77,7 @@ npm also reports missing peers, so list the peers the same way as for pnpm.
 
 The branch was first cut from 57.0.3, whose only patch turns on `buildFeatures.buildConfig`: AGP 9 stopped generating `BuildConfig` by default, and the module reads `BuildConfig.META_HORIZON_APP_ID`.
 
-`example/package.json` now pins `expo-horizon-core@58.1.0`, which turns on `buildConfig` itself. Its `android/build.gradle` still uses the `lintOptions` block that AGP 9 removed, so `scripts/patches/android/expo-horizon-core@58.1.0.patch` renames it to `lint`. The example's postinstall and `scripts/build-release-branches.mjs` apply that same file through `scripts/lib/android-patches.cjs`, so the next `release/horizon-core` cut from 58.0.1 ships with `lint`. The release build fails if `lintOptions` is still there after patching. The first push to `main` that carries the 58.0.1 pin moves the branch from 57.0.3 to 58.0.1. To stay on 57.0.3, pin the last 57.0.3 release commit SHA (see [Pinning a commit](#pinning-a-commit)).
+`example/package.json` now pins `expo-horizon-core@59.0.0`, which turns on `buildConfig` itself. Its `android/build.gradle` still uses the `lintOptions` block that AGP 9 removed, so `scripts/patches/android/expo-horizon-core@59.0.0.patch` renames it to `lint`. The example's postinstall and `scripts/build-release-branches.mjs` apply that same file through `scripts/lib/android-patches.cjs`, so the next `release/horizon-core` cut from 58.0.1 ships with `lint`. The release build fails if `lintOptions` is still there after patching. The first push to `main` that carries the 58.0.1 pin moves the branch from 57.0.3 to 58.0.1. To stay on 57.0.3, pin the last 57.0.3 release commit SHA (see [Pinning a commit](#pinning-a-commit)).
 
 ## Native code
 

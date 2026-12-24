@@ -237,7 +237,7 @@ for (const [name, w] of selected) {
 
   // AGP 9 fixes: buildConfig for 57.x, and the same
   // scripts/patches/android/expo-horizon-core@<version>.patch the example's
-  // postinstall applies (58.1.0 renames lintOptions to lint).
+  // postinstall applies (59.0.0 renames lintOptions to lint).
   prepareHorizonCore(stageDir, version);
   // Quest-flavor extras (packages/expo-horizon-quest) ride along under quest/,
   // and app.plugin.js runs upstream first, then them, from one plugin entry.
