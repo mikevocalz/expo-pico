@@ -53,18 +53,21 @@ class HybridPicoNotifications : HybridPicoNotificationsSpec() {
   override fun requestPermissions(): Promise<NotificationPermissionResult> =
     NotificationPermission.request()
 
+  /**
+   * `register(appId, callback)` needs the app's PICO app ID: `PPSPushClientImpl`
+   * answers an empty one with `onFailed("101", "appId is empty!")` and reads
+   * nothing from the manifest itself. The three-argument overload is
+   * deprecated; it drops its second argument (`appSec`) and calls this one.
+   */
   override fun registerForPushNotifications(): Promise<NotificationToken> {
     val push = client
       ?: return Promise.rejected(PicoPps.unavailable("registerForPushNotifications"))
+    val context = PicoPps.context()
+      ?: return Promise.rejected(PicoPps.unavailable("registerForPushNotifications"))
     val promise = Promise<NotificationToken>()
     try {
-      // The two string arguments are the app's push channel identifiers.
-      // PPS reads them from the manifest metadata that expo-pico-core's
-      // plugin writes, so empty strings mean "use what is configured"
-      // rather than "unset".
       push.register(
-        "",
-        "",
+        context.requirePicoAppId(),
         object : IRegisterPPSPushCallback {
           override fun onSuccess(token: String) {
             promise.resolve(

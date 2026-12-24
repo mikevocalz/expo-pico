@@ -136,7 +136,7 @@ class HybridPicoSubscription : HybridPicoSubscriptionSpec() {
       .then { product ->
         val extras = options.promoCode?.let { mapOf("promoCode" to it) } ?: emptyMap()
         iap.purchaseProduct(product, extras)
-          .bridge("subscribe") { }
+          .bridge("subscribe", ::PicoPurchaseCancelledException) { }
           .then { promise.resolve(Unit) }
           .catch { promise.reject(it) }
       }
