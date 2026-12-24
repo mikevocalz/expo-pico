@@ -10,7 +10,7 @@ Every status below follows that rule, which is the owner's. Each item has one of
 - YELLOW — implemented but awaiting external validation
 - RED — incomplete or failing
 
-CI evidence: run [51514810298](https://github.com/mikevocalz/expo-pico/actions/runs/51514810298) on [`dd12fb56`](https://github.com/mikevocalz/expo-pico/commit/dd12fb56), 2026-12-24 (UTC), the latest `CI` run on `main` when this page was written. All eight jobs passed.
+CI evidence: run [51596433395](https://github.com/mikevocalz/expo-pico/actions/runs/51596433395) on [`1d4a24a2`](https://github.com/mikevocalz/expo-pico/commit/1d4a24a2), 2026-12-24 (UTC), the latest `CI` run on `main` when this page was written. All eight jobs passed.
 
 Nothing in this work has been run on a PICO headset or on the PICO emulator. CI compiles and links
 the Android app for the mobile, quest and pico flavors, runs the unit, script, contract and pack
@@ -42,8 +42,8 @@ against the Viro runtime." Items 9 and 11 are judged against that sentence, the 
 | 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                                         |
 | 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | `@reactvision/react-viro@3.6.0` builds and its bridge has JVM tests; nothing has rendered on a headset at this version                                    |
 | 15  | Native Android configuration | GREEN — implemented and verified                      | Plugin tests, Gradle guard tests and manifest and library checks on the built APKs all pass in CI                                                         |
-| 16  | Automated tests              | GREEN — implemented and verified                      | Every suite passes in run 51514810298; none of them touches a device                                                                                      |
-| 17  | CI workflows                 | RED — incomplete or failing                           | `CI` and `Release branches` are green on `dd12fb56`; `Version Packages` fails on every merge to `main` because a repository setting is off                |
+| 16  | Automated tests              | GREEN — implemented and verified                      | Every suite passes in run 51596433395; none of them touches a device                                                                                      |
+| 17  | CI workflows                 | RED — incomplete or failing                           | `CI` and `Release branches` are green on `1d4a24a2`; `Version Packages` fails on every merge to `main` because a repository setting is off                |
 | 18  | OS 5 hardware acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:device` exists and is tested against mocks; it has not been run on a headset                                                             |
 | 19  | OS 6 emulator acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:emulator` exists and is tested against mocks; it has not been run on an emulator                                                         |
 | 20  | Documentation                | YELLOW — implemented but awaiting external validation | The README, the docs and the docs site are checked and built in CI; GitHub Pages is not enabled on the repository, so the site is not deployed            |
@@ -52,7 +52,7 @@ Six items are GREEN, eleven are YELLOW and three are RED.
 
 ## CI jobs used as evidence
 
-All from run [51514810298](https://github.com/mikevocalz/expo-pico/actions/runs/51514810298) on `dd12fb56`.
+All from run [51596433395](https://github.com/mikevocalz/expo-pico/actions/runs/51596433395) on `1d4a24a2`.
 
 | Job                                | What it proves                                                                                                                                                           | Result  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
@@ -65,14 +65,14 @@ All from run [51514810298](https://github.com/mikevocalz/expo-pico/actions/runs/
 | [release-consumer (npm)][rc-npm]   | a fresh app installs the packed packages with npm and survives clean prebuilds                                                                                           | success |
 | [release-consumer (pnpm)][rc-pnpm] | a fresh app installs the packed packages with pnpm and assembles                                                                                                         | success |
 
-[verify]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204512006
-[android]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204511991
-[pico]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204512124
-[contract]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204512047
-[skills]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204512191
-[eskiu]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204511637
-[rc-npm]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159207210983
-[rc-pnpm]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159207211035
+[verify]: https://github.com/mikevocalz/expo-pico/actions/runs/51596433395/job/159474203087
+[android]: https://github.com/mikevocalz/expo-pico/actions/runs/51596433395/job/159474202897
+[pico]: https://github.com/mikevocalz/expo-pico/actions/runs/51596433395/job/159474202656
+[contract]: https://github.com/mikevocalz/expo-pico/actions/runs/51596433395/job/159474202959
+[skills]: https://github.com/mikevocalz/expo-pico/actions/runs/51596433395/job/159474203110
+[eskiu]: https://github.com/mikevocalz/expo-pico/actions/runs/51596433395/job/159474203240
+[rc-npm]: https://github.com/mikevocalz/expo-pico/actions/runs/51596433395/job/159476841577
+[rc-pnpm]: https://github.com/mikevocalz/expo-pico/actions/runs/51596433395/job/159476841488
 
 ## 1. PICO CLI 1.0 integration
 
@@ -404,19 +404,19 @@ fails is failing whatever the cause, so the rule gives RED until a run on `main`
 
 - Exists: `.github/workflows/ci.yml`, `release-branches.yml`, `version-pr.yml`, plus `release.yml`,
   `prerelease.yml` and the lockfile refresh workflow.
-- Evidence, from the last 40 workflow runs on `main` up to `dd12fb56`:
-  - `CI`: 12 of 14 runs succeeded, the latest on `dd12fb56`
-    ([51514810298](https://github.com/mikevocalz/expo-pico/actions/runs/51514810298)). It failed
+- Evidence, from the last 40 workflow runs on `main` up to `1d4a24a2`:
+  - `CI`: 11 of 13 runs succeeded, the latest on `1d4a24a2`
+    ([51596433395](https://github.com/mikevocalz/expo-pico/actions/runs/51596433395)). It failed
     on `1ba478aa`
     ([51502891781](https://github.com/mikevocalz/expo-pico/actions/runs/51502891781)) and
     `37d32f6c` ([51499305162](https://github.com/mikevocalz/expo-pico/actions/runs/51499305162)):
     in both, the Gradle guard tests in `verify` could not download from Maven Central, which
     answered `429 Too Many Requests`.
-  - `Release branches`: 10 of 13 succeeded and 3 were cancelled by a newer push. The latest is a
-    success on `dd12fb56`
-    ([51514810317](https://github.com/mikevocalz/expo-pico/actions/runs/51514810317)).
+  - `Release branches`: 11 of 14 succeeded and 3 were cancelled by a newer push. The latest is a
+    success on `1d4a24a2`
+    ([51596433446](https://github.com/mikevocalz/expo-pico/actions/runs/51596433446)).
   - `Version Packages`: 10 failures, 3 runs cancelled by a newer push, no success. The latest is
-    [51514810276](https://github.com/mikevocalz/expo-pico/actions/runs/51514810276) on `dd12fb56`:
+    [51596433538](https://github.com/mikevocalz/expo-pico/actions/runs/51596433538) on `1d4a24a2`:
     `GitHub Actions is not permitted to create or approve pull requests.`
 - Missing: the repository setting is off
   (`gh api repos/mikevocalz/expo-pico/actions/permissions/workflow` returns
@@ -493,7 +493,7 @@ item for its own class of target.
 | 10  | On a PICO OS 6 target: `yarn pico:app-function validate --device SERIAL --json > EVIDENCE/app-function-validate.json`, then `invoke --device SERIAL --function getRuntimeInfo --json > EVIDENCE/app-function-invoke.json` | both JSON files                                                                       |
 | 11  | No command moves it. Build the separate Spatial SDK adapter or profile, build an inspector for Viro's scene graph, or strike the item as not applicable to an Expo/Viro app                                               | the adapter and its tests, or the owner's decision, recorded here                     |
 | 14  | A passing item 18 run, plus a headset pass of the device runbook for passthrough, haptics, hand tracking and foveation at react-viro 3.6.0                                                                                | the item 18 files and the runbook results                                             |
-| 17  | Turn on Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests", then `gh run rerun 51514810276 -R mikevocalz/expo-pico`                                                                | the URL of a green `Version Packages` run on `main`, in item 17                       |
+| 17  | Turn on Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests", then `gh run rerun 51596433538 -R mikevocalz/expo-pico`                                                                | the URL of a green `Version Packages` run on `main`, in item 17                       |
 | 18  | `PICO_APP_ID=<id> yarn pico:build --prebuild`, then `yarn pico:acceptance:device --device SERIAL --skip-build --json` on a PICO OS 5 headset                                                                              | `EVIDENCE/device-report.json`, `device-launch.png`, `interact/after-enter-xr.png`     |
 | 19  | `PICO_XR_MODE=pico-swan yarn pico:build --prebuild`, then `yarn pico:acceptance:emulator --avd NAME --skip-build --json`                                                                                                  | `EVIDENCE/emulator-report.json`, `emulator-launch.png`, `interact/after-enter-xr.png` |
 | 20  | Settings > Pages > Source: GitHub Actions, then run the `docs-pages.yml` workflow                                                                                                                                         | the deployed URL and the green run, in item 20                                        |
