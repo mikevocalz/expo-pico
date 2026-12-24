@@ -1,2 +1,2 @@
-export type { IapProductType, IapProduct, IapPurchase, ConsumeResult, PurchaseResult, } from './PicoIap.nitro';
+export type { IapProduct, IapPurchase } from './PicoIap.nitro';
 //# sourceMappingURL=types.d.ts.map

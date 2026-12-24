@@ -11,6 +11,8 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
@@ -22,10 +24,10 @@ namespace margelo::nitro::expopico::iap {
   struct JIapPurchase final : public jni::JavaClass<JIapPurchase> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/iap/IapPurchase;";
 
-    static jni::local_ref<JIapPurchase> create(jni::alias_ref<jni::JString> sku, jni::alias_ref<jni::JString> orderId, jni::alias_ref<jni::JString> purchaseToken, jdouble purchasedAtMs, jboolean isConsumed) {
+    static jni::local_ref<JIapPurchase> create(jni::alias_ref<jni::JString> sku, jni::alias_ref<JOptional<jni::JString>> purchaseId, jni::alias_ref<JOptional<jni::JDouble>> grantTime, jni::alias_ref<JOptional<jni::JDouble>> expirationTime, jni::alias_ref<JOptional<jni::JString>> outerId, jni::alias_ref<JOptional<jni::JString>> orderComment) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JIapPurchase(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jdouble, jboolean)>("fromCpp");
-      return create(clazz, sku, orderId, purchaseToken, purchasedAtMs, isConsumed);
+      static const auto create = clazz->getStaticMethod<JIapPurchase(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, sku, purchaseId, grantTime, expirationTime, outerId, orderComment);
     }
 
     jni::local_ref<jni::JString> getSku() const {
@@ -33,23 +35,28 @@ namespace margelo::nitro::expopico::iap {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getOrderId() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("orderId");
+    jni::local_ref<JOptional<jni::JString>> getPurchaseId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("purchaseId");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getPurchaseToken() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("purchaseToken");
+    jni::local_ref<JOptional<jni::JDouble>> getGrantTime() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("grantTime");
       return getFieldValue(field);
     }
 
-    jdouble getPurchasedAtMs() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("purchasedAtMs");
+    jni::local_ref<JOptional<jni::JDouble>> getExpirationTime() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("expirationTime");
       return getFieldValue(field);
     }
 
-    jboolean getIsConsumed() const {
-      static const auto field = javaClassStatic()->getField<jboolean>("isConsumed");
+    jni::local_ref<JOptional<jni::JString>> getOuterId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("outerId");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getOrderComment() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("orderComment");
       return getFieldValue(field);
     }
   };

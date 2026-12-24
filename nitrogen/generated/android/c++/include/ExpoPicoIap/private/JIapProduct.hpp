@@ -11,9 +11,10 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <ExpoPicoIap/private/JIapProductType.hpp>
 
 namespace margelo::nitro::expopico::iap {
 
@@ -23,10 +24,10 @@ namespace margelo::nitro::expopico::iap {
   struct JIapProduct final : public jni::JavaClass<JIapProduct> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/iap/IapProduct;";
 
-    static jni::local_ref<JIapProduct> create(jni::alias_ref<jni::JString> sku, jni::alias_ref<jni::JString> title, jni::alias_ref<jni::JString> description, jni::alias_ref<jni::JString> formattedPrice, jdouble priceMicros, jni::alias_ref<jni::JString> currency, jni::alias_ref<JIapProductType> type) {
+    static jni::local_ref<JIapProduct> create(jni::alias_ref<jni::JString> sku, jni::alias_ref<JOptional<jni::JString>> title, jni::alias_ref<JOptional<jni::JString>> description, jni::alias_ref<JOptional<jni::JString>> formattedPrice, jni::alias_ref<JOptional<jni::JString>> price, jni::alias_ref<JOptional<jni::JDouble>> priceMicros, jni::alias_ref<JOptional<jni::JString>> currency, jni::alias_ref<JOptional<jni::JBoolean>> isContinuous) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JIapProduct(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jdouble, jni::alias_ref<jni::JString>, jni::alias_ref<JIapProductType>)>("fromCpp");
-      return create(clazz, sku, title, description, formattedPrice, priceMicros, currency, type);
+      static const auto create = clazz->getStaticMethod<JIapProduct(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JBoolean>>)>("fromCpp");
+      return create(clazz, sku, title, description, formattedPrice, price, priceMicros, currency, isContinuous);
     }
 
     jni::local_ref<jni::JString> getSku() const {
@@ -34,33 +35,38 @@ namespace margelo::nitro::expopico::iap {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getTitle() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("title");
+    jni::local_ref<JOptional<jni::JString>> getTitle() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("title");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDescription() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("description");
+    jni::local_ref<JOptional<jni::JString>> getDescription() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("description");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getFormattedPrice() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("formattedPrice");
+    jni::local_ref<JOptional<jni::JString>> getFormattedPrice() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("formattedPrice");
       return getFieldValue(field);
     }
 
-    jdouble getPriceMicros() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("priceMicros");
+    jni::local_ref<JOptional<jni::JString>> getPrice() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("price");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getCurrency() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("currency");
+    jni::local_ref<JOptional<jni::JDouble>> getPriceMicros() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("priceMicros");
       return getFieldValue(field);
     }
 
-    jni::local_ref<JIapProductType> getType() const {
-      static const auto field = javaClassStatic()->getField<JIapProductType>("type");
+    jni::local_ref<JOptional<jni::JString>> getCurrency() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("currency");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JBoolean>> getIsContinuous() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("isContinuous");
       return getFieldValue(field);
     }
   };

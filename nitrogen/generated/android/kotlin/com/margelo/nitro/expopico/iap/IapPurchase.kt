@@ -22,33 +22,38 @@ data class IapPurchase(
   val sku: String,
   @DoNotStrip
   @Keep
-  val orderId: String,
+  val purchaseId: String?,
   @DoNotStrip
   @Keep
-  val purchaseToken: String,
+  val grantTime: Double?,
   @DoNotStrip
   @Keep
-  val purchasedAtMs: Double,
+  val expirationTime: Double?,
   @DoNotStrip
   @Keep
-  val isConsumed: Boolean
+  val outerId: String?,
+  @DoNotStrip
+  @Keep
+  val orderComment: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is IapPurchase) return false
     return this.sku == other.sku
-      && this.orderId == other.orderId
-      && this.purchaseToken == other.purchaseToken
-      && this.purchasedAtMs.toBits() == other.purchasedAtMs.toBits()
-      && this.isConsumed == other.isConsumed
+      && (this.purchaseId == null && other.purchaseId == null || this.purchaseId != null && other.purchaseId != null && this.purchaseId == other.purchaseId)
+      && (this.grantTime == null && other.grantTime == null || this.grantTime != null && other.grantTime != null && this.grantTime.toBits() == other.grantTime.toBits())
+      && (this.expirationTime == null && other.expirationTime == null || this.expirationTime != null && other.expirationTime != null && this.expirationTime.toBits() == other.expirationTime.toBits())
+      && (this.outerId == null && other.outerId == null || this.outerId != null && other.outerId != null && this.outerId == other.outerId)
+      && (this.orderComment == null && other.orderComment == null || this.orderComment != null && other.orderComment != null && this.orderComment == other.orderComment)
   }
 
   override fun hashCode(): Int {
     var result = this.sku.hashCode()
-    result = 31 * result + this.orderId.hashCode()
-    result = 31 * result + this.purchaseToken.hashCode()
-    result = 31 * result + this.purchasedAtMs.hashCode()
-    result = 31 * result + this.isConsumed.hashCode()
+    result = 31 * result + (if (this.purchaseId != null) this.purchaseId.hashCode() else 0)
+    result = 31 * result + (if (this.grantTime != null) this.grantTime.hashCode() else 0)
+    result = 31 * result + (if (this.expirationTime != null) this.expirationTime.hashCode() else 0)
+    result = 31 * result + (if (this.outerId != null) this.outerId.hashCode() else 0)
+    result = 31 * result + (if (this.orderComment != null) this.orderComment.hashCode() else 0)
     return result
   }
 
@@ -60,8 +65,8 @@ data class IapPurchase(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(sku: String, orderId: String, purchaseToken: String, purchasedAtMs: Double, isConsumed: Boolean): IapPurchase {
-      return IapPurchase(sku, orderId, purchaseToken, purchasedAtMs, isConsumed)
+    private fun fromCpp(sku: String, purchaseId: String?, grantTime: Double?, expirationTime: Double?, outerId: String?, orderComment: String?): IapPurchase {
+      return IapPurchase(sku, purchaseId, grantTime, expirationTime, outerId, orderComment)
     }
   }
 }

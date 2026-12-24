@@ -23,9 +23,10 @@ async function getProducts(skus) {
     (0, platform_service_common_1.guardService)(isIapAvailable(), PKG, 'getProducts');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getProducts', native().getProducts(skus));
 }
-async function consumePurchase(purchaseToken) {
+/** Consumes the purchased product `sku` so it can be bought again. */
+async function consumePurchase(sku) {
     (0, platform_service_common_1.guardService)(isIapAvailable(), PKG, 'consumePurchase');
-    return (0, platform_service_common_1.wrapNativeCall)(PKG, 'consumePurchase', native().consumePurchase(purchaseToken));
+    await (0, platform_service_common_1.wrapNativeCall)(PKG, 'consumePurchase', native().consumePurchase(sku));
 }
 async function getPurchaseHistory() {
     (0, platform_service_common_1.guardService)(isIapAvailable(), PKG, 'getPurchaseHistory');
@@ -35,7 +36,7 @@ async function isProductPurchased(sku) {
     (0, platform_service_common_1.guardService)(isIapAvailable(), PKG, 'isProductPurchased');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'isProductPurchased', native().isProductPurchased(sku));
 }
-/** Seam — PICO requires the OS storefront UI; no headless purchase path exists. */
+/** Opens the PICO purchase dialog for `sku`. Rejects with `PURCHASE_CANCELLED` when the user closes it. */
 async function purchase(sku) {
     (0, platform_service_common_1.guardService)(isIapAvailable(), PKG, 'purchase');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'purchase', native().purchase(sku));

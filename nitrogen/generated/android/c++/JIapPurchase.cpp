@@ -8,6 +8,8 @@
 #include <ExpoPicoIap/private/JIapPurchase.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
@@ -17,16 +19,17 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::iap::JIapPurchase> JSIConverter<jni::local_ref<margelo::nitro::expopico::iap::JIapPurchase>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::iap::JIapPurchase::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "orderId"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "purchaseToken"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "purchasedAtMs"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isConsumed"))));
+    return margelo::nitro::expopico::iap::JIapPurchase::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "purchaseId"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "grantTime"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "expirationTime"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "outerId"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "orderComment"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::iap::JIapPurchase>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::iap::JIapPurchase> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "sku"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getSku()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "orderId"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getOrderId()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "purchaseToken"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getPurchaseToken()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "purchasedAtMs"), JSIConverter<jdouble>::toJSI(runtime, value->getPurchasedAtMs()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "isConsumed"), JSIConverter<jboolean>::toJSI(runtime, value->getIsConsumed()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "purchaseId"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getPurchaseId()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "grantTime"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getGrantTime()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "expirationTime"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getExpirationTime()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "outerId"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getOuterId()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "orderComment"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getOrderComment()));
     return object;
   }
 
@@ -34,7 +37,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "orderId"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "purchaseToken"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "purchasedAtMs"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isConsumed")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "purchaseId"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "grantTime"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "expirationTime"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "outerId"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "orderComment")));
   }
 
 } // namespace margelo::nitro
