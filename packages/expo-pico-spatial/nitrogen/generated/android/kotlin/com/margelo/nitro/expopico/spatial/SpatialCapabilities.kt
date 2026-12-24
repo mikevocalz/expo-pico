@@ -19,41 +19,21 @@ import com.facebook.proguard.annotations.DoNotStrip
 data class SpatialCapabilities(
   @DoNotStrip
   @Keep
-  val spaceStates: Boolean,
+  val spatialSdkAvailable: Boolean,
   @DoNotStrip
   @Keep
-  val spatialAnchors: Boolean,
-  @DoNotStrip
-  @Keep
-  val sceneUnderstanding: Boolean,
-  @DoNotStrip
-  @Keep
-  val passthrough: Boolean,
-  @DoNotStrip
-  @Keep
-  val handTracking: Boolean,
-  @DoNotStrip
-  @Keep
-  val spatialSdkAvailable: Boolean
+  val spaceStates: Boolean
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is SpatialCapabilities) return false
-    return this.spaceStates == other.spaceStates
-      && this.spatialAnchors == other.spatialAnchors
-      && this.sceneUnderstanding == other.sceneUnderstanding
-      && this.passthrough == other.passthrough
-      && this.handTracking == other.handTracking
-      && this.spatialSdkAvailable == other.spatialSdkAvailable
+    return this.spatialSdkAvailable == other.spatialSdkAvailable
+      && this.spaceStates == other.spaceStates
   }
 
   override fun hashCode(): Int {
-    var result = this.spaceStates.hashCode()
-    result = 31 * result + this.spatialAnchors.hashCode()
-    result = 31 * result + this.sceneUnderstanding.hashCode()
-    result = 31 * result + this.passthrough.hashCode()
-    result = 31 * result + this.handTracking.hashCode()
-    result = 31 * result + this.spatialSdkAvailable.hashCode()
+    var result = this.spatialSdkAvailable.hashCode()
+    result = 31 * result + this.spaceStates.hashCode()
     return result
   }
 
@@ -65,8 +45,8 @@ data class SpatialCapabilities(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(spaceStates: Boolean, spatialAnchors: Boolean, sceneUnderstanding: Boolean, passthrough: Boolean, handTracking: Boolean, spatialSdkAvailable: Boolean): SpatialCapabilities {
-      return SpatialCapabilities(spaceStates, spatialAnchors, sceneUnderstanding, passthrough, handTracking, spatialSdkAvailable)
+    private fun fromCpp(spatialSdkAvailable: Boolean, spaceStates: Boolean): SpatialCapabilities {
+      return SpatialCapabilities(spatialSdkAvailable, spaceStates)
     }
   }
 }

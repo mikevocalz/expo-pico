@@ -29,5 +29,5 @@ test('comments, tests and out-of-scope packages are ignored', () => {
     findUnbackedSurface('packages/expo-pico-social/src/__tests__/x.test.ts', rejecting),
     []
   );
-  assert.deepEqual(findUnbackedSurface('packages/expo-pico-spatial/src/index.ts', rejecting), []);
+  assert.deepEqual(findUnbackedSurface('packages/expo-pico-core/src/index.ts', rejecting), []);
 });

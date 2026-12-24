@@ -1,6 +1,10 @@
 /**
- * Space state — the top-level context the app is running in.
- * Aligned with PICO OS 6 Spatial SDK spatial container model.
+ * The space the app is in right now, read from the PICO Spatial SDK's
+ * `ContextExt.getSelfSpaceState`.
+ *
+ * - `shared-space`: other apps are visible and this one runs in a WindowContainer.
+ * - `full-space`: the app has the spatial environment to itself.
+ * - `unknown`: the SDK reports `UNKNOWN`, isn't linked, or the device isn't PICO OS 6.
  *
  * @see https://developer.picoxr.com/document/spatial-sdk/learn-about-spatial-containers-and-space-states/
  */
@@ -16,92 +20,39 @@ export type PicoSpaceState = 'shared-space' | 'full-space' | 'unknown';
  */
 export type PicoContainerType = 'window-container' | 'stage' | 'none';
 
-/**
- * Spatial anchor handle — an opaque reference returned by createSpatialAnchor.
- * The actual anchor is managed by the PICO Spatial SDK on the native side.
- *
- * Extension seam: when the PICO Spatial SDK Kotlin bindings are stable and
- * publicly documented with a concrete Expo Module API, this will be replaced
- * by a proper native handle type.
- *
- * @see https://developer.picoxr.com/document/spatial-sdk/spatial-anchor
- */
-export interface SpatialAnchorHandle {
-  /** Opaque anchor ID string returned by the PICO Spatial SDK. */
-  anchorId: string;
-  /** Whether this anchor has been persisted across sessions. */
-  persisted: boolean;
-}
-
-/**
- * 3D pose — position + orientation.
- */
-export interface SpatialPose {
-  position: { x: number; y: number; z: number };
-  orientation: { x: number; y: number; z: number; w: number };
-}
-
-/**
- * Spatial capability flags available at runtime.
- * These reflect what the current device + OS version can do.
- */
+/** What the runtime reports about the PICO Spatial SDK. Both flags are read, not configured. */
 export interface SpatialCapabilities {
-  /** Whether the device supports Shared Space / Full Space APIs. */
-  spaceStates: boolean;
-  /** Whether spatial anchors are supported. */
-  spatialAnchors: boolean;
-  /** Whether scene understanding (plane/mesh detection) is supported. */
-  sceneUnderstanding: boolean;
-  /** Whether video passthrough / mixed reality is available. */
-  passthrough: boolean;
-  /** Whether hand tracking hardware is present. */
-  handTracking: boolean;
-  /**
-   * Whether the Spatial SDK runtime is available on this device.
-   * Will be false on pre-OS6 PICO devices and non-PICO devices.
-   *
-   * Extension seam: actual Spatial SDK availability check requires
-   * PICO Spatial SDK bindings. Until those bindings are publicly
-   * documented with a stable API, this returns false on all devices.
-   */
+  /** `com.pico.spatial.core:core` classes are in this binary. */
   spatialSdkAvailable: boolean;
+  /**
+   * The SDK is linked and `SpatialBuild.isSpatialPlatform()` is true, so
+   * `getSpaceState`, `requestFullSpace` and `exitFullSpace` reach the OS.
+   */
+  spaceStates: boolean;
 }
 
 /**
- * WindowContainer properties that can be set before opening.
- * Subset of properties documented at:
+ * What `setWindowContainerProperties` can change on the WindowContainer
+ * hosting the app's current activity. Sizes are in dp, the unit of
+ * {@linkcode WindowContainerConstraints}.
+ *
  * @see https://developer.picoxr.com/document/spatial-sdk/set-properties-for-window-containers/
  */
 export interface WindowContainerProperties {
-  width?: number;
-  height?: number;
-  /** Depth offset from the default spawn position, in meters. */
-  depthOffset?: number;
-  resizable?: boolean;
+  /** New width. Set together with `heightDp`. */
+  widthDp?: number;
+  /** New height. Set together with `widthDp`. */
+  heightDp?: number;
+  /** `true` minimizes the container, `false` restores it. Needs Full Space. */
+  minimized?: boolean;
 }
 
-export interface ExpoPicoSpatialModuleInterface {
-  spaceState: string;
-  containerType: string;
-  spatialSdkVersion: string | null;
-  capabilities: {
-    spaceStates: boolean;
-    spatialAnchors: boolean;
-    sceneUnderstanding: boolean;
-    passthrough: boolean;
-    handTracking: boolean;
-    spatialSdkAvailable: boolean;
-  };
-  getSpatialSdkProbe(): Promise<Record<string, boolean>>;
-  createSpatialAnchor(pose: SpatialPose): Promise<{
-    id: string;
-    anchorId: string;
-    persisted: boolean;
-    position: { x: number; y: number; z: number };
-    rotation: { x: number; y: number; z: number; w: number };
-  }>;
-  setWindowContainerProperties(props: WindowContainerProperties): Promise<void>;
-  requestFullSpace(): Promise<void>;
+/** The SDK's `getWindowContainerSystemConstraints` for the app's container, in dp. */
+export interface WindowContainerConstraints {
+  minWidthDp: number;
+  maxWidthDp: number;
+  minHeightDp: number;
+  maxHeightDp: number;
 }
 
 /**
@@ -159,39 +110,6 @@ export interface ExpoPicoEyeGazeModuleInterface {
   getEyeGazeSupportState(): TrackingSupportState;
   getGazeSnapshot(): Promise<GazePose | null>;
   isEyeGazeAvailable(): boolean;
-}
-
-/**
- * Scene mesh types.
- *
- * Native returns plain number arrays; JS normalizes to TypedArrays.
- */
-export interface SceneMesh {
-  vertices: Float32Array;
-  indices: Uint32Array;
-  normals?: Float32Array;
-}
-
-export interface SceneMeshRaw {
-  vertices: number[];
-  indices: number[];
-  normals?: number[];
-}
-
-export interface ExpoPicoSceneMeshModuleInterface {
-  sceneMeshAvailable: boolean;
-  getSceneMesh(): Promise<SceneMeshRaw>;
-  isSceneMeshAvailable(): boolean;
-}
-
-/**
- * Face tracking types.
- */
-export type FaceBlendShapes = Record<string, number>;
-
-export interface ExpoPicoFaceTrackingModuleInterface {
-  faceTrackingAvailable: boolean;
-  isFaceTrackingAvailable(): boolean;
 }
 
 /**

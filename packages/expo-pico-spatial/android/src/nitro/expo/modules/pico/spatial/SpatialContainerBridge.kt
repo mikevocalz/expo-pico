@@ -2,7 +2,10 @@ package expo.modules.pico.spatial
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Log
+import com.margelo.nitro.expopico.spatial.WindowContainerConstraints
+import com.margelo.nitro.expopico.spatial.WindowContainerProperties
 import com.pico.spatial.core.platform.SpatialBuild
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -77,16 +80,34 @@ internal object SpatialContainerBridge {
     return true
   }
 
-  private fun recordFailure(what: String, error: Throwable) {
+  /**
+   * The `pico.spatial.sdk_version_string` meta-data the core AAR's manifest
+   * merges into the app, e.g. "6.3.4". Null when the AAR isn't in the build.
+   */
+  fun sdkVersion(context: Context): String? {
+    val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+    return info.metaData?.get("pico.spatial.sdk_version_string")?.toString()
+  }
+
+  /** Why SDK calls can't run, as a rejection for [what]; null when they can. */
+  fun notReadyError(what: String): Throwable? {
+    val current = status
+    if (current.ready) return null
+    val prefix = if (current.sdkLinked) "NOT_SPATIAL_PLATFORM" else "SDK_NOT_LINKED"
+    return IllegalStateException("$prefix: @expo-pico/spatial.$what cannot run here. ${current.reason}")
+  }
+
+  fun recordFailure(what: String, error: Throwable) {
     val message = "$what failed: ${error.javaClass.name}: ${error.message}"
     lastError = message
     Log.w(TAG, message, error)
   }
 
   /**
-   * Opens a WindowContainer named [id] that hosts [target]. The SDK call is
-   * void, so `true` means it returned without throwing, not that the OS has
-   * finished showing the window.
+   * Registers a WindowContainer named [id] hosting [target] with the SDK, if
+   * it is not registered yet, and opens it. The SDK call is void, so `true`
+   * means it returned without throwing, not that the OS has finished showing
+   * the window.
    */
   fun openWindowContainer(
     context: Context,
@@ -105,5 +126,68 @@ internal object SpatialContainerBridge {
     val result = runCatching { SpatialContainerCalls.closeWindowContainer(id, tag) }
     result.exceptionOrNull()?.let { recordFailure("closeWindowContainer('$id')", it) }
     return result.isSuccess
+  }
+
+  /**
+   * `SpatialContainerManager.getWindowContainerSystemConstraints` for the
+   * WindowContainer hosting [activity], in dp. Null when the SDK can't be
+   * asked, holds no container for the activity, or the read throws.
+   */
+  fun windowContainerConstraints(activity: Activity): WindowContainerConstraints? {
+    if (!status.ready) return null
+    try {
+      val limits = SpatialContainerCalls.windowContainerSystemConstraints(activity)
+      return WindowContainerConstraints(
+        minWidthDp = limits[0].toDouble(),
+        maxWidthDp = limits[1].toDouble(),
+        minHeightDp = limits[2].toDouble(),
+        maxHeightDp = limits[3].toDouble(),
+      )
+    } catch (error: Throwable) {
+      recordFailure("getWindowContainerSystemConstraints", error)
+      return null
+    }
+  }
+
+  /**
+   * Resizes, minimizes or restores the WindowContainer hosting [activity].
+   * Returns null on success, otherwise the reason. [inSharedSpace] is read by
+   * the caller because the SDK only minimizes or restores in Full Space.
+   */
+  fun setWindowContainerProperties(
+    activity: Activity,
+    props: WindowContainerProperties,
+    inSharedSpace: Boolean,
+  ): Throwable? {
+    notReadyError("setWindowContainerProperties")?.let { return it }
+    val width = props.widthDp
+    val height = props.heightDp
+    val minimized = props.minimized
+    if ((width == null) != (height == null)) {
+      return IllegalArgumentException("INVALID_ARGUMENT: widthDp and heightDp have to be set together.")
+    }
+    if (minimized != null && inSharedSpace) {
+      return IllegalStateException(
+        "NOT_IN_FULL_SPACE: the SDK minimizes or restores a WindowContainer only while the app is in Full Space."
+      )
+    }
+    try {
+      if (width != null && height != null) {
+        SpatialContainerCalls.resizeWindowContainer(activity, width.toInt(), height.toInt())
+      }
+      if (minimized != null && !SpatialContainerCalls.setWindowContainerMinimized(activity, minimized)) {
+        val call = if (minimized) "minimizeWindowContainerById" else "restoreWindowContainerById"
+        return IllegalStateException("NOT_FOUND: SpatialContainerManager.$call returned false; see logcat.")
+      }
+      return null
+    } catch (error: IllegalStateException) {
+      // retrieveSpatialContainer throws this when the SDK holds no container
+      // for the activity.
+      recordFailure("setWindowContainerProperties", error)
+      return IllegalStateException("NOT_FOUND: ${error.message}", error)
+    } catch (error: Throwable) {
+      recordFailure("setWindowContainerProperties", error)
+      return IllegalStateException("UNKNOWN: ${error.javaClass.name}: ${error.message}", error)
+    }
   }
 }

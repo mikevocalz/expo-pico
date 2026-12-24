@@ -1,16 +1,16 @@
 import { Android, type HybridObject } from 'react-native-nitro-modules';
 
 /**
- * Consolidates the five Expo Modules natives this package used to resolve
- * separately: ExpoPicoSpatial, ExpoPicoEyeGaze, ExpoPicoSceneMesh,
- * ExpoPicoFaceTracking and ExpoPicoBodyTracking. Availability stayed
- * per-surface, so each keeps its own `*Available` flag.
- *
- * Kotlin over the public PICO Spatial SDK 6 Maven artifacts. WindowContainers,
- * eye gaze and body tracking call the SDK; scene mesh, face tracking, anchors,
- * container properties and full-space requests have no native implementation.
+ * Kotlin over the public PICO Spatial SDK 6 Maven artifacts, checked against
+ * `com.pico.spatial.core:core:6.3.4` and `com.pico.spatial.tracking:tracking:6.3.4`.
+ * Every member calls the SDK or reads the runtime. None of it has been run on
+ * a headset or emulator.
  */
 
+/**
+ * `ContextExt.getSelfSpaceState`: `SHARED_SPACE`, `FULL_SPACE`, or `unknown`
+ * when the SDK reports `UNKNOWN`, isn't linked, or isn't on a spatial platform.
+ */
 export type PicoSpaceState = 'shared-space' | 'full-space' | 'unknown';
 export type PicoContainerType = 'window-container' | 'stage' | 'none';
 
@@ -27,35 +27,32 @@ export interface SpatialQuat {
   w: number;
 }
 
-export interface SpatialPose {
-  position: SpatialVec3;
-  orientation: SpatialQuat;
-}
-
-export interface SpatialAnchorResult {
-  id: string;
-  anchorId: string;
-  persisted: boolean;
-  position: SpatialVec3;
-  rotation: SpatialQuat;
-}
-
 export interface SpatialCapabilities {
-  spaceStates: boolean;
-  spatialAnchors: boolean;
-  sceneUnderstanding: boolean;
-  passthrough: boolean;
-  handTracking: boolean;
-  /** False on pre-OS6 PICO devices and everything non-PICO. */
+  /** `com.pico.spatial.core:core` classes are in this APK. */
   spatialSdkAvailable: boolean;
+  /**
+   * The SDK is linked and `SpatialBuild.isSpatialPlatform()` is true, so
+   * `getSpaceState`, `requestFullSpace` and `exitFullSpace` reach the OS.
+   */
+  spaceStates: boolean;
 }
 
+/** Sizes are in dp, the unit of `getWindowContainerSystemConstraints`. */
 export interface WindowContainerProperties {
-  width?: number;
-  height?: number;
-  /** Depth offset from the default spawn position, in metres. */
-  depthOffset?: number;
-  resizable?: boolean;
+  /** New width. Set together with `heightDp`. */
+  widthDp?: number;
+  /** New height. Set together with `widthDp`. */
+  heightDp?: number;
+  /** `true` minimizes the container, `false` restores it. Full Space only. */
+  minimized?: boolean;
+}
+
+/** `SpatialContainerManager.getWindowContainerSystemConstraints` for the app's container. */
+export interface WindowContainerConstraints {
+  minWidthDp: number;
+  maxWidthDp: number;
+  minHeightDp: number;
+  maxHeightDp: number;
 }
 
 /**
@@ -98,17 +95,6 @@ export interface GazePose {
   direction: SpatialVec3;
   /** `EyeTrackingData.timestamp` as the SDK reports it. PICO does not document the unit. */
   timestamp: number;
-}
-
-/**
- * Flat vertex/index buffers. The TS layer normalises these into Float32Array
- * and Uint32Array. Nitro can carry ArrayBuffer directly, which would make this
- * zero-copy — worth doing once the surface is otherwise stable.
- */
-export interface SceneMeshRaw {
-  vertices: number[];
-  indices: number[];
-  normals?: number[];
 }
 
 /** The SDK's `BodyJoint.Index` constants, lowercased with hyphens. */
@@ -168,27 +154,67 @@ export interface SpatialLayoutBridgeStatus {
 export declare class PicoSpatial extends HybridObject {
   constructor();
 
-  // ── Space state + containers ──────────────────────────────────────────────
-  readonly spaceState: PicoSpaceState;
+  // ── Space state ───────────────────────────────────────────────────────────
+  /** The container mode the app was built with (`containerMode` in @expo-pico/core). */
   readonly containerType: PicoContainerType;
+  /** The linked SDK's `pico.spatial.sdk_version_string` manifest value, e.g. `6.3.4`. */
   readonly spatialSdkVersion?: string;
   readonly capabilities: SpatialCapabilities;
 
   /** Classpath probe keyed by a stable name. Synchronous: class lookups only. */
   getSpatialSdkProbe(): Record<string, boolean>;
-  createSpatialAnchor(pose: SpatialPose): Promise<SpatialAnchorResult>;
-  setWindowContainerProperties(props: WindowContainerProperties): Promise<void>;
+
+  /** Reads `ContextExt.getSelfSpaceState`. A method because it calls the OS. */
+  getSpaceState(): PicoSpaceState;
+  /**
+   * Calls `listener` when the space state read after one of these differs
+   * from the last value delivered: a `requestFullSpace` result, an
+   * `exitFullSpace` call, or a `SpatialContainerStateObservable` event of the
+   * Stage `requestFullSpace` opened. SDK 6.3.4 has no space-state callback, so
+   * a change caused by anything else shows in `getSpaceState()` only.
+   * Returns the id for `removeListener`.
+   */
+  addSpaceStateListener(listener: (state: PicoSpaceState) => void): number;
+  /**
+   * Registers a Stage hosting the current activity and opens it with
+   * `SpatialContainerManager.openStageForResult`. Resolves on
+   * `OpenResult.Allowed`, or at once when already in Full Space. Rejects with
+   * `PERMISSION_DENIED` on `OpenResult.NotAllowed`, `UNKNOWN` on
+   * `OpenResult.Failure`, `CANCELLED` when a newer request replaces this one,
+   * and `SDK_NOT_LINKED`, `NOT_SPATIAL_PLATFORM` or `NO_ACTIVITY` up front.
+   */
   requestFullSpace(): Promise<void>;
+  /**
+   * Closes the Stage `requestFullSpace` opened with
+   * `SpatialContainerApis.closeSpatialContainer`. Resolves when that returns
+   * true, or at once when already in Shared Space.
+   */
+  exitFullSpace(): Promise<void>;
 
   // ── WindowContainers (PICO OS 6) ──────────────────────────────────────────
   getLayoutBridgeStatus(): SpatialLayoutBridgeStatus;
   /**
-   * Opens a WindowContainer named `id` hosting the current activity. Returns
+   * Registers a WindowContainer named `id` hosting the current activity with
+   * the SDK, if it isn't registered yet, and opens it. Returns
    * false, never throws, when the SDK isn't linked, the device isn't a
    * spatial platform, there is no activity, or the SDK call throws.
    */
   openWindowContainer(id: string, tag?: string): boolean;
   closeWindowContainer(id: string, tag?: string): boolean;
+
+  /**
+   * Size limits for the WindowContainer hosting the current activity.
+   * Undefined when the SDK can't be asked or holds no container for it.
+   */
+  getWindowContainerConstraints(): WindowContainerConstraints | undefined;
+  /**
+   * Resizes (`SpatialContainerManager.resizeWindowContainer`), minimizes or
+   * restores (`minimizeWindowContainerById` / `restoreWindowContainerById`)
+   * the WindowContainer hosting the current activity. Rejects with
+   * `NOT_FOUND` when the SDK holds no container for it and
+   * `NOT_IN_FULL_SPACE` when `minimized` is set outside Full Space.
+   */
+  setWindowContainerProperties(props: WindowContainerProperties): Promise<void>;
 
   // ── Eye gaze ──────────────────────────────────────────────────────────────
   /** Reads `EyeTrackingProvider.supportState`. A method because it calls the SDK. */
@@ -204,16 +230,6 @@ export declare class PicoSpatial extends HybridObject {
    */
   addGazeListener(listener: (gaze: GazePose) => void): number;
 
-  // ── Scene mesh ────────────────────────────────────────────────────────────
-  readonly sceneMeshAvailable: boolean;
-  getSceneMesh(): Promise<SceneMeshRaw>;
-  addSceneMeshUpdateListener(listener: (mesh: SceneMeshRaw) => void): number;
-
-  // ── Face tracking ─────────────────────────────────────────────────────────
-  readonly faceTrackingAvailable: boolean;
-  /** Blendshape name -> weight. */
-  addFaceListener(listener: (blendShapes: Record<string, number>) => void): number;
-
   // ── Body tracking ─────────────────────────────────────────────────────────
   /** Reads `BodyTrackingProvider.supportState`. A method because it calls the SDK. */
   getBodyTrackingSupportState(): TrackingSupportState;
@@ -224,8 +240,9 @@ export declare class PicoSpatial extends HybridObject {
   addBodyListener(listener: (joints: SpatialBodyJoint[], timestamp: number) => void): number;
 
   /**
-   * Stops delivery to the listener registered under `id`. Removing the last
-   * gaze or body listener stops that provider. Unknown ids are ignored.
+   * Stops delivery to the space-state, gaze or body listener registered under
+   * `id`. Removing the last gaze or body listener stops that provider.
+   * Unknown ids are ignored.
    */
   removeListener(id: number): void;
 }
