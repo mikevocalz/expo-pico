@@ -2,6 +2,8 @@
 
 For native Viro rendering on PICO, see the [Viro + Expo-PICO integration guide](docs/VIRO-PICO-INTEGRATION.md), including the PICO flavor and PICO CLI workflows.
 
+For device, build, log, screenshot and APK checks from the command line or CI, see [PICO CLI automation](docs/PICO-CLI-AUTOMATION.md).
+
 Coding agents: [docs/PICO-AGENT-SKILLS.md](docs/PICO-AGENT-SKILLS.md) installs and verifies the official PICO agent skills (`yarn pico:skills:install`, `yarn pico:skills:verify`).
 
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/pico-wordmark-dark.svg">
@@ -37,7 +39,7 @@ New here? [docs/QUICKSTART.md](./docs/QUICKSTART.md) walks you from a fresh proj
 | [`expo-pico-achievements`](./packages/expo-pico-achievements)   | live        | `AchievementClient.getArchievementClient` (PICO typo intentional): `unlock / addCount / addFields / getAllDefinitions / getProgressByName`                                                                                           |
 | [`expo-pico-leaderboards`](./packages/expo-pico-leaderboards)   | live        | `LeaderboardClient.getLeaderboardClient`: `getLeaderboardArray / getEntries / getEntriesAfterRank / writeEntry`; emulated `getUserEntry`                                                                                             |
 | [`expo-pico-social`](./packages/expo-pico-social)               | partial     | `PicoFriendClient.getFriendClient` (`getFriends / launchFriendRequestFlow / loadAccountInfo`) plus `PicoSocialClient.getSocialClient` (`setPresence / clearPresence / sendInvites`); accept/decline/block/unblock removed in PPS 1.x |
-| [`expo-pico-notifications`](./packages/expo-pico-notifications) | live        | `PPSPushClient.getClientImpl` → `register(appId, fcmToken, IRegisterPPSPushCallback)` via reflection Proxy                                                                                                                           |
+| [`expo-pico-notifications`](./packages/expo-pico-notifications) | live        | `PPSPushClient.getClientImpl` → `register(appId, IRegisterPPSPushCallback)` with the `pvr.app.id` manifest value. Token delivery is not verified on a headset                                                                        |
 | [`expo-pico-spatial`](./packages/expo-pico-spatial)             | partial     | SDK 6 WindowContainer open/close bridge and configuration diagnostics. Anchors, live space transitions and tracking/scene-mesh APIs are unimplemented; native calls reject with `NOT_IMPLEMENTED`.                                   |
 | [`expo-pico-rooms`](./packages/expo-pico-rooms)                 | partial     | PPS 1.x removed dedicated rooms. `getFriendsAndRooms()` / `getRoomInfo()` read the friend discovery feed; every mutating call is `NOT_IN_PPS_1_0`. For create/join run state on Fishjam / Colyseus                                   |
 | [`expo-pico-rtc`](./packages/expo-pico-rtc)                     | unavailable | PPS 1.x removed RTC. Use `@fishjam-cloud/react-native-webrtc`                                                                                                                                                                        |

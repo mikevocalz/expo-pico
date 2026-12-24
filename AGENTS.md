@@ -11,6 +11,7 @@
 ## PICO CLI
 
 - The repository wrapper pins `@picoxr/pico-cli@1.0.0` in `scripts/pico-cli.mjs`. Keep the pin, usage text, tests and documentation aligned.
+- `yarn pico:<command>` (`scripts/pico/`) runs that pinned CLI with input validation, JSON output and CI exit codes; see [docs/PICO-CLI-AUTOMATION.md](docs/PICO-CLI-AUTOMATION.md).
 - The wrapper's device operations require an explicit serial. Preserve argument validation, no-shell process execution, bounded output paths and failure propagation.
 - `pico-cli setup` writes to the user's home. Run it against a real home only when the developer asks, through `yarn pico:skills:install`. Never run it from postinstall, prebuild or repository setup. CI runs it only inside a throwaway `HOME` (the `pico-agent-skills` job).
 - Official skill names and current commands are documented at https://developer.picoxr.com/document/pico-cli/skill-ref/ and https://developer.picoxr.com/document/pico-cli/command-reference/.
@@ -25,32 +26,32 @@ Before PICO device, emulator or CLI work:
 2. On exit 2, run `yarn pico:skills:install --host <host> --region <row|us|cn>` once, then reload the agent session. This changes the developer's home directory, so ask first.
 3. Claude Code also picks the plugin up from `.claude/settings.json` after the developer trusts this folder.
 
-A skill name is not a CLI subcommand. Load a skill through the agent (for example `Use pico-cli-device-target. Identify the connected target.`), then run the repository command it pairs with.
+A skill name is not a CLI subcommand. The `yarn pico:<command>` automation layer ([docs/PICO-CLI-AUTOMATION.md](docs/PICO-CLI-AUTOMATION.md)) is what the skills pair with: load a skill through the agent (for example `Use pico-cli-device-target. Identify the connected target.`), then run the paired command, which validates input and returns JSON and CI exit codes.
 
 ### Which skill for which task
 
 <!-- pico-skills:expo-viro:begin -->
 
-| Task in this repository                                                | Load this skill              | Then run                                                                                   |
-| ---------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------ |
-| Environment check, or a skill is missing                               | `pico-env-doctor`            | `yarn pico:skills:verify`, `yarn pico:doctor`                                              |
-| Find a CLI command or flag the wrapper lacks                           | `pico-cli`                   | `yarn pico:cli <family> --help`, `yarn pico:workflow:list`                                 |
-| Pick the device and learn whether it is a headset or an emulator       | `pico-cli-device-target`     | `yarn pico:devices`                                                                        |
-| Build, install and launch the PICO flavor, read logs, run the emulator | `pico-emulator-usage`        | `yarn example:assemble:pico`, `yarn pico:install`, `yarn pico:launch`, `yarn pico:capture` |
-| Screenshot evidence                                                    | `pico-cli-screenshot`        | `yarn pico:capture`                                                                        |
-| Camera moves, orbits and video                                         | `capture-camera`             | `yarn pico:cli camera --help`                                                              |
-| Frame rate on a physical headset                                       | `pico-app-performance-check` | `yarn pico:launch`, `yarn pico:cli perf --help`                                            |
-| Battery, screen timeout, recenter, clipboard (headset only)            | `pico-app-function`          | `yarn pico:cli app-function --help`                                                        |
-| Operate the 2D panel through accessibility nodes (optional skill)      | `pico-app-interaction`       | `yarn pico:cli interact --help`                                                            |
-| PICO OS, runtime or SDK questions                                      | `knowledge-query`            | `yarn pico:knowledge:list`                                                                 |
-| Launcher icon resources                                                | `pico-project-icon`          | `yarn pico:cli project icon --help`, then `yarn example:prebuild:android`                  |
-| Dimensioned GLB or USD meshes for Viro                                 | `pico-openusd-mesh`          | `yarn pico:skills:verify`                                                                  |
+| Task in this repository                                                | Load this skill              | Then run                                                                                                            |
+| ---------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Environment check, or a skill is missing                               | `pico-env-doctor`            | `yarn pico:skills:verify`, `yarn pico:env`, `yarn pico:doctor`                                                      |
+| Find a CLI command or flag the wrapper lacks                           | `pico-cli`                   | `yarn pico:cli <family> --help`, `yarn pico:workflow:list`                                                          |
+| Pick the device and learn whether it is a headset or an emulator       | `pico-cli-device-target`     | `yarn pico:devices --select`                                                                                        |
+| Build, install and launch the PICO flavor, read logs, run the emulator | `pico-emulator-usage`        | `yarn pico:build`, `yarn pico:install`, `yarn pico:launch`, `yarn pico:run`, `yarn pico:logs`, `yarn pico:artifact` |
+| Screenshot evidence and image comparison                               | `pico-cli-screenshot`        | `yarn pico:screenshot`, `yarn pico:compare`                                                                         |
+| Camera moves, orbits and video                                         | `capture-camera`             | `yarn pico:cli camera --help`                                                                                       |
+| Frame rate on a physical headset                                       | `pico-app-performance-check` | `yarn pico:run`, `yarn pico:cli perf --help`                                                                        |
+| Battery, screen timeout, recenter, clipboard (headset only)            | `pico-app-function`          | `yarn pico:cli app-function --help`                                                                                 |
+| Operate the 2D panel through accessibility nodes (optional skill)      | `pico-app-interaction`       | `yarn pico:cli interact --help`                                                                                     |
+| PICO OS, runtime or SDK questions                                      | `knowledge-query`            | `yarn pico:knowledge:list`, `yarn pico:project`                                                                     |
+| Launcher icon resources                                                | `pico-project-icon`          | `yarn pico:cli project icon --help`, then `yarn pico:build --prebuild`                                              |
+| Dimensioned GLB or USD meshes for Viro                                 | `pico-openusd-mesh`          | `yarn pico:skills:verify`                                                                                           |
 
 <!-- pico-skills:expo-viro:end -->
 
 Rules for these skills here:
 
-- Pass the serial from `yarn pico:devices` to every device command. The wrapper refuses to guess a target.
+- Pass the serial from `yarn pico:devices` to every device command with `--device`. The automation layer refuses to guess a target and refuses `project configure`.
 - `pico-project-icon` and `pico-openusd-mesh` write files. Send their output to a scratch directory, then move assets into the app through the Expo config plugin or the Viro asset path. `example/android` is regenerated by prebuild.
 - `pico-app-interaction` reaches the Android panel activity only. Viro's scene graph publishes no accessibility nodes; report that instead of sending guessed coordinates.
 - `pico-app-performance-check` and `pico-app-function` need a physical headset. Say so when only an emulator is connected.

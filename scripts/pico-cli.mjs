@@ -134,6 +134,20 @@ export function validateResult(result, expectsJson) {
   if (failed) throw new Error(detail || 'PICO CLI reported failure');
 }
 
+// Use Node to run npm's npx entry point: no shell interpolation, including on Windows.
+// scripts/pico/ shares this, so every caller reaches the same pinned release.
+export function npxInvocation(cliArgs) {
+  const args = ['--yes', PICO_CLI_PACKAGE, ...cliArgs];
+  const npmExec = process.env.npm_execpath;
+  const npxEntry = npmExec?.endsWith('npm-cli.js')
+    ? path.join(path.dirname(npmExec), 'npx-cli.js')
+    : null;
+  if (npxEntry && existsSync(npxEntry)) return [process.execPath, [npxEntry, ...args]];
+  if (process.platform === 'win32')
+    throw new Error('On Windows run this script through npm run pico:<command>.');
+  return ['npx', args];
+}
+
 export function main(argv, run = spawnSync) {
   const planned = plan(argv);
   if (planned.help) {
@@ -147,15 +161,8 @@ export function main(argv, run = spawnSync) {
       continue;
     }
     if (job.directory) mkdirSync(job.directory, { recursive: true });
-    // Use Node to run npm's npx entry point: no shell interpolation, including on Windows.
-    const npmExec = process.env.npm_execpath;
-    const npxEntry = npmExec?.endsWith('npm-cli.js')
-      ? path.join(path.dirname(npmExec), 'npx-cli.js')
-      : null;
-    const command = npxEntry && existsSync(npxEntry) ? process.execPath : 'npx';
-    if (process.platform === 'win32' && command === 'npx')
-      throw new Error('On Windows run this script through npm run pico:<command>.');
-    const result = run(command, npxEntry && existsSync(npxEntry) ? [npxEntry, ...args] : args, {
+    const [command, commandArgs] = npxInvocation(job.args);
+    const result = run(command, commandArgs, {
       encoding: 'utf8',
       shell: false,
       maxBuffer: 16 * 1024 * 1024,

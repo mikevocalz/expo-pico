@@ -33,7 +33,7 @@
       "needs": "host",
       "task": "Environment check",
       "use": "Diagnose the CLI, the installed plugin, the agent host and the shared tools before device work, or when a skill is missing.",
-      "pairsWith": ["yarn pico:skills:verify", "yarn pico:doctor"]
+      "pairsWith": ["yarn pico:skills:verify", "yarn pico:env", "yarn pico:doctor"]
     },
     {
       "name": "pico-cli",
@@ -64,10 +64,12 @@
       "task": "Build, install, launch, logs and emulator",
       "use": "Install and launch the PICO flavor APK, read logcat and files, and manage the emulator lifecycle.",
       "pairsWith": [
-        "yarn example:assemble:pico",
+        "yarn pico:build",
         "yarn pico:install",
         "yarn pico:launch",
-        "yarn pico:capture"
+        "yarn pico:run",
+        "yarn pico:logs",
+        "yarn pico:artifact"
       ]
     },
     {
@@ -78,7 +80,7 @@
       "needs": "device-or-emulator",
       "task": "Screenshots",
       "use": "Capture and validate a still image of the running app as evidence.",
-      "pairsWith": ["yarn pico:capture"]
+      "pairsWith": ["yarn pico:screenshot", "yarn pico:compare"]
     },
     {
       "name": "capture-camera",
@@ -98,7 +100,7 @@
       "needs": "device",
       "task": "Performance",
       "use": "Sample average FPS of the running Viro and OpenXR app on a physical headset. It does not measure on the emulator.",
-      "pairsWith": ["yarn pico:launch", "yarn pico:cli"]
+      "pairsWith": ["yarn pico:run", "yarn pico:cli"]
     },
     {
       "name": "pico-app-function",
@@ -128,7 +130,7 @@
       "needs": "host",
       "task": "PICO SDK and OS questions",
       "use": "Check an API or behavior against a PICO OS, runtime or SDK version. Keep OS 5 OpenXR and OS 6 Spatial answers apart.",
-      "pairsWith": ["yarn pico:knowledge:list"]
+      "pairsWith": ["yarn pico:knowledge:list", "yarn pico:project"]
     },
     {
       "name": "pico-project-icon",
@@ -138,7 +140,7 @@
       "needs": "host",
       "task": "Launcher icons",
       "use": "Generate layered Android launcher icon resources into a scratch directory, then wire them through the Expo config plugin. Do not write into example/android, which prebuild regenerates.",
-      "pairsWith": ["yarn pico:cli", "yarn example:prebuild:android"]
+      "pairsWith": ["yarn pico:cli", "yarn pico:build"]
     },
     {
       "name": "pico-openusd-mesh",

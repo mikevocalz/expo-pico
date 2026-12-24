@@ -79,7 +79,7 @@ class HybridPicoIap : HybridPicoIapSpec() {
       }
       .then { product ->
         iap.purchaseProduct(product, emptyMap())
-          .bridge("purchase") { response ->
+          .bridge("purchase", ::PicoPurchaseCancelledException) { response ->
             val purchased = response.purchasedProduct
               ?: throw IllegalStateException("purchase returned no purchased product")
             PurchaseResult(

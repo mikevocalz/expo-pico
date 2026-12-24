@@ -67,3 +67,7 @@ docs/VIRO-ON-PICO.md
 docs/example/
 docs/release/
 docs/validation/
+
+# PICO automation output and test scratch
+/artifacts/
+/pico-automation-test-*/
