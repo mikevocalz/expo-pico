@@ -131,6 +131,12 @@ const NATIVE_PREFIX_ALIASES = {
     NO_ACTIVITY: exports.PicoErrorCode.INITIALIZATION_FAILED,
     // The app manifest has no `pvr.app.id`, so the push client cannot register.
     PICO_APP_ID_MISSING: exports.PicoErrorCode.INITIALIZATION_FAILED,
+    // PICO Spatial SDK tracking support states, from @expo-pico/spatial.
+    NOT_IN_FULL_SPACE: exports.PicoErrorCode.NOT_SUPPORTED,
+    DEVICE_NOT_SUPPORTED: exports.PicoErrorCode.NOT_SUPPORTED,
+    NOT_SPATIAL_PLATFORM: exports.PicoErrorCode.NOT_SUPPORTED,
+    WITHOUT_PERMISSION: exports.PicoErrorCode.PERMISSION_DENIED,
+    SDK_NOT_LINKED: exports.PicoErrorCode.SERVICE_UNAVAILABLE,
 };
 /**
  * `PREFIX: detail`, optionally behind the Java class name. Nitro rejects a
