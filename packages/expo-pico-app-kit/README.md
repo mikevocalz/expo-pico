@@ -24,8 +24,10 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
   isn't on the classpath — haptics is one of the few surfaces still
   gated by the legacy AAR rather than the modern PPS Maven artifacts.
 - `onGaze / onSceneMeshUpdate / onFace / onBody`. Event listeners
-  that return a `Subscription` (or a `NULL_SUB` no-op when the
-  Spatial SDK is absent).
+  that return a `Subscription` (or a `NULL_SUB` no-op when
+  `@expo-pico/spatial` is absent). `onGaze` and `onBody` deliver once
+  the PICO Spatial SDK reports the stream as supported; the other two
+  have no native delivery yet. `getGazeSnapshot()` returns a Promise.
 - `createAnchor / requestFullSpace / setWindowContainerProperties`.
   Async Spatial SDK calls. Return `null` or `false` instead of
   throwing when the SDK isn't on the classpath.

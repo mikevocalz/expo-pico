@@ -10,6 +10,7 @@
 #include <fbjni/fbjni.h>
 #include <NitroModules/JSIConverter.hpp>
 #include <ExpoPicoSpatial/private/JSpatialVec3.hpp>
+#include <ExpoPicoSpatial/private/JSpatialQuat.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
@@ -21,14 +22,19 @@ namespace margelo::nitro::expopico::spatial {
   struct JGazePose final : public jni::JavaClass<JGazePose> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/spatial/GazePose;";
 
-    static jni::local_ref<JGazePose> create(jni::alias_ref<JSpatialVec3> position, jni::alias_ref<JSpatialVec3> direction, jboolean valid) {
+    static jni::local_ref<JGazePose> create(jni::alias_ref<JSpatialVec3> position, jni::alias_ref<JSpatialQuat> rotation, jni::alias_ref<JSpatialVec3> direction, jdouble timestamp) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JGazePose(jni::alias_ref<JSpatialVec3>, jni::alias_ref<JSpatialVec3>, jboolean)>("fromCpp");
-      return create(clazz, position, direction, valid);
+      static const auto create = clazz->getStaticMethod<JGazePose(jni::alias_ref<JSpatialVec3>, jni::alias_ref<JSpatialQuat>, jni::alias_ref<JSpatialVec3>, jdouble)>("fromCpp");
+      return create(clazz, position, rotation, direction, timestamp);
     }
 
     jni::local_ref<JSpatialVec3> getPosition() const {
       static const auto field = javaClassStatic()->getField<JSpatialVec3>("position");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JSpatialQuat> getRotation() const {
+      static const auto field = javaClassStatic()->getField<JSpatialQuat>("rotation");
       return getFieldValue(field);
     }
 
@@ -37,8 +43,8 @@ namespace margelo::nitro::expopico::spatial {
       return getFieldValue(field);
     }
 
-    jboolean getValid() const {
-      static const auto field = javaClassStatic()->getField<jboolean>("valid");
+    jdouble getTimestamp() const {
+      static const auto field = javaClassStatic()->getField<jdouble>("timestamp");
       return getFieldValue(field);
     }
   };

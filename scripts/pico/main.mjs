@@ -10,7 +10,9 @@ import { EXIT, PicoError, createContext, parse } from './core.mjs';
 import { build, devices, install, launch, run } from './device.mjs';
 import { env } from './env.mjs';
 import { compare, screenshot } from './image.mjs';
+import { accessibility, interact } from './interact.mjs';
 import { logs } from './logs.mjs';
+import { perf } from './perf.mjs';
 import { project } from './project.mjs';
 
 export const COMMANDS = {
@@ -24,6 +26,9 @@ export const COMMANDS = {
   logs,
   screenshot,
   compare,
+  perf,
+  accessibility,
+  interact,
   artifact,
 };
 

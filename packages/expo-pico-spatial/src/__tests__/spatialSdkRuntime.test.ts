@@ -17,6 +17,22 @@ describe('PICO Spatial SDK runtime block', () => {
     expect(out).toContain('includeGroup "com.pico.spatial.foundation"');
   });
 
+  it('links the tracking artifact next to core, behind its own repository group', () => {
+    const out = applySpatialSdkRuntimeBlock(APP_GRADLE);
+    expect(out).toContain('add(configuration, "com.pico.spatial.tracking:tracking:6.3.4")');
+    expect(out).toContain('includeGroup "com.pico.spatial.tracking"');
+  });
+
+  it('adds the tracking artifact to a block written before it was linked', () => {
+    const withoutTracking = renderSpatialSdkRuntimeBlock('6.2.8')
+      .split('\n')
+      .filter((line) => !line.includes('com.pico.spatial.tracking'))
+      .join('\n');
+    expect(applySpatialSdkRuntimeBlock(APP_GRADLE + withoutTracking)).toBe(
+      applySpatialSdkRuntimeBlock(APP_GRADLE)
+    );
+  });
+
   it('is applied once', () => {
     const once = applySpatialSdkRuntimeBlock(APP_GRADLE);
     expect(applySpatialSdkRuntimeBlock(once)).toBe(once);

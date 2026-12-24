@@ -19,6 +19,25 @@ export const CLI_CONTRACT = [
     path: ['capture', 'screenshot'],
     flags: ['--device', '--out', '--replace', '--spatial', '--size', '--text', '--format'],
   },
+  // perf, accessibility and interact
+  { path: ['interact', 'query'], flags: ['--package', '--device', '--text', '--format'] },
+  {
+    path: ['interact', 'act'],
+    flags: ['--package', '--device', '--text', '--role', '--action', '--arguments', '--format'],
+  },
+  // `--format json` is a perf-wide option, listed once in `perf --help`.
+  { path: ['perf'], flags: ['--format'] },
+  { path: ['perf', 'doctor', 'check'], flags: ['--tool'] },
+  { path: ['perf', 'trace', 'record'], flags: ['--device', '--package', '--duration', '--output'] },
+  { path: ['perf', 'daemon', 'status'], flags: [] },
+  { path: ['perf', 'daemon', 'start'], flags: [] },
+  { path: ['perf', 'daemon', 'stop'], flags: [] },
+  { path: ['perf', 'trace', 'load'], flags: ['--spatial-diagnose'] },
+  {
+    path: ['perf', 'trace', 'analysis', 'frame.appOverview'],
+    flags: ['--session', '--package', '--fps'],
+  },
+  { path: ['perf', 'session', 'close'], flags: [] },
 ];
 
 // The row whose path is the longest prefix of an argv.

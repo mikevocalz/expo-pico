@@ -21,6 +21,7 @@
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <ExpoPicoSpatial/private/JSpatialLayoutBridgeStatus.hpp>
+#include <ExpoPicoSpatial/private/JTrackingSupportState.hpp>
 #include <ExpoPicoSpatial/private/JGazePose.hpp>
 #include <ExpoPicoSpatial/private/JSceneMeshRaw.hpp>
 #include <ExpoPicoSpatial/private/JSpatialPose.hpp>
@@ -29,7 +30,7 @@
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <ExpoPicoSpatial/private/JCallback_void_SceneMeshRaw.hpp>
 #include <ExpoPicoSpatial/private/JCallback_void_std__unordered_map_std__string__double_.hpp>
-#include <ExpoPicoSpatial/private/JCallback_void_std__vector_SpatialBodyJoint_.hpp>
+#include <ExpoPicoSpatial/private/JCallback_void_std__vector_SpatialBodyJoint__double.hpp>
 #include <ExpoPicoSpatial/private/JSpatialBodyJoint.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
@@ -52,10 +53,8 @@ namespace margelo::nitro::expopico::spatial {
       clazz.registerHybridProperty("containerType", &JHybridPicoSpatialSpec::getContainerType);
       clazz.registerHybridProperty("spatialSdkVersion", &JHybridPicoSpatialSpec::getSpatialSdkVersion);
       clazz.registerHybridProperty("capabilities", &JHybridPicoSpatialSpec::getCapabilities);
-      clazz.registerHybridProperty("eyeGazeAvailable", &JHybridPicoSpatialSpec::getEyeGazeAvailable);
       clazz.registerHybridProperty("sceneMeshAvailable", &JHybridPicoSpatialSpec::getSceneMeshAvailable);
       clazz.registerHybridProperty("faceTrackingAvailable", &JHybridPicoSpatialSpec::getFaceTrackingAvailable);
-      clazz.registerHybridProperty("bodyTrackingAvailable", &JHybridPicoSpatialSpec::getBodyTrackingAvailable);
       clazz.registerHybridMethod("getSpatialSdkProbe", &JHybridPicoSpatialSpec::getSpatialSdkProbe);
       clazz.registerHybridMethod("createSpatialAnchor", &JHybridPicoSpatialSpec::createSpatialAnchor);
       clazz.registerHybridMethod("setWindowContainerProperties", &JHybridPicoSpatialSpec::setWindowContainerProperties);
@@ -63,11 +62,13 @@ namespace margelo::nitro::expopico::spatial {
       clazz.registerHybridMethod("getLayoutBridgeStatus", &JHybridPicoSpatialSpec::getLayoutBridgeStatus);
       clazz.registerHybridMethod("openWindowContainer", &JHybridPicoSpatialSpec::openWindowContainer);
       clazz.registerHybridMethod("closeWindowContainer", &JHybridPicoSpatialSpec::closeWindowContainer);
+      clazz.registerHybridMethod("getEyeGazeSupportState", &JHybridPicoSpatialSpec::getEyeGazeSupportState);
       clazz.registerHybridMethod("getGazeSnapshot", &JHybridPicoSpatialSpec::getGazeSnapshot);
       clazz.registerHybridMethod("addGazeListener", &JHybridPicoSpatialSpec::addGazeListener);
       clazz.registerHybridMethod("getSceneMesh", &JHybridPicoSpatialSpec::getSceneMesh);
       clazz.registerHybridMethod("addSceneMeshUpdateListener", &JHybridPicoSpatialSpec::addSceneMeshUpdateListener);
       clazz.registerHybridMethod("addFaceListener", &JHybridPicoSpatialSpec::addFaceListener);
+      clazz.registerHybridMethod("getBodyTrackingSupportState", &JHybridPicoSpatialSpec::getBodyTrackingSupportState);
       clazz.registerHybridMethod("addBodyListener", &JHybridPicoSpatialSpec::addBodyListener);
       clazz.registerHybridMethod("removeListener", &JHybridPicoSpatialSpec::removeListener);
       clazz.registerHybridConstructor(&JHybridPicoSpatialSpec::constructor);
@@ -129,11 +130,6 @@ namespace margelo::nitro::expopico::spatial {
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jboolean JHybridPicoSpatialSpec::getEyeGazeAvailable() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getEyeGazeAvailable");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
   jboolean JHybridPicoSpatialSpec::getSceneMeshAvailable() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getSceneMeshAvailable");
     auto __result = __method(_javaPart, CxxPart::getClass());
@@ -141,11 +137,6 @@ namespace margelo::nitro::expopico::spatial {
   }
   jboolean JHybridPicoSpatialSpec::getFaceTrackingAvailable() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getFaceTrackingAvailable");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jboolean JHybridPicoSpatialSpec::getBodyTrackingAvailable() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getBodyTrackingAvailable");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
@@ -186,6 +177,11 @@ namespace margelo::nitro::expopico::spatial {
     auto __result = __method(_javaPart, CxxPart::getClass(), id, tag);
     return __result;
   }
+  jni::local_ref<JTrackingSupportState> JHybridPicoSpatialSpec::getEyeGazeSupportState() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTrackingSupportState>()>("getEyeGazeSupportState");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
   jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JGazePose>>>> JHybridPicoSpatialSpec::getGazeSnapshot() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JGazePose>>>>()>("getGazeSnapshot");
     auto __result = __method(_javaPart, CxxPart::getClass());
@@ -211,8 +207,13 @@ namespace margelo::nitro::expopico::spatial {
     auto __result = __method(_javaPart, CxxPart::getClass(), listener);
     return __result;
   }
-  jdouble JHybridPicoSpatialSpec::addBodyListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_std__vector_SpatialBodyJoint_::JavaPart>>& listener) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_std__vector_SpatialBodyJoint_::JavaPart>> /* listener */)>("addBodyListener");
+  jni::local_ref<JTrackingSupportState> JHybridPicoSpatialSpec::getBodyTrackingSupportState() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTrackingSupportState>()>("getBodyTrackingSupportState");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jdouble JHybridPicoSpatialSpec::addBodyListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_std__vector_SpatialBodyJoint__double::JavaPart>>& listener) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_std__vector_SpatialBodyJoint__double::JavaPart>> /* listener */)>("addBodyListener");
     auto __result = __method(_javaPart, CxxPart::getClass(), listener);
     return __result;
   }

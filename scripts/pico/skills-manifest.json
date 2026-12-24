@@ -90,7 +90,7 @@
       "needs": "device-or-emulator",
       "task": "Camera moves and recordings",
       "use": "Set a viewpoint, orbit a subject or record continuous video when a still screenshot is not enough.",
-      "pairsWith": ["yarn pico:cli"]
+      "pairsWith": ["yarn pico:screenshot", "yarn pico:cli"]
     },
     {
       "name": "pico-app-performance-check",
@@ -100,7 +100,7 @@
       "needs": "device",
       "task": "Performance",
       "use": "Sample average FPS of the running Viro and OpenXR app on a physical headset. It does not measure on the emulator.",
-      "pairsWith": ["yarn pico:run", "yarn pico:cli"]
+      "pairsWith": ["yarn pico:perf", "yarn pico:run"]
     },
     {
       "name": "pico-app-function",
@@ -120,7 +120,7 @@
       "needs": "device-or-emulator",
       "task": "Operating the 2D panel",
       "use": "Operate published accessibility nodes of the Android panel activity and confirm the result. Viro's scene graph publishes no nodes, so report that limit instead of sending guessed coordinates.",
-      "pairsWith": ["yarn pico:cli"]
+      "pairsWith": ["yarn pico:interact", "yarn pico:accessibility"]
     },
     {
       "name": "knowledge-query",

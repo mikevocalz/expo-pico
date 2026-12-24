@@ -6,8 +6,7 @@
 ///
 
 #include <ExpoPicoSpatial/private/JSpatialBodyJoint.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
+#include <ExpoPicoSpatial/private/JBodyJointName.hpp>
 #include <ExpoPicoSpatial/private/JSpatialVec3.hpp>
 #include <ExpoPicoSpatial/private/JSpatialQuat.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
@@ -17,12 +16,12 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::spatial::JSpatialBodyJoint> JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialBodyJoint>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::spatial::JSpatialBodyJoint::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "position"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialQuat>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rotation"))));
+    return margelo::nitro::expopico::spatial::JSpatialBodyJoint::create(JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JBodyJointName>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "position"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialQuat>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rotation"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialBodyJoint>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::spatial::JSpatialBodyJoint> value) {
     jsi::Object object(runtime);
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "name"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getName()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "name"), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JBodyJointName>>::toJSI(runtime, value->getName()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "position"), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::toJSI(runtime, value->getPosition()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "rotation"), JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialQuat>>::toJSI(runtime, value->getRotation()));
     return object;
@@ -32,7 +31,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "position"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialQuat>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rotation")));
+    return JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JBodyJointName>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialVec3>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "position"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::spatial::JSpatialQuat>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rotation")));
   }
 
 } // namespace margelo::nitro
