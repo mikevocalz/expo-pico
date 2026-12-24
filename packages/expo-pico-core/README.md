@@ -334,6 +334,7 @@ These exports rejected with `NOT_IMPLEMENTED`, or never fired, and neither rende
 | `capabilities.spatialAudio`                                                                                | react-viro's `ViroSpatialSound`                                                        |
 | `addPassthroughDialListener()`, `PassthroughLevelEvent`, `Subscription`                                    | Nothing. No renderer build reports the dial; the listener never fired                  |
 | `PicoRuntime.removeListener()`, `PicoVec3`, `PicoQuat`, `PicoExtent`, `PicoJoint` and the other pose types | Nothing. They served only the calls above                                              |
+| `getPlatformSdkVersion()` returning `"present"`                                                            | It now returns the linked SDK's version string, or `null` when the SDK has none        |
 | `storage` and `rtc` keys of `getPlatformSdkProbe()`                                                        | Nothing. `@expo-pico/storage` and `@expo-pico/rtc` were removed                        |
 
 The plugin options with the same names (`eyeTracking`, `boundary`, `sceneMesh` and the rest) are unchanged. They write manifest entries.

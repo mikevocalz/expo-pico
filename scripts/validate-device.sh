@@ -3,8 +3,8 @@
 #
 # scripts/validate-device.sh
 #
-# Single-command runner for every item in docs/DEVICE-TESTING-REQUIRED.md
-# that can be automated. Runs in order of blast-radius (Gradle dep first,
+# Single-command runner for the device checks that can be automated.
+# Runs in order of blast-radius (Gradle dep first,
 # manifest next, adb-dependent checks last). Each step reports pass/fail
 # independently; the final summary aggregates.
 #
@@ -369,13 +369,12 @@ if [[ $STEP_FAIL -gt 0 ]]; then
   done
   echo
   echo "  ${DIM}Log files under /tmp/expo-pico-*.log capture full output for failed steps.${RESET}"
-  echo "  ${DIM}See docs/DEVICE-TESTING-REQUIRED.md for per-item rollback guidance.${RESET}"
   exit 1
 fi
 
 echo
 echo "  ${GREEN}${BOLD}All non-skipped steps passed.${RESET}"
 if [[ $STEP_SKIP -gt 0 ]]; then
-  echo "  ${DIM}Skipped steps may still need manual verification — see docs/DEVICE-TESTING-REQUIRED.md.${RESET}"
+  echo "  ${DIM}Skipped steps still need manual verification.${RESET}"
 fi
 exit 0

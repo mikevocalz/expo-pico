@@ -201,16 +201,17 @@ The plugin options `anchorPersistence` and `sceneMeshEnabled` only write `<uses-
 
 These exports had no native code behind them. The 6.3.4 `core`, `foundation` and `tracking` artifacts were searched class by class for face, blend-shape, mesh, plane, scene, anchor and persistence APIs. The tracking artifact has `body`, `controller`, `eye`, `hand`, `hmd` and `motion` packages only, and the matches in `core` are rendering classes (`MeshResource`, `AnchorEntity`, `BlendShapeControllerComponent`).
 
-| Removed                                                                                                     | Use instead                                                                                      |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `createSpatialAnchor`, `SpatialAnchorHandle`, `SpatialPose`                                                 | Nothing in this package. It always rejected.                                                     |
-| `getSceneMesh`, `addSceneMeshUpdateListener`, `isSceneMeshAvailable`, `SceneMesh`, `SceneMeshRaw`           | Nothing in this package. The call rejected and the listener never fired.                         |
-| `addFaceListener`, `isFaceTrackingAvailable`, `FaceBlendShapes`                                             | Nothing in this package. The listener never fired.                                               |
-| `SpatialCapabilities.spatialAnchors`, `sceneUnderstanding`, `passthrough`, `handTracking`                   | They were hard-coded `false`. Hand tracking and passthrough are `@expo-pico/core` settings.      |
-| `WindowContainerProperties.width`, `height`, `depthOffset`, `resizable`                                     | `widthDp` and `heightDp`. The SDK has no runtime setter for depth offset or resizability.        |
-| `ExpoPicoSpatialModuleInterface`, `ExpoPicoSceneMeshModuleInterface`, `ExpoPicoFaceTrackingModuleInterface` | Unused leftovers from the Expo Modules bridge.                                                   |
-| `getSpatialSdkVersion()` returning `"present"`                                                              | It now returns the version string.                                                               |
-| `getSpaceState()` returning the configured `spatialMode`                                                    | It now returns the live state. `getSpatialMode()` in `@expo-pico/core` has the configured value. |
+| Removed                                                                                                            | Use instead                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `createSpatialAnchor`, `SpatialAnchorHandle`, `SpatialPose`                                                        | Nothing in this package. It always rejected.                                                     |
+| `getSceneMesh`, `addSceneMeshUpdateListener`, `isSceneMeshAvailable`, `SceneMesh`, `SceneMeshRaw`                  | Nothing in this package. The call rejected and the listener never fired.                         |
+| `addFaceListener`, `isFaceTrackingAvailable`, `FaceBlendShapes`                                                    | Nothing in this package. The listener never fired.                                               |
+| `SpatialCapabilities.spatialAnchors`, `sceneUnderstanding`, `passthrough`, `handTracking`                          | They were hard-coded `false`. Hand tracking and passthrough are `@expo-pico/core` settings.      |
+| `WindowContainerProperties.width`, `height`, `depthOffset`, `resizable`                                            | `widthDp` and `heightDp`. The SDK has no runtime setter for depth offset or resizability.        |
+| `ExpoPicoSpatialModuleInterface`, `ExpoPicoSceneMeshModuleInterface`, `ExpoPicoFaceTrackingModuleInterface`        | Unused leftovers from the Expo Modules bridge.                                                   |
+| `PicoSpatialLayoutReadiness.legacySpatialRuntimePresent`, the `legacySpatialAnchors` key of `getSpatialSdkProbe()` | Nothing. They looked for a pre-OS 6 anchor class that no build of this package links.            |
+| `getSpatialSdkVersion()` returning `"present"`                                                                     | It now returns the version string.                                                               |
+| `getSpaceState()` returning the configured `spatialMode`                                                           | It now returns the live state. `getSpatialMode()` in `@expo-pico/core` has the configured value. |
 
 If PICO's OpenXR runtime offers anchors, scene meshes or face tracking as extensions, the Viro/OpenXR immersive path is where an app would reach them. This repository does not bind them.
 

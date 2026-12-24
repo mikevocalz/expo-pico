@@ -35,7 +35,6 @@ function fakeNative(status: Partial<PicoSpatialLayoutBridgeStatus>, overrides = 
       spatialUiScope: true,
       attachmentPanel: true,
       spatialNavigator: true,
-      legacySpatialAnchors: false,
     })),
     getLayoutBridgeStatus: jest.fn(() => ({
       sdkLinked: false,
@@ -59,13 +58,11 @@ describe('layoutReadinessFromProbe', () => {
     spatialUiScope: true,
     attachmentPanel: true,
     spatialNavigator: true,
-    legacySpatialAnchors: true,
   };
 
   it('reports nothing modern when there is no bridge status', () => {
     expect(layoutReadinessFromProbe(allClassesPresent)).toEqual({
       modernSpatialUiRuntimePresent: false,
-      legacySpatialRuntimePresent: true,
       attachmentPanelRuntimePresent: false,
       spatialNavigatorRuntimePresent: false,
       spatialPlatform: false,
