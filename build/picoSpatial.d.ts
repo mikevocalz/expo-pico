@@ -16,15 +16,22 @@ export type GazePose = {
         y: number;
         z: number;
     };
+    rotation: {
+        x: number;
+        y: number;
+        z: number;
+        w: number;
+    };
     direction: {
         x: number;
         y: number;
         z: number;
     };
-    valid: boolean;
+    timestamp: number;
 };
 export declare function onGaze(cb: (g: GazePose) => void): Subscription;
-export declare function getGazeSnapshot(): GazePose | null;
+/** Latest gaze frame, or null when eye tracking is unavailable or has no frame yet. */
+export declare function getGazeSnapshot(): Promise<GazePose | null>;
 export type SceneMesh = {
     vertices: number[] | Float32Array;
     indices: number[] | Uint32Array;
@@ -35,11 +42,12 @@ export declare function onSceneMeshUpdate(cb: (m: SceneMesh) => void): Subscript
 export type FaceBlendShapes = Record<string, number>;
 export declare function onFace(cb: (b: FaceBlendShapes) => void): Subscription;
 export type BodyJoint = {
+    /** The PICO Spatial SDK joint name, for example `left-wrist`. */
     name: string;
     position: [number, number, number];
     rotation: [number, number, number, number];
 };
-export declare function onBody(cb: (joints: BodyJoint[]) => void): Subscription;
+export declare function onBody(cb: (joints: BodyJoint[], timestamp: number) => void): Subscription;
 export declare function requestFullSpace(): Promise<boolean>;
 export type AnchorPose = {
     position: {

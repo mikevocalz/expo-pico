@@ -1,11 +1,10 @@
 "use strict";
-// Pico Spatial SDK wrapper — window container resize, eye gaze, scene
-// mesh, face tracking, body tracking. These ride the legacy PVR-prefixed
-// Spatial SDK 1.x AAR (`com.pvr.spatial:spatial-sdk:1.0.0`), which is
-// NOT on public Maven — distinct from the modern PPS artifacts that
-// expo-pico-core resolves automatically. Each helper degrades gracefully
-// when the legacy Spatial SDK AAR isn't on the classpath: listeners stay
-// quiet, snapshot getters return null, async calls resolve to false.
+// Wrapper over @expo-pico/spatial: window container resize, eye gaze, scene
+// mesh, face tracking, body tracking. Eye gaze and body tracking are backed
+// by the public PICO Spatial SDK 6 tracking artifact; the other surfaces
+// have no native implementation yet. Each helper degrades when its surface
+// is unavailable: listeners stay quiet, snapshot getters resolve null, async
+// calls resolve to false.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.setWindowContainerProperties = setWindowContainerProperties;
 exports.onGaze = onGaze;
@@ -51,11 +50,10 @@ async function setWindowContainerProperties(props) {
         return false;
     }
 }
+// Not gated on getPicoCapabilities(): that snapshot is cached, and eye
+// tracking becomes supported later, once the app is in Full Space and the
+// permission is granted. A listener registered early starts receiving then.
 function onGaze(cb) {
-    if (!(0, picoCapabilities_1.getPicoCapabilities)().eyeGaze) {
-        warnOnce('eyeGaze', 'Spatial SDK AAR not on classpath — no gaze data will arrive.');
-        return NULL_SUB;
-    }
     try {
         const s = spatial();
         const sub = s.addGazeListener?.(cb);
@@ -65,11 +63,10 @@ function onGaze(cb) {
         return NULL_SUB;
     }
 }
-function getGazeSnapshot() {
-    if (!(0, picoCapabilities_1.getPicoCapabilities)().eyeGaze)
-        return null;
+/** Latest gaze frame, or null when eye tracking is unavailable or has no frame yet. */
+async function getGazeSnapshot() {
     try {
-        return spatial()?.getGazeSnapshot?.() ?? null;
+        return (await spatial()?.getGazeSnapshot?.()) ?? null;
     }
     catch {
         return null;
@@ -112,10 +109,6 @@ function onFace(cb) {
     }
 }
 function onBody(cb) {
-    if (!(0, picoCapabilities_1.getPicoCapabilities)().bodyTracking) {
-        warnOnce('bodyTracking', 'Spatial SDK AAR not on classpath — body pose unavailable.');
-        return NULL_SUB;
-    }
     try {
         const sub = spatial()?.addBodyListener?.(cb);
         return sub && typeof sub.remove === 'function' ? sub : NULL_SUB;
