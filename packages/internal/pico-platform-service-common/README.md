@@ -30,6 +30,23 @@ Shared error codes. Every sibling throws only from this taxonomy:
 - `NOT_SUPPORTED`: feature unavailable on this OS version / target profile.
 - `INITIALIZATION_FAILED`, `INVALID_ARGUMENT`, `PERMISSION_DENIED`, `NETWORK_ERROR`, `TIMEOUT`, `UNKNOWN`.
 - `BILLING_UNAVAILABLE`, `PURCHASE_CANCELLED`, `PURCHASE_ALREADY_OWNED`, `PRODUCT_NOT_FOUND`: shared by `expo-pico-iap` and `expo-pico-subscription`.
+- `CANCELLED`: the user or the system cancelled a call that is not a purchase.
+- `NOT_SIGNED_IN`: the call needs a signed-in PICO user.
+- `NOT_FOUND`: the service has no record of the requested item.
+
+Kotlin rejections reach JS as a plain `Error` whose message starts with a
+prefix, sometimes behind the Java class name
+(`java.lang.IllegalStateException: NOT_SIGNED_IN: ...`). `wrapNativeCall` reads
+that prefix. A prefix that is a code name maps to itself; the rest map as
+follows, and anything else is `UNKNOWN`:
+
+| Native prefix                                      | Code                    |
+| -------------------------------------------------- | ----------------------- |
+| `NOT_IN_PPS_1_0`, `UNSUPPORTED_FILTER`             | `NOT_SUPPORTED`         |
+| `PPS_ENUM_UNAVAILABLE`                             | `SERVICE_UNAVAILABLE`   |
+| `UNKNOWN_SKU`                                      | `PRODUCT_NOT_FOUND`     |
+| `ROOM_NOT_FOUND`                                   | `NOT_FOUND`             |
+| `NO_CONTEXT`, `NO_ACTIVITY`, `PICO_APP_ID_MISSING` | `INITIALIZATION_FAILED` |
 
 ### HybridObject resolution
 
