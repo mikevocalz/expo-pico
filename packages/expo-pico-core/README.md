@@ -233,10 +233,12 @@ const decl = capabilities.getDeclared();
 // Three-layer snapshot: declared × systemFeature × sdk × fullyAvailable.
 const snapshot = await capabilities.getSnapshot();
 
-// Display surfaces (OpenXR-backed, no PICO SDK required):
+// Display surfaces. setRefreshRate and setFoveationLevel reject with
+// NOT_IMPLEMENTED in this release.
 await capabilities.display.setRefreshRate(90);
 const rates = await capabilities.display.getSupportedRefreshRates();
 await capabilities.display.setFoveationLevel('high');
+// Inside the immersive scene only; calls the Viro renderer's OpenXR view.
 await capabilities.display.setPassthroughEnabled(true);
 
 // Tracking surfaces (PICO SDK gated; null when SDK absent):
@@ -254,6 +256,8 @@ const planes = await capabilities.scene.getPlanes();
 
 // Controllers + Motion Tracker:
 const ctrls = await capabilities.controllers.list();
+// Inside the immersive scene only, and only with a Viro renderer that has
+// ViroViewOpenXR.triggerHaptic (the mikevocalz/virocore fork).
 await capabilities.controllers.triggerHaptic('left', 0.8, 40);
 const trackers = await capabilities.motionTracker.list();
 
@@ -261,7 +265,16 @@ const trackers = await capabilities.motionTracker.list();
 const sensors = await capabilities.sensors.getHighRate();
 ```
 
-The capability runtime is reflection-gated on the Kotlin side. For the modern PPS surfaces (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) there's nothing to "drop in" — `withPicoGradle` registers the public Bytedance Maven repo and pulls `com.pico.pps:platform-service-*` into the `picoDebug` flavor automatically, so the PPS classes resolve at runtime with no further setup. The reflection layer is what lets sibling packages stay decoupled across PPS / legacy PVR class-name variance and across the `mobile` vs `picoDebug` split. For the narrower legacy surfaces still gated by the older PVR-prefixed SDKs (`PXR_Plugin` programmatic passthrough/haptics, the Spatial SDK) you still drop the legacy AAR into `vendor/pico-sdk/` or `android/app/libs/`; the probes light up the same way.
+The capability runtime is reflection-gated on the Kotlin side. For the modern PPS surfaces (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) there's nothing to "drop in" — `withPicoGradle` registers the public Bytedance Maven repo and pulls `com.pico.pps:platform-service-*` into the `picoDebug` flavor automatically, so the PPS classes resolve at runtime with no further setup. The reflection layer is what lets sibling packages stay decoupled across PPS / legacy PVR class-name variance and across the `mobile` vs `picoDebug` split. For the Spatial SDK surfaces still gated by the older PVR-prefixed SDK you still drop the legacy AAR into `vendor/pico-sdk/` or `android/app/libs/`; the probes light up the same way.
+
+Programmatic passthrough and controller haptics need no AAR. `setPassthrough()`, `capabilities.display.setPassthroughEnabled()`, `pulseHaptic()` and `capabilities.controllers.triggerHaptic()` call the Viro renderer's `ViroViewOpenXR` in the immersive activity:
+
+| Call                         | `@reactvision/react-viro` 3.5.0 renderer | `mikevocalz/virocore` fork |
+| ---------------------------- | ---------------------------------------- | -------------------------- |
+| Passthrough on/off and level | yes                                      | yes                        |
+| Controller haptics           | no, rejects with `NOT_SUPPORTED`         | yes                        |
+
+Outside the immersive scene these calls reject with a message that starts with `SERVICE_UNAVAILABLE:`. `isPassthroughAvailable()` and `isHapticsAvailable()` are true only while the immersive activity is alive and the renderer build has the call. `capabilities.display.isPassthroughActive()` returns the value this package last requested, because the renderer has no getter for the composited state. This path is implemented against those two renderer builds and has not been run on a headset.
 
 ## PICO OS 5 window rules
 
@@ -382,7 +395,7 @@ Each sibling adds a narrow native surface and a matching JS API. All are peer-de
 - New Architecture only. `newArchEnabled: true` is required.
 - Plugin emits a single `withDangerousMod` when writing the PICO-flavor source-set manifest. That is the only filesystem mutation; every other mutation uses safe structured mods.
 - Some hardware capability keys are best-known seams, flagged in the options table. Emitted with `android:required="false"` so misnames are install-safe.
-- PICO Platform Service SDK (PPS) bindings (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) are live on `picoDebug` builds — `withPicoGradle` pulls `com.pico.pps:platform-service-*` from the public Bytedance Maven automatically, so consumers don't drop any AAR. PPS-backed siblings only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time. A narrower set of legacy surfaces (`expo-pico-core`'s programmatic `setPassthrough()` / `PXR_Plugin` haptics and all of `expo-pico-spatial`) still rides the older PVR-prefixed AARs (`com.pvr.platform:platform-sdk:3.2.0`, `com.pvr.spatial:spatial-sdk:1.0.0`) — those are not on public Maven and do require dropping the AAR into `vendor/pico-sdk/` or `android/app/libs/`.
+- PICO Platform Service SDK (PPS) bindings (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) are live on `picoDebug` builds — `withPicoGradle` pulls `com.pico.pps:platform-service-*` from the public Bytedance Maven automatically, so consumers don't drop any AAR. PPS-backed siblings only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time. `expo-pico-spatial` still rides the older PVR-prefixed AAR (`com.pvr.spatial:spatial-sdk:1.0.0`), which is not on public Maven and does require dropping the AAR into `vendor/pico-sdk/` or `android/app/libs/`. `expo-pico-core`'s programmatic `setPassthrough()` and haptics need no AAR; they call the Viro renderer (see Capability runtime).
 
 ## Links
 

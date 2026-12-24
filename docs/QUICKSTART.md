@@ -261,10 +261,15 @@ then add `['@expo-pico/spatial', { enableSpatialSdk: true }]` to `plugins`.
 The Spatial SDK 6 Maven dependencies are added automatically. On a compatible
 device, use `getLayoutBridgeStatus()` before opening a WindowContainer.
 
-Spatial anchors, live space transitions, scene mesh and core XR tracking,
-haptics and passthrough controls remain unimplemented. Their capability flags
-are false, or calls reject with `NOT_IMPLEMENTED`. Adding an AAR or declaring
-a capability cannot implement those APIs.
+Spatial anchors, live space transitions, scene mesh and core XR tracking
+controls remain unimplemented. Their capability flags are false, or calls
+reject with `NOT_IMPLEMENTED`. Adding an AAR or declaring a capability cannot
+implement those APIs.
+
+Core passthrough and controller haptics are implemented against the Viro
+renderer's OpenXR view and work inside the immersive scene: passthrough with
+the `@reactvision/react-viro` 3.5.0 renderer and the `mikevocalz/virocore`
+fork, haptics with the fork only. They have not been run on a headset yet.
 
 ## 9. Shipping
 
