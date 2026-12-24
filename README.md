@@ -40,7 +40,7 @@ New here? [docs/QUICKSTART.md](./docs/QUICKSTART.md) walks you from a fresh proj
 | [`expo-pico-leaderboards`](./packages/expo-pico-leaderboards)   | live    | `LeaderboardClient.getLeaderboardClient`: `getLeaderboardArray / getEntries / getEntriesByIds / getEntriesAfterRank / writeEntry`                                                                                                                                                             |
 | [`expo-pico-social`](./packages/expo-pico-social)               | live    | `PicoFriendClient.getFriendClient` (`getFriends / getNextFriendList / launchFriendRequestFlow / loadAccountInfo`) plus `PicoSocialClient.getSocialClient` (presence, invites, destinations, launch and share calls). Accepting, declining, removing and blocking happen in the PICO system UI |
 | [`expo-pico-notifications`](./packages/expo-pico-notifications) | live    | `PPSPushClient.getClientImpl` → `register(appId, IRegisterPPSPushCallback)` with the `pvr.app.id` manifest value. Token delivery is not verified on a headset                                                                                                                                 |
-| [`expo-pico-spatial`](./packages/expo-pico-spatial)             | partial | SDK 6 WindowContainer open/close bridge and configuration diagnostics. Anchors, live space transitions and tracking/scene-mesh APIs are unimplemented; native calls reject with `NOT_IMPLEMENTED`.                                                                                            |
+| [`expo-pico-spatial`](./packages/expo-pico-spatial)             | partial | PICO Spatial SDK 6.3.4: WindowContainer open/close, Full Space request/exit with live space state, window resize/minimize/restore, eye gaze and body tracking. No anchor, scene mesh or face API. Not yet run on a headset.                                                                   |
 | [`expo-pico-rooms`](./packages/expo-pico-rooms)                 | live    | `PicoFriendClient.getFriendClient`: `getFriendsAndRooms / getNextFriendsAndRooms`. Read-only. PICO publishes no client for creating or joining rooms or for matchmaking, so run those on your own server                                                                                      |
 | [`expo-pico-app-kit`](./packages/expo-pico-app-kit)             | n/a     | Orchestration over the siblings: boot probe, capability cache, no-op-safe wrappers. Also the supported path for voice (Fishjam) and device-local storage (MMKV), which PICO publishes no service for                                                                                          |
 | [`expo-pico-template`](./packages/expo-pico-template)           | n/a     | Starter app preconfigured for PICO OS 6 / Swan. `npx create-expo-app --template expo-pico-template`                                                                                                                                                                                           |
@@ -67,9 +67,8 @@ Every package README carries the same chip, so status travels with the package.
 > scene and spatial-audio calls were removed: no renderer build has a method
 > for them. Hand joints come from react-viro's `onHandUpdate`. The
 > [core README](packages/expo-pico-core/README.md#removed-in-30) lists each
-> removed export. Spatial anchors, live space transitions and scene mesh in
-> `expo-pico-spatial` still reject with `NOT_IMPLEMENTED`. The implemented
-> Spatial SDK 6 WindowContainer open/close bridge is separate.
+> removed export. `expo-pico-spatial` is separate: its calls go to PICO Spatial
+> SDK 6.
 >
 > What does work today is everything PPS-backed (account, IAP, subscription,
 > achievements, leaderboards, social, notifications, rooms discovery), plus

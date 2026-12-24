@@ -1,19 +1,22 @@
 export interface PicoSpatialPluginOptions {
   /**
-   * Adds `com.pico.spatial.core:core:6.3.4` (PICO Spatial SDK 6, public on the
-   * Volcengine Maven) to the pico and dual flavors so openWindowContainer and
-   * closeWindowContainer can run on PICO OS 6. On PICO OS 5 they still return
-   * false. Linking the SDK also marks the app as spatial on OS 6.
+   * Adds the PICO Spatial SDK 6.3.4 `core` and `tracking` artifacts (public on
+   * the Volcengine Maven) to the pico and dual flavors. Every native call in
+   * this package needs them: WindowContainers, Full Space, window properties,
+   * eye gaze and body tracking. On PICO OS 5 those calls still report
+   * `not-spatial-platform`. Linking the SDK also marks the app as spatial on OS 6.
    * @default false
    */
   enableSpatialSdk?: boolean;
   /**
-   * Whether to declare spatial anchor capability in the manifest.
+   * Writes `<uses-feature android:name="pico.software.spatialanchor">` to the
+   * manifest. A declaration only: this package has no anchor API.
    * @default false
    */
   anchorPersistence?: boolean;
   /**
-   * Whether to declare scene mesh capability in the manifest.
+   * Writes `<uses-feature android:name="pico.software.scene">` to the
+   * manifest. A declaration only: this package has no scene mesh API.
    * @default false
    */
   sceneMeshEnabled?: boolean;

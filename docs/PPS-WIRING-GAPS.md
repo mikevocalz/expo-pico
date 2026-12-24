@@ -12,9 +12,9 @@ succeed on a device.
 ## Exports with no PPS call behind them
 
 None. `scripts/audit-native-bridge.mjs --strict` fails CI when a
-platform-service package rejects with `NOT_IMPLEMENTED` / `NOT_IN_PPS_1_0` or
+platform-service package or `@expo-pico/spatial` rejects with `NOT_IMPLEMENTED` / `NOT_IN_PPS_1_0` or
 ships a listener that only returns `NULL_SUBSCRIPTION`. The package list is
-`PPS_SERVICE_PACKAGES` in `scripts/lib/unbacked-surface.mjs`.
+`GUARDED_PACKAGES` in `scripts/lib/unbacked-surface.mjs`.
 
 Removed in 3.0.0, because PPS has no call for them:
 

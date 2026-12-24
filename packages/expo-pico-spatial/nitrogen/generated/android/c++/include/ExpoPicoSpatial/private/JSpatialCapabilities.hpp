@@ -20,39 +20,19 @@ namespace margelo::nitro::expopico::spatial {
   struct JSpatialCapabilities final : public jni::JavaClass<JSpatialCapabilities> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/spatial/SpatialCapabilities;";
 
-    static jni::local_ref<JSpatialCapabilities> create(jboolean spaceStates, jboolean spatialAnchors, jboolean sceneUnderstanding, jboolean passthrough, jboolean handTracking, jboolean spatialSdkAvailable) {
+    static jni::local_ref<JSpatialCapabilities> create(jboolean spatialSdkAvailable, jboolean spaceStates) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JSpatialCapabilities(jboolean, jboolean, jboolean, jboolean, jboolean, jboolean)>("fromCpp");
-      return create(clazz, spaceStates, spatialAnchors, sceneUnderstanding, passthrough, handTracking, spatialSdkAvailable);
-    }
-
-    jboolean getSpaceStates() const {
-      static const auto field = javaClassStatic()->getField<jboolean>("spaceStates");
-      return getFieldValue(field);
-    }
-
-    jboolean getSpatialAnchors() const {
-      static const auto field = javaClassStatic()->getField<jboolean>("spatialAnchors");
-      return getFieldValue(field);
-    }
-
-    jboolean getSceneUnderstanding() const {
-      static const auto field = javaClassStatic()->getField<jboolean>("sceneUnderstanding");
-      return getFieldValue(field);
-    }
-
-    jboolean getPassthrough() const {
-      static const auto field = javaClassStatic()->getField<jboolean>("passthrough");
-      return getFieldValue(field);
-    }
-
-    jboolean getHandTracking() const {
-      static const auto field = javaClassStatic()->getField<jboolean>("handTracking");
-      return getFieldValue(field);
+      static const auto create = clazz->getStaticMethod<JSpatialCapabilities(jboolean, jboolean)>("fromCpp");
+      return create(clazz, spatialSdkAvailable, spaceStates);
     }
 
     jboolean getSpatialSdkAvailable() const {
       static const auto field = javaClassStatic()->getField<jboolean>("spatialSdkAvailable");
+      return getFieldValue(field);
+    }
+
+    jboolean getSpaceStates() const {
+      static const auto field = javaClassStatic()->getField<jboolean>("spaceStates");
       return getFieldValue(field);
     }
   };
