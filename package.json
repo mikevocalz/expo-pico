@@ -36,17 +36,15 @@
     "doctor": "expo-pico-doctor --fail-on-warning"
   },
   "dependencies": {
-    "expo": "~59.0.3",
+    "expo": "~59.0.7",
     "@expo-pico/core": "github:mikevocalz/expo-pico#release/core",
-    "expo-status-bar": "~59.0.0",
     "react": "19.3.0",
     "react-native": "0.89.1",
-    "expo-modules-core": "59.0.3",
     "react-native-nitro-modules": "1.0.0-nightly.145.g8bde43445887"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.0",
-    "babel-preset-expo": "~59.0.3",
+    "@babel/core": "^7.29.7",
+    "babel-preset-expo": "~59.0.6",
     "@types/react": "~19.3.4",
     "typescript": "~6.0.3"
   },
@@ -64,8 +62,8 @@
     "index.js",
     ".gitignore"
   ],
-  "gitHead": "e3f0b30fb71ef3da66dac3c2438e9de123a92b65",
+  "gitHead": "dd12fb56a1e03fc27dadad2cdd08c5189d258a3c",
   "expoPico": {
-    "sourceCommit": "e3f0b30fb71ef3da66dac3c2438e9de123a92b65"
+    "sourceCommit": "dd12fb56a1e03fc27dadad2cdd08c5189d258a3c"
   }
 }
