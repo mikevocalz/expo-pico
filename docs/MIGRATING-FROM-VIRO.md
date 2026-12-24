@@ -1,36 +1,38 @@
-# Migrating from ReactVision/Viro (Quest / OVR_MOBILE) to expo-pico
+# Migrating from ReactVision/Viro (Quest) to expo-pico
 
-> For the PICO-aware Viro fork, use [Viro + Expo-PICO integration](VIRO-PICO-INTEGRATION.md). It documents the native renderer, React API, PICO flavor and CLI as one coordinated build. The older upstream compatibility paths below do not describe the fork’s built-in PICO support.
+How to add the PICO flavor to an Expo app that already renders with [`@reactvision/react-viro`](https://github.com/ReactVision/viro) on its Quest (`QUEST` / OpenXR) path.
 
-Audience: developers with an Expo app currently using [`@reactvision/react-viro`](https://github.com/ReactVision/viro) on its Quest (`QUEST` / OpenXR) path who want to ship the same app on PICO 4 / 4 Ultra / Swan.
+> For the PICO-aware Viro fork, use [Viro + Expo-PICO integration](VIRO-PICO-INTEGRATION.md). It documents the native renderer, React API, PICO flavor and CLI as one coordinated build. The steps below do not describe the fork's built-in PICO support.
 
-This guide is not a 1:1 port. Viro's native surface (`<ViroScene>`, `<ViroNode>`, `<ViroSphere>`, etc.) is a scene graph; `expo-pico` is platform plumbing. Your scene graph keeps working. The port is about which config plugin sets up the Android native project and which launcher contract the APK enumerates under. Rendering code is unchanged.
+Status: CI builds the example app with published `@reactvision/react-viro` 3.6.0 for the `mobile`, `quest` and `pico` flavors. That pairing has not been run on a PICO headset or the PICO emulator. 3.6.0 declares peers of Expo 58 and React Native 0.88, and this repo is on Expo 59 and React Native 0.89; see [Viro on Expo 59](./VIRO-PICO-INTEGRATION.md#viro-on-expo-59).
 
-Viro is the renderer used by this repo's example app and is actively maintained by [ReactVision](https://github.com/ReactVision/viro) (community fork since 2023). `expo-pico-core` only touches config / manifest / Gradle, never rendering. Keep your `<ViroScene>` / `<ViroNode>` JSX. See [Option A](#option-a-keep-viro-for-rendering-add-expo-pico-core-for-pico-plumbing) below.
+Your rendering code does not change. Viro stays the renderer and you keep your `<ViroScene>` / `<ViroNode>` JSX. `@expo-pico/core` writes config, manifest and Gradle entries only, so the migration adds a config plugin and the PICO launcher contract. The steps are under [Add the PICO flavor to a Viro app](#add-the-pico-flavor-to-a-viro-app).
 
 ## Conceptual mapping
 
-| Concern                            | Viro (Quest)                                | `expo-pico-core`                                                                                    |
-| ---------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Top-level plugin                   | `withViro`                                  | `expo-pico-core` (plugin registered in `plugins` array of `app.config.ts`)                          |
-| Native package registration target | `ReactViroPackage(ViroPlatform.OVR_MOBILE)` | `PicoCorePackage(PicoXRPlatform.PICO_OS5)` or `…PICO_SWAN`                                          |
-| Platform-mode option               | `android.xRMode: ['OVR_MOBILE']`            | `xrMode: 'pico-os5'` or `'pico-swan'`                                                               |
-| New-Architecture check             | warning-only soft check                     | warning-only soft check (same pattern: `withPicoNewArchCheck`)                                      |
-| Launcher contract                  | not emitted                                 | `pvr.app.type` + OpenXR `IMMERSIVE_HMD` + `com.pico.intent.category.VR` + `<queries>`               |
-| Platform SDK identity              | not emitted                                 | `pico_app_id` / `pico_app_key` string resources + login/browser activities                          |
-| Hardware capability features       | `handTracking`, `passthrough` booleans      | Same flags plus eye / face / body / foveation / refresh rates / boundary / sceneMesh                |
-| NDK ABI filter                     | none                                        | `ndk { abiFilters 'arm64-v8a' }` on pico flavor (default on)                                        |
-| OpenXR loader declaration          | none (consumer responsibility)              | `<uses-native-library android:name="libopenxr_loader.so"/>` (default on)                            |
-| Runtime SDK detection              | none                                        | `PicoDevice.classPresent()` reflection probes: `getPlatformSdkProbe()` returns per-surface presence |
-| Prebuild diagnostics               | `WarningAggregator` soft new-arch check     | 7-check `withPicoDiagnostics` plus standalone `expo-pico-doctor` CLI                                |
-| Runtime diagnostics                | none                                        | `getPicoDiagnostics()` returns structured findings plus Platform SDK probe and `formatDiagnostics`  |
-| Rendering                          | Viro's own native scene graph               | renderer-agnostic (plugin never touches rendering code)                                             |
+| Concern                            | Viro (Quest)                           | `@expo-pico/core`                                                                                   |
+| ---------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Top-level plugin                   | `withViro`                             | `@expo-pico/core` in the `plugins` array of `app.config.ts`                                         |
+| Native package registration target | `ReactViroPackage(ViroPlatform.QUEST)` | `PicoCorePackage(PicoXRPlatform.PICO_OS5)` or `…PICO_SWAN`                                          |
+| Platform-mode option               | `android.xRMode: ['QUEST']`            | `xrMode: 'pico-os5'` or `'pico-swan'`                                                               |
+| New-Architecture check             | none                                   | warning-only check (`withPicoNewArchCheck`)                                                         |
+| Launcher contract                  | Meta's, none for PICO                  | `pvr.app.type` + OpenXR `IMMERSIVE_HMD` + `com.pico.intent.category.VR` + `<queries>`               |
+| Platform SDK identity              | not emitted                            | `pico_app_id` / `pico_app_key` string resources + login/browser activities                          |
+| Hardware capability features       | Quest capability options               | Manifest flags for hand, passthrough, eye, face, body, foveation, refresh rates, boundary, mesh     |
+| NDK ABI filter                     | arm64 for Quest only                   | `ndk { abiFilters 'arm64-v8a' }` on pico flavor (default on)                                        |
+| OpenXR loader declaration          | none (consumer responsibility)         | `<uses-native-library android:name="libopenxr_loader.so"/>` (default on)                            |
+| Runtime SDK detection              | none                                   | `PicoDevice.classPresent()` reflection probes: `getPlatformSdkProbe()` returns per-surface presence |
+| Prebuild diagnostics               | none for PICO                          | `withPicoDiagnostics` checks plus standalone `expo-pico-doctor` CLI                                 |
+| Runtime diagnostics                | none                                   | `getPicoDiagnostics()` returns structured findings plus Platform SDK probe and `formatDiagnostics`  |
+| Rendering                          | Viro's own native scene graph          | renderer-agnostic (plugin never touches rendering code)                                             |
 
-## Option A: keep Viro for rendering, add `expo-pico-core` for PICO plumbing
+The capability flags write manifest entries. Only passthrough, hand tracking, foveation and controller haptics have a runtime call in `@expo-pico/core`; [Migrating to 3.0](./MIGRATING-TO-3.0.md) lists the calls that were removed.
 
-Works when your scene graph is complex and you don't want to re-author it in another renderer. The PICO-aware fork uses `android.xRMode: ['PICO']` and the native OpenXR renderer. AR/GVR on a flat Android surface is not an immersive PICO renderer.
+## Add the PICO flavor to a Viro app
 
-### 1. Add `expo-pico-core` alongside Viro
+The PICO-aware fork uses `android.xRMode: ['PICO']` and the native OpenXR renderer. The published 3.6.0 plugin accepts `AR`, `GVR`, `OVR_MOBILE` and `QUEST` and filters out `PICO`. AR/GVR on a flat Android surface is not an immersive PICO renderer.
+
+### 1. Install `@expo-pico/core`
 
 ```bash
 yarn add "github:mikevocalz/expo-pico#release/core" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
@@ -38,7 +40,7 @@ yarn add "github:mikevocalz/expo-pico#release/core" react-native-nitro-modules@1
 
 ### 2. Update `app.config.ts`
 
-Keep Viro in the plugins array; add `expo-pico-core` before it so the PICO flavor manifest and launcher categories land first and Viro's additions merge on top:
+Keep Viro in the plugins array and add `@expo-pico/core` after it. That is the order `example/app.config.ts` uses and CI builds:
 
 ```ts
 // app.config.ts
@@ -46,12 +48,23 @@ export default {
   expo: {
     name: 'my-xr-app',
     newArchEnabled: true,
-    // 'default' — a locked orientation writes android:screenOrientation onto
-    // MainActivity and overrides the panel dimensions the plugin writes via
-    // defaultWidth/defaultHeight. `expo-pico-doctor` flags anything else.
+    // Keep 'default'. A locked orientation writes android:screenOrientation
+    // onto MainActivity and overrides the panel dimensions the plugin writes
+    // via defaultWidth/defaultHeight. `expo-pico-doctor` flags anything else.
     orientation: 'default',
     plugins: [
-      // NEW — add before viro
+      // EXISTING: your Viro plugin
+      [
+        '@reactvision/react-viro',
+        {
+          android: {
+            // 'PICO' is read by the fork and filtered out by published 3.6.0.
+            xRMode: ['QUEST', 'PICO'],
+          },
+        },
+      ],
+
+      // NEW: add after Viro
       [
         '@expo-pico/core',
         {
@@ -66,26 +79,16 @@ export default {
           passthrough: true,
         },
       ],
-
-      // EXISTING — your Viro plugin
-      [
-        '@reactvision/react-viro',
-        {
-          android: {
-            xRMode: ['AR', 'GVR'], // drop 'OVR_MOBILE' when targeting PICO
-          },
-        },
-      ],
     ],
   },
 };
 ```
 
-Plugin ordering rule: flavor-manifest-writing plugins first. `expo-pico-core` writes the PICO flavor manifest. Viro adds top-level manifest entries that merge onto it. Reversing the order means Viro's plugin runs before the flavor exists and emits its entries only into the main manifest, so you lose the pico-only scoping.
+`@expo-pico/core` writes the PICO entries into the pico flavor's manifest (`app/src/pico/AndroidManifest.xml`), so they stay out of the mobile and Quest builds. The example also ships Quest through `expo-horizon-core`; a PICO-only app on the published 3.6.0 plugin has not been built here.
 
 ### 3. Drop `OVR_MOBILE` from `xRMode`
 
-Viro's `OVR_MOBILE` mode expects Meta's VrApi native libraries on the device. PICO doesn't ship those. Attempting to register `ReactViroPackage(ViroPlatform.OVR_MOBILE)` on a PICO device crashes at bind time. Keep `AR` / `GVR` for phone builds if you need them; PICO immersive enumeration comes from `expo-pico-core`'s launcher contract, not from Viro's xRMode.
+Viro's `OVR_MOBILE` mode targets Meta's VrApi native libraries, which PICO does not ship. Leave it out of a PICO build. The launcher contract that `@expo-pico/core` writes is what marks the app as immersive for the PICO launcher, whatever Viro's `xRMode` holds.
 
 ### 4. Rebuild
 
@@ -94,40 +97,38 @@ npx expo prebuild --clean
 npx expo run:android --variant picoDebug
 ```
 
-Inspect the merged manifest if you want to verify the PICO flavor entries landed alongside Viro's:
+To check that the pico flavor entries are in the merged manifest next to Viro's:
 
 ```bash
 aapt dump xmltree android/app/build/outputs/apk/pico/debug/app-pico-debug.apk AndroidManifest.xml \
   | grep -E 'pvr\.app\.type|IMMERSIVE_HMD|viro|ReactViroPackage'
 ```
 
-### 5. Gotchas
+### 5. Things to check
 
-- `missingDimensionStrategy`: `expo-pico-core` introduces a `device` flavor dimension. If Viro or any other plugin declares its own dimension, add `missingDimensionStrategy` entries in `android/app/build.gradle` for cross-dimension resolution.
-- Viro's `<queries>`: if Viro adds its own `<queries>` entries, they'll merge with `expo-pico-core`'s (`com.pico.os.systemui` plus `com.pico.platform`). Both sets coexist cleanly.
-- Viro's sensor permissions: Viro declares camera, accelerometer, gyroscope, sensor features. `expo-pico-core` doesn't touch these; they survive merge.
+- `missingDimensionStrategy`: `@expo-pico/core` adds a `device` flavor dimension. If Viro or any other plugin declares its own dimension, add `missingDimensionStrategy` entries in `android/app/build.gradle` for cross-dimension resolution.
+- Viro's `<queries>`: the 3.6.0 plugin adds its ARCore package to the existing `<queries>` block, next to the `com.pico.os.systemui` and `com.pico.platform` entries from `@expo-pico/core`. Older Viro releases replaced the block; see [FAQ 15](./FAQ.md).
+- Viro's sensor permissions: Viro declares camera, accelerometer and gyroscope features. `@expo-pico/core` leaves them alone, so they stay in the merged manifest.
 
-## What Viro's Quest plumbing does that `expo-pico-core` deliberately does not
+## Viro Quest behaviour that `@expo-pico/core` does not copy
 
-- `OVR_MOBILE` enum reused for Swan. A distinct `PICO_SWAN` value in a PICO-owned enum is correct; shoehorning Swan into `OVR_MOBILE` would carry over Oculus SDK assumptions that don't apply.
-- `settings.gradle` unconditional subproject inclusion. Viro's helper has no idempotency check; re-prebuilding duplicates `include` lines. `withPicoSettingsGradle` is marker-guarded and opt-in.
+- `OVR_MOBILE` enum reused for Swan. Swan gets its own `PICO_SWAN` value in a PICO-owned enum, so no Oculus SDK assumption carries over.
+- `settings.gradle` subproject inclusion on every build. Viro always includes its Gradle subprojects. `withPicoSettingsGradle` is marker-guarded and opt-in.
 - Oculus-specific manifest categories. `com.oculus.intent.category.VR`, `oculus.software.handtracking`, `com.oculus.supportedDevices`, `com.oculus.permission.USE_ANCHOR_API`: none of these are valid on PICO OS. Equivalent entries live under `com.pico.*` / `pico.hardware.*` / `pico.software.*`.
-- Per-mode package accumulation. Viro registers one `ReactViroPackage` per active `xRMode` entry. PICO Swan / PICO OS 6 are mutually exclusive at boot; exactly one `PicoCorePackage` is registered.
-- Gradle classpath overrides. Viro rewrites the AGP classpath in the root `build.gradle`. The Expo SDK 58 toolchain owns the project AGP line; expo-pico does not force a competing project-wide AGP version.
-- Forcing `minSdkVersion` 24. Viro's `withViroProjectBuildGradle` hardcodes min SDK 24. PICO's floor is higher (32 for OS 6, 33 for Swan). The plugin sets the floor per-flavor, not project-wide.
+- Per-mode package accumulation. Viro registers one `ReactViroPackage` per active `xRMode` entry. PICO OS 5 and Swan are mutually exclusive at boot; exactly one `PicoCorePackage` is registered.
+- Gradle classpath overrides. Viro rewrites the AGP classpath in the root `build.gradle`. The Expo SDK 59 toolchain sets the project's AGP version, and expo-pico leaves it alone.
+- Forcing `minSdkVersion` 24. Viro's `withViroProjectBuildGradle` hardcodes min SDK 24. The plugin's default is 32, or 33 with `xrMode: 'pico-swan'`, and it writes that floor on the PICO flavors only.
 
-## Diagnostic gates
+## Check the result
 
-After porting, run the PICO-specific gates before submitting to the store:
+Check the plugin config without building:
 
 ```bash
-# Lint the plugin config without building
 npx expo-pico-doctor --fail-on-warning
-
-# Runtime diagnostics should report cleanly on a real device
-# (add to app boot for development builds; remove for production release)
 ```
+
+Then read `getPicoDiagnostics()` on a headset from a development build. No dated device run of this migration is recorded in this repo.
 
 ## Questions
 
-See [docs/FAQ.md](./FAQ.md) and the [issues tracker](https://github.com/mikevocalz/expo-pico/issues). The FAQ's Viro comparison row in question 4 is deliberately a pointer into this guide. Start there and drill in.
+See the [FAQ](./FAQ.md) and the [issues tracker](https://github.com/mikevocalz/expo-pico/issues).

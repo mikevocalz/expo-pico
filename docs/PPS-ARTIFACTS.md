@@ -1,28 +1,31 @@
 # One copy of the PICO SDK, however many packages you install
 
+How the config plugin keeps one copy of the PICO Platform Service SDK on the Android classpath when an app installs several `@expo-pico/*` packages.
+
 Installing `@expo-pico/account`, `@expo-pico/social`, `@expo-pico/iap` and
-`@expo-pico/rooms` in the same app must not put four copies of the PICO
-Platform Service SDK on the Android classpath. This is how that is arranged,
-and what still needs a human decision.
+`@expo-pico/rooms` in the same app must not put four copies of the SDK on
+the classpath.
 
 ## The rule
 
-**`expo-pico-core` declares every `com.pico.pps` coordinate, in the app
-module, once. No other package in the family declares one.**
+`expo-pico-core`'s config plugin declares every `com.pico.pps` coordinate
+that is packaged into the APK, in the app module, once. The other packages
+declare theirs `compileOnly`.
 
-That is checkable, not aspirational:
+You can check it:
 
 ```console
-$ rg 'com\.pico\.pps' packages/*/android/build.gradle
-$ # (no matches — only expo-pico-core's config plugin emits these)
+$ rg 'com\.pico\.pps:' packages/*/android/build.gradle
+packages/expo-pico-account/android/build.gradle:    compileOnly "com.pico.pps:platform-service-auth:1.1.2"
+packages/expo-pico-account/android/build.gradle:    compileOnly "com.pico.pps:pps_sdk_base:1.1.3"
+...
 ```
 
-The sibling packages reach the SDK through `implementation
-project(':expo-pico-core')`, so adding one to an app adds a project
-dependency, never a second Maven coordinate. Nothing about installing more
-of them can produce a duplicate declaration.
+Every match is `compileOnly`. A sibling package compiles against the service
+it wraps and packages nothing, so adding more of them never adds a second
+runtime copy. Their versions match the pins below.
 
-## What is actually on the classpath
+## What is on the classpath
 
 Each service is pinned to its newest stable release, and `pps_sdk_base` to
 1.1.3, the version the 1.1.3 services' POMs name. The 1.1.2 POMs name
@@ -35,7 +38,7 @@ this table come from the POMs on the public Volcengine Maven:
 | `com.pico.pps:platform-service-{achievement,auth,friend,iap,leaderboard,social}` | 1.1.2          | Services                               |
 | `com.pico.pps:platform-service-{push,sport}`                                     | 1.1.3          | Services                               |
 | `com.pico.pps:platform-service-{compliance,entitlement,speech}`                  | 1.0.0          | Services with no later release         |
-| `com.pico.pps:pps_sdk_base`                                                      | 1.1.3          | **Depended on by all eleven**          |
+| `com.pico.pps:pps_sdk_base`                                                      | 1.1.3          | Depended on by all eleven              |
 | `com.pico.pps:pps_platform_java_base`                                            | 0.0.1-rc.0     | `achievement`, `leaderboard` only      |
 | `com.pico.pps:matrix_psf_api`                                                    | 1.1.3          | `base`, `iap`, `social`                |
 | `com.pico.pps:sdk.lib.annotations`                                               | 0.0.1-alpha.0  | Annotations                            |
@@ -44,10 +47,15 @@ this table come from the POMs on the public Volcengine Maven:
 | `io.reactivex.rxjava2:rxjava` / `rxandroid`                                      | 2.2.6 / 2.1.1  | `Task.runTask` takes an RxJava `Maybe` |
 
 A duplicate-class scan across the 48 artifacts of a real Gradle resolution
-(run when every service was at 1.0.0) found **no collisions**. The
+(run when every service was at 1.0.0) found no collisions. The
 transitive set has not changed since: the newer POMs list the same
-artifacts, at the versions above. Declaring all eleven services together is safe; the SDK's own
-graph is internally consistent.
+artifacts, at the versions above. The scan has not been repeated at the
+current versions.
+
+`pps_platform_java_base` carries two native libraries. The plugin leaves
+`libpxrplatformloader.so` out of the `pico` and `dual` APKs because nothing
+loads it; `libpxrplatformloader4j.so` stays. See
+[PPS-16KB-BLOCKER.md](./PPS-16KB-BLOCKER.md).
 
 Reproduce it:
 
@@ -76,7 +84,7 @@ EOF
 gradle -q copyAll && ls out
 ```
 
-## The two things that _can_ duplicate
+## The two things that can duplicate
 
 Neither comes from adding `@expo-pico/*` packages. Both are guarded.
 
@@ -112,14 +120,14 @@ Verified with a Gradle run over a `libs/` holding
 `platform-service-auth-1.0.0.aar`, `sdk.lib.annotations-0.0.1-alpha.0.jar`
 and an unrelated `my-vendor-lib.jar`: unbounded, all three land on the
 classpath; bounded, only `my-vendor-lib.jar` does. Genuinely vendored
-libraries still work — only PICO's own artifacts are filtered.
+libraries still work. Only PICO's own artifacts are filtered.
 
 ### 2. Version skew dragging `pps_sdk_base` out from under the services
 
 Every service depends on `com.pico.pps:pps_sdk_base`. The repo publishes
-newer lines than the one this release pins — `1.0.1-alpha.15` was the
+newer lines than the one this release pins: `1.0.1-alpha.15` was the
 `<release>` in `maven-metadata.xml` at the time of writing. Gradle's default
-conflict resolution picks the highest version it sees, so **one** foreign
+conflict resolution picks the highest version it sees, so one foreign
 declaration is enough to move the shared base while leaving every other
 service behind:
 
@@ -136,17 +144,17 @@ com.pico.pps:pps_sdk_base:1.0.1-alpha.15   <-- three services now run
 
 Two guards, both generated:
 
-- **`constraints`** in the app module, covering all eleven services and
-  `pps_sdk_base` — including services the app does not use, so a later
+- `constraints` in the app module, covering all eleven services and
+  `pps_sdk_base`. That includes services the app does not use, so a later
   addition lands on the pinned version.
-- **`resolutionStrategy.eachDependency`** under `allprojects` in the
+- `resolutionStrategy.eachDependency` under `allprojects` in the
   project-level `build.gradle`, so an autolinked React Native library that
   requests a PPS coordinate resolves the same way.
 
 With the pin, `pps_sdk_base` resolves to 1.1.3 and each service to the
 version in the table above.
 
-The pin is deliberately narrow: the eleven services and `pps_sdk_base`,
+The pin is narrow: the eleven services and `pps_sdk_base`,
 each at its own version. The group also carries `pps_platform_java_base`
 (0.0.1-rc.0, its only release), `sdk.lib.annotations` (0.0.1-alpha.0),
 `coreservice.library` (2.1.0-alpha.13) and `matrix_psf_api`, which follows
@@ -155,7 +163,7 @@ that were never published.
 
 ## Which services get declared
 
-Derived from the packages actually installed, de-duplicated:
+Derived from the installed packages, de-duplicated:
 
 | Package                                                       | Services           |
 | ------------------------------------------------------------- | ------------------ |
@@ -174,8 +182,8 @@ Derived from the packages actually installed, de-duplicated:
 There is no rtc or storage package: no such artifact exists on the repo. See
 [PPS-WIRING-GAPS.md](./PPS-WIRING-GAPS.md).
 
-If detection finds nothing — a resolver that cannot see `node_modules`, or
-only `@expo-pico/core` installed — the plugin falls back to all eleven. A
+If detection finds nothing (a resolver that cannot see `node_modules`, or
+only `@expo-pico/core` installed), the plugin falls back to all eleven. A
 detection miss becomes a slightly larger APK, never a
 `ClassNotFoundException`.
 
@@ -206,6 +214,6 @@ Three checks cover this file:
 
 | Check                           | Severity | Fires when                                                                                                                                                                                                                             |
 | ------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pps-artifact-shadowed-by-libs` | warning  | `android/app/libs` holds a file Maven already supplies. Excluded from the build, so it is inert — but it is not doing what its presence suggests.                                                                                      |
+| `pps-artifact-shadowed-by-libs` | warning  | `android/app/libs` holds a file Maven already supplies. Excluded from the build, so it has no effect and can be deleted.                                                                                                               |
 | `pps-block-injected-twice`      | error    | The plugin's dependency block appears more than once in `app/build.gradle`. Every artifact is declared twice.                                                                                                                          |
 | `pps-coordinate-version-skew`   | warning  | A `com.pico.pps` coordinate is requested at an unpinned version. Inside the plugin's block, an older plugin wrote it and `npx expo prebuild` rewrites it. Elsewhere, the pin overrides it, so the version written there has no effect. |

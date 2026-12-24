@@ -1,6 +1,10 @@
 # Viro + Expo-PICO integration
 
-PICO is a native Viro platform, alongside Quest and visionOS. The three repositories have distinct responsibilities:
+How Viro's renderer, Viro's React API and expo-pico fit together to put an Expo app on a PICO headset, and what has been verified.
+
+Status as of 2026-12-23: CI builds the example with published `@reactvision/react-viro` 3.6.0 on Expo 59 and React Native 0.89 for the `mobile`, `quest` and `pico` flavors. That build has not been run on a PICO headset or the PICO emulator. The device results in [the release evidence ledger](./VIRO-PICO-RELEASE-EVIDENCE.md) and [the handoff](./HANDOFF.md) are from September 2026, on the paired fork build with Expo 57.
+
+In the `mikevocalz` forks, PICO is a native Viro platform, alongside Quest and visionOS. Published `@reactvision/react-viro` 3.6.0 has no PICO mode. The repositories have distinct responsibilities:
 
 | Layer            | Repository                                                                                             | Responsibility                                                                                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -9,7 +13,7 @@ PICO is a native Viro platform, alongside Quest and visionOS. The three reposito
 | Expo platform    | [mikevocalz/expo-pico](https://github.com/mikevocalz/expo-pico)                                        | `pico` flavor, PICO activity metadata, native package registration, platform services and diagnostics |
 | Quest comparison | [expo-horizon-core](https://github.com/software-mansion-labs/expo-horizon/tree/main/expo-horizon-core) | `quest` flavor and Horizon platform configuration                                                     |
 
-`PICO` and `QUEST` use Viro's existing OpenXR renderer and shared `VRActivity` / `VRQuestScene` entry. That component name remains for compatibility. visionOS retains its native immersive-space path and a plain `ViroScene` root. PICO CLI operates around this stack; it does not replace Viro with a Spatial SDK or Unity project.
+`PICO` and `QUEST` use Viro's existing OpenXR renderer and shared `VRActivity` / `VRQuestScene` entry. Viro keeps that component name for compatibility. visionOS retains its native immersive-space path and a plain `ViroScene` root. PICO CLI operates around this stack; it does not replace Viro with a Spatial SDK or Unity project.
 
 ## SDK 59 integration
 
@@ -23,7 +27,7 @@ The React bridge, native renderer, OpenXR loader, controller profile and world-m
 
 ### Viro on Expo 59
 
-`@reactvision/react-viro` 3.6.0 declares these peers, the same ranges 3.5.0 declared:
+`@reactvision/react-viro` 3.6.0 declares these peers:
 
 ```json
 "peerDependencies": {
@@ -119,7 +123,7 @@ zipalign -v -c -P 16 4 /absolute/app-pico-debug.apk
 
 The Python gate rejects missing arm64 libraries, malformed ELF headers and any under-aligned load segment. ZIP alignment is a separate check. [Android's 16KB guidance](https://developer.android.com/guide/practices/page-sizes) concerns devices using 16KB pages; Android/PICO OS version alone does not establish the page size.
 
-## PICO CLI 1.0.0 and agent skills
+## PICO CLI 1.0.1 and agent skills
 
 The project wrapper pins the official npm CLI at `@picoxr/pico-cli@1.0.1`,
 which needs Node 20 or later. The [PICO CLI documentation](https://developer.picoxr.com/document/pico-cli/)
@@ -159,8 +163,8 @@ developer tools, and it can change `PATH` for the managed CLIs. Package
 installation, CI, prebuild and the repository's doctor never run it, because
 it changes the developer's machine. `plugin update --dry-run` reports the
 update plan without applying it. `knowledge list` fails until setup has run.
-The project wrapper uses the same pinned 1.0.0 CLI through `npx`, so its
-commands need no global install.
+The project wrapper runs the pinned CLI through `npx`, so its commands need
+no global install.
 
 ### Expo-PICO project boundary
 
@@ -176,26 +180,30 @@ performance and knowledge tooling around the existing Expo build. Keep the
 PICO OS 5 / OpenXR and OS 6 / Spatial runtime profiles separate. The CLI
 installs emulator bundles from the 6.x series (`pico-cli emulator install 6.10`
 is the example in its help), so an emulator run does not stand in for PICO OS 5
-headset validation.
+headset validation, and an emulator result is never hardware evidence. The
+emulator runs on Apple Silicon macOS 14 or later and on Windows. It does not
+run on Linux, so CI's Ubuntu runners cannot start one. See
+[Emulator and acceptance runs](./EMULATOR-AND-ACCEPTANCE.md).
 
 ### Existing repository commands
 
-These wrapper commands remain explicit-device, non-destructive entry points:
+These wrapper commands take an explicit device:
 
 ```sh
-npm run pico:doctor
-npm run pico:devices
-npm run pico:install -- --device SERIAL --apk /absolute/app-pico-debug.apk
-npm run pico:launch -- --device SERIAL --package com.example.expopico
-npm run pico:capture -- --device SERIAL --package com.example.expopico --out artifacts/pico-run
+yarn pico:doctor
+yarn pico:devices
+yarn pico:install --device SERIAL --apk /absolute/app-pico-debug.apk
+yarn pico:launch --device SERIAL
+yarn pico:capture --device SERIAL --package com.example.expopico --out artifacts/pico-run
 ```
 
-Append `--dry-run` to inspect the exact command. Install replaces the
+[PICO CLI automation](./PICO-CLI-AUTOMATION.md) lists every `yarn pico:*` command, its flags and
+its exit codes. Append `--dry-run` to inspect the exact command. Install replaces the
 selected package's APK. Capture writes device JSON, up to 1,000 package log
 lines and a screenshot beneath the project; review logs and images before
 sharing. A failed or timed-out capture does not leave a partial evidence file.
 
-PICO CLI 1.0.0 `doctor --format json` exits 3 and reports
+PICO CLI 1.0.1 `doctor --format json` exits 3 and reports
 `tool_status: FAILED` when a blocking check fails. The wrapper fails on a
 non-zero exit and on a `FAILED` payload that arrives with exit 0, and prints
 the CLI's summary and error messages. Before `pico-cli setup` has run, doctor
@@ -216,8 +224,10 @@ treating one as a defect in this React Native project.
 - `pico-cli scene-inspector`: inspect live Entities and Components in a
   native Spatial app. It does not introspect Viro's React scene graph.
 - `pico-cli app-function`: battery, display and clipboard state plus screen
-  timeout, Do Not Disturb, power saving and auto update on a physical device.
-  The emulator registers no App Functions. Treat settings changes as opt-in
+  timeout, Do Not Disturb, power saving and auto update. App Functions need
+  Android 16 (API 36), which means PICO OS 6; a PICO OS 5 headset does not
+  have them. This repository has not invoked one on a headset or an emulator
+  (see [App Functions](./APP-FUNCTIONS.md)). Treat settings changes as opt-in
   and restore prior values after tests.
 - `pico-cli workflow list` and `pico-cli workflow describe <workflow-name>`:
   discover registered workflows before starting one. 1.0.0 lists
@@ -264,7 +274,8 @@ version; distinguish OS 5 OpenXR from OS 6 Spatial support.
   logs and screenshots with each test run.
 - CLI checks and emulator results do not prove physical headset behavior.
   Report unrun tests as unverified; do not mark a platform green on tooling
-  presence alone.
+  presence alone. [Acceptance dashboard](./ACCEPTANCE-DASHBOARD.md) tracks
+  which gates have a recorded run.
 
 ## Upstream integration and remaining release gates
 

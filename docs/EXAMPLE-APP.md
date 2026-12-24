@@ -1,0 +1,66 @@
+# Example app
+
+The app in `example/` exercises every package and builds for three flavors: `pico`, `quest` and `mobile`.
+
+CI builds all three flavors (the `example-android` and `example-android-pico` jobs in `.github/workflows/ci.yml`). The current build has not been run on a PICO headset, so this page describes what the code does on a headset. No run is recorded.
+
+## Run it
+
+```bash
+cd example
+npx expo prebuild --clean
+npx expo run:android --variant picoDebug
+```
+
+The home screen shows an isometric cube mark, live `getPicoRuntimeInfo()` status chips and an **Enter XR Scene** button. The button opens the immersive `SpatialWorkspaceScene` in a headset build (PICO or Meta Horizon) and an interactive cube in a flat preview on a phone. Targets carry a resting outline that brightens on hover or eye gaze, so they read as pressable on devices that send no hover. A caption above the cube shows its live position during a drag. `DiagnosticsPanel` (build-time and runtime diagnostics plus the SDK probe) and `ValidationHarness` (exercises every sibling module's public API) are reachable from the home screen.
+
+Layout follows breakpoints (`example/src/ui/useLayout.ts`). The code expects PICO to render the 2D activity into a WindowContainer panel roughly 1000-1600dp wide, so the 2D screens change layout at 700dp and 1100dp and cap content width to keep lines readable. Routes are an expo-router `Stack` in `example/app/_layout.tsx`.
+
+Viro's OpenXR binding relies on the launcher contract and the `libopenxr_loader.so` `<uses-native-library>` declaration that `@expo-pico/core` writes. A `pico` build enters the immersive scene through that binding. On a phone, the `xr` route renders `XrScreen` as the fallback.
+
+## Meta Horizon and Meta VR Glasses
+
+The `quest` flavor (`npm run quest` in `example/`) targets Meta Horizon OS: Quest 3, Quest 3S and Meta VR Glasses. Meta VR Glasses run the same OS but ship without controllers and send no hover events; input is look plus pinch.
+
+- `supportedDevices` is `quest3|quest3s|vrglasses`, set twice in `app.config.ts`: on `expo-horizon-core` and as react-viro's `android.questSupportedDevices`. Both plugins write `com.oculus.supportedDevices`, and the manifest merger fails the build when the two values differ. Meta's canonical identifiers are `quest2`, `questpro`, `quest3`, `quest3s` and `vrglasses`.
+- The `expo-horizon-core` plugin entry writes `<meta-data android:name="com.meta.store.defaultDeviceTargets" android:value="quest3+"/>` into the quest flavor manifest, which sets the build's initial Device Targeting in the Developer Dashboard. Meta's docs say `quest3+` covers the Quest 3 family, Meta VR Glasses and future devices. The value comes from `storeDeviceTargets` in `app.config.ts`; without it, the oldest family in `supportedDevices` decides: `quest3`, `quest3s` or `vrglasses` alone give `quest3+`, and a list that also names `questpro` or `quest2` gives `questpro+` or `quest2+`. Set `storeDeviceTargets: false` to leave targeting to the Dashboard.
+- To override it for one upload, add a suffix to the channel: `ovr-platform-util upload-quest-build ... --channel "alpha:quest3+"`.
+- The 2D launcher opens as a 1280x800dp landscape panel (`defaultWidth` / `defaultHeight` in `app.config.ts`). Glasses accept panel widths of 360-1280dp.
+- Test on a Quest 3 or 3S with the Glasses field of view simulated and the controllers switched off, so nothing depends on a controller or on hover:
+
+  ```bash
+  metavr device fov-sim enable
+  ```
+
+At runtime the `quest` flavor reports `xrMode: 'quest'` and `isPicoBuild: false` from `getPicoRuntimeInfo()`, and `enterImmersiveScene()` starts the same VRActivity it uses on PICO.
+
+### Spatial layout: rail, main panel, detail panel
+
+Every headset build uses one layout ([ADR 0001](adr/0001-spatial-shell-rail-main-detail.md)). The rail holds the destinations a phone shows in its bottom tab bar, in a narrow panel flush against the main panel's left edge. The main panel shows the current destination. A detail panel opens beside the main panel only for detail content, with its title and a Close button; closing it leaves rail and main.
+
+`createSpatialShell` in `@expo-pico/spatial` turns design tokens into that geometry for both headsets. On Meta Horizon OS the rail is the app's one [Meta VR Layout SDK](https://developers.meta.com/horizon/documentation/android-apps/meta-vr-layout-sdk) window, anchored `{ parent: 'left', child: 'right' }` with no offset, and it renders from the app root so presses inside it complete (`example/src/layout/SpatialWindowHost.tsx`). On PICO OS 5, which cannot attach one window to another, the rail draws in a transparent strip of the main window. The detail panel is a second activity on the same React Native runtime on both: set `detailPanel: { defaultWidth, defaultHeight }` on the `expo-horizon-core` entry for quest; the pico flavor declares it by default (`windows.panelActivity`). Open it with `new PicoWindows().createPanelHost()` (`example/src/layout/DetailPanelHost.tsx`).
+
+Setup is `metaLayoutSdk: true` on the `expo-horizon-core` plugin entry plus `@metavr/layout-compat` and `@metavr/layout-window-compat` as direct app dependencies. The plugin writes the MetaVRX BOM and both artifacts as `questImplementation`, which survives `expo prebuild --clean`. Each npm package autolinks a library project that declares its AAR as `api`, and the window AAR adds `horizonos.permission.MANAGE_APP_VOLUMETRIC_WINDOWS`. To keep both out of `pico` and `mobile`, the plugin excludes `com.meta.metavrx.layout` from every non-quest classpath and gives those flavors empty stand-ins for the two `ReactPackage` classes the generated `PackageList` creates. The library projects declare minSdk 29, so the plugin also lists them in the main manifest's `tools:overrideLibrary`; off quest they hold only codegen specs that nothing calls, which keeps the phone flavor at its own minSdk. The library projects stay linked in every flavor because the AAR classes extend their codegen output, so JS must only render Meta's components on Horizon builds. `example/src/layout/metaWindows.ts` checks `isHorizonBuild` and otherwise renders each window's children in place.
+
+## Store submission: review-required permissions
+
+Meta asks submitters to explain each permission on its [review-required list](https://developers.meta.com/horizon/resources/permissions-review-required/). The `quest` flavor of the example keeps six of them. Each is listed below with the package that declares it and its use case:
+
+| Permission               | Declared by                                                                       | Use case                                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RECORD_AUDIO`           | The Viro AARs                                                                     | Microphone for voice channels (`@expo-pico/app-kit` on Fishjam), which Meta lists as a permitted use (VOIP).                                  |
+| `BLUETOOTH_CONNECT`      | `androidx.core:core-telecom` via `@fishjam-cloud/react-native-webrtc`             | Routes voice-channel audio to a connected Bluetooth headset.                                                                                  |
+| `MODIFY_AUDIO_SETTINGS`  | `androidx.core:core-telecom` via `@fishjam-cloud/react-native-webrtc`             | Call audio routing for voice channels (speaker or Bluetooth headset), managed by `core-telecom`.                                              |
+| `POST_NOTIFICATIONS`     | `@expo-pico/notifications` (plus `firebase-messaging`)                            | Shows push notifications after the user grants the Android 13 runtime prompt.                                                                 |
+| `RECEIVE_BOOT_COMPLETED` | `@expo-pico/notifications`                                                        | Declared for PICO push. The package ships no boot receiver, so nothing in the app acts on the broadcast; it is the first candidate to strike. |
+| `WAKE_LOCK`              | `com.google.firebase:firebase-messaging` via `@fishjam-cloud/react-native-webrtc` | Keeps the CPU awake long enough to deliver an incoming push message.                                                                          |
+
+`@expo-pico/notifications` wraps a PICO Platform Service, which Horizon OS does not provide. On a Meta build its calls return no data, so if your app ships on Meta without another voice or push backend, strike these too.
+
+The `quest` flavor removes these, which other packages add to every flavor (`questRemovePermissions`, `questRemoveFeatures` and `questExcludeDependencies` on the `expo-horizon-core` plugin entry):
+
+- `CAMERA`, the `android.hardware.camera` feature and `horizonos.permission.HEADSET_CAMERA`, from `@reactvision/react-viro`'s plugin. They serve AR, `ViroObjectDetector` and the Passthrough Camera API, none of which the example renders.
+- `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`, from the Expo template, `expo-file-system` and the Viro AARs. Nothing reads or writes shared storage.
+- `com.google.android.gms:play-services-location`, which Viro adds for ARCore Geospatial. Quest has no ARCore and no Viro class references it.
+
+`pico` and `mobile` keep all of them. `horizonos.permission.MANAGE_APP_VOLUMETRIC_WINDOWS` comes from the Meta VR Layout SDK and is not on Meta's review-required list.

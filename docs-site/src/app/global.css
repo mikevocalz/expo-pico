@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+/*
+ * The look is ported from the react-native-qnx docs site: a cool grey ground, one teal,
+ * Archivo (expanded for display) and Azeret Mono. The --ep-* tokens are the source; the
+ * Fumadocs colours read from them.
+ */
+:root {
+  --ep-ground: #eef1f2;
+  --ep-ground-2: #e4e9ea;
+  --ep-raise: #f7f9f9;
+  --ep-ink: #10181b;
+  --ep-ink-2: #445257;
+  --ep-line: rgba(16, 24, 27, 0.14);
+  --ep-line-2: rgba(16, 24, 27, 0.055);
+  --ep-teal: #0a6a62; /* passes AA on the ground */
+  --ep-teal-tint: #d3e7e3;
+  --ep-teal-lit: #7be8dc; /* the same teal on navy */
+  --ep-on-teal: #ffffff;
+  --ep-navy: #0e1a2b; /* terminal cards and code blocks */
+  --ep-on-navy: #dde7ee;
+  --ep-on-navy-2: #93a6b6;
+  --ep-bezel: #1b2327;
+  --ep-r-s: 6px;
+  --ep-r-m: 10px;
+  --ep-r-l: 14px;
+
+  --font-sans:
+    var(--font-archivo), 'Helvetica Neue', Helvetica, Arial, system-ui, 'Segoe UI', Roboto,
+    'Liberation Sans', sans-serif;
+  --font-mono:
+    var(--font-azeret), ui-monospace, 'SF Mono', Menlo, Consolas, 'Cascadia Mono',
+    'Liberation Mono', monospace;
+
+  --color-fd-background: var(--ep-ground);
+  --color-fd-foreground: var(--ep-ink);
+  --color-fd-muted: var(--ep-ground-2);
+  --color-fd-muted-foreground: var(--ep-ink-2);
+  --color-fd-popover: var(--ep-raise);
+  --color-fd-popover-foreground: var(--ep-ink);
+  --color-fd-card: var(--ep-raise);
+  --color-fd-card-foreground: var(--ep-ink);
+  --color-fd-border: var(--ep-line);
+  --color-fd-primary: var(--ep-teal);
+  --color-fd-primary-foreground: var(--ep-on-teal);
+  --color-fd-secondary: var(--ep-raise);
+  --color-fd-secondary-foreground: var(--ep-ink);
+  --color-fd-accent: var(--ep-teal-tint);
+  --color-fd-accent-foreground: var(--ep-ink);
+  --color-fd-ring: var(--ep-teal);
+}
+
+.dark {
+  --ep-ground: #0f1619;
+  --ep-ground-2: #0b1113;
+  --ep-raise: #162025;
+  --ep-ink: #e8eeef;
+  --ep-ink-2: #a3b1b6;
+  --ep-line: rgba(232, 238, 239, 0.16);
+  --ep-line-2: rgba(232, 238, 239, 0.07);
+  --ep-teal: #7be8dc;
+  --ep-teal-tint: #143c3a;
+  --ep-on-teal: #06211f;
+  --ep-bezel: #000000;
+
+  --color-fd-background: var(--ep-ground);
+  --color-fd-foreground: var(--ep-ink);
+  --color-fd-muted: var(--ep-ground-2);
+  --color-fd-muted-foreground: var(--ep-ink-2);
+  --color-fd-popover: var(--ep-raise);
+  --color-fd-popover-foreground: var(--ep-ink);
+  --color-fd-card: var(--ep-raise);
+  --color-fd-card-foreground: var(--ep-ink);
+  --color-fd-border: var(--ep-line);
+  --color-fd-primary: var(--ep-teal);
+  --color-fd-primary-foreground: var(--ep-on-teal);
+  --color-fd-secondary: var(--ep-raise);
+  --color-fd-secondary-foreground: var(--ep-ink);
+  --color-fd-accent: var(--ep-teal-tint);
+  --color-fd-accent-foreground: var(--ep-ink);
+  --color-fd-ring: var(--ep-teal);
+}
+
+/* The sidebar keeps the page ground: one surface, hairlines only. */
+.dark #nd-sidebar {
+  --color-fd-muted: var(--ep-ground-2);
+  --color-fd-secondary: var(--ep-raise);
+  --color-fd-muted-foreground: var(--ep-ink-2);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-stretch: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ep-teal);
+  outline-offset: 2px;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* Wide status tables scroll inside their own box, not the page. */
+.prose table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
