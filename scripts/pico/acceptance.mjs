@@ -56,8 +56,9 @@ export const acceptance = {
   --skip-build, --prebuild, --apk, --package, --activity, --settle-ms, --xr-mode, --min-sdk
                        Same meaning as in yarn pico:run. --xr-mode defaults to pico-swan on the
                        emulator and pico-os5 on a device.
-Steps: env, emulator-start (emulator only), target, build, install, launch, logs, screenshot,
-interact, emulator-stop. The first failing step ends the run with that step's exit code; the
+Steps in the report: env, emulator-start (emulator only), target, run, screenshot, interact,
+emulator-stop. run is yarn pico:run; its own steps (target, build, apk-xr-mode, install, launch,
+logs) are in that step's data.steps. The first failing step ends the run with that step's exit code; the
 emulator this run started is stopped either way. A ROM without the accessibility backend
 skips interact and says so. Exit 3 when the emulator or the AVD is not installed.`,
   run(args, ctx) {

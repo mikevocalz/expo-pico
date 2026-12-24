@@ -20,6 +20,7 @@ const FLAVORS = {
   },
   quest: { required: ['com.oculus.intent.category.2D'], forbidden: PICO_ENTRIES, allow: [] },
 };
+const XR_MODE_META = 'com.pico.xrMode';
 const OPENXR_PERMISSIONS = [
   'org.khronos.openxr.permission.OPENXR',
   'org.khronos.openxr.permission.OPENXR_SYSTEM',
@@ -60,6 +61,33 @@ function findAapt2(env) {
   return path.join(tools, newest, 'aapt2');
 }
 
+// aapt2's text listing of the APK's binary manifest. A dry run plans the call.
+export function dumpManifest(ctx, apk) {
+  const args = ['dump', 'xmltree', '--file', 'AndroidManifest.xml', apk];
+  if (ctx.dryRun) return ctx.exec('aapt2', args).stdout;
+  const dump = ctx.exec(findAapt2(ctx.env), args);
+  if (dump.status !== 0)
+    throw new PicoError(
+      EXIT.CHECK_FAILED,
+      'manifest-unreadable',
+      `aapt2 exited ${dump.status}: ${dump.stderr.trim()}`
+    );
+  return dump.stdout;
+}
+
+// The android:value of the <meta-data> called `name` in a dumpManifest listing.
+export function manifestMetaData(manifest, name) {
+  const element = manifest
+    .split(/^\s*E: /m)
+    .find((block) => block.startsWith('meta-data') && block.includes(`="${name}"`));
+  return (element && /:value\([^)]*\)="([^"]*)"/.exec(element)?.[1]) ?? null;
+}
+
+// The XR mode an APK was built for. The config plugin writes it into every
+// build's manifest (MANIFEST_META.XR_MODE), so this reads the file itself and
+// not the flag or environment variable the caller passed.
+export const apkXrMode = (ctx, apk) => manifestMetaData(dumpManifest(ctx, apk), XR_MODE_META);
+
 export const artifact = {
   summary: 'Verify a built APK: ABI, manifest declarations, OpenXR loader, 16 KB alignment',
   options: {
@@ -82,7 +110,7 @@ Runs aapt2 and scripts/verify-16kb-alignment.py.`,
     const aligned = () =>
       ctx.exec('python3', [path.join(ROOT, 'scripts/verify-16kb-alignment.py'), apk, ...allow]);
     if (ctx.dryRun) {
-      ctx.exec('aapt2', ['dump', 'xmltree', '--file', 'AndroidManifest.xml', apk]);
+      dumpManifest(ctx, apk);
       aligned();
       return ok([], {});
     }
@@ -106,20 +134,7 @@ Runs aapt2 and scripts/verify-16kb-alignment.py.`,
       `${arm64.length} arm64-v8a libraries; ABIs in the APK: ${abis.join(', ') || 'none'}`
     );
 
-    const dump = ctx.exec(findAapt2(ctx.env), [
-      'dump',
-      'xmltree',
-      '--file',
-      'AndroidManifest.xml',
-      apk,
-    ]);
-    if (dump.status !== 0)
-      throw new PicoError(
-        EXIT.CHECK_FAILED,
-        'manifest-unreadable',
-        `aapt2 exited ${dump.status}: ${dump.stderr.trim()}`
-      );
-    const manifest = dump.stdout;
+    const manifest = dumpManifest(ctx, apk);
     const declares = (value) => manifest.includes(`"${value}"`);
     const missing = [...rules.required, ...(args.require ?? [])].filter(
       (value) => !declares(value)
