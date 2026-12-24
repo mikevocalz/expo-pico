@@ -144,6 +144,12 @@ const NATIVE_PREFIX_ALIASES: Readonly<Record<string, PicoErrorCode>> = {
   NO_ACTIVITY: PicoErrorCode.INITIALIZATION_FAILED,
   // The app manifest has no `pvr.app.id`, so the push client cannot register.
   PICO_APP_ID_MISSING: PicoErrorCode.INITIALIZATION_FAILED,
+  // PICO Spatial SDK tracking support states, from @expo-pico/spatial.
+  NOT_IN_FULL_SPACE: PicoErrorCode.NOT_SUPPORTED,
+  DEVICE_NOT_SUPPORTED: PicoErrorCode.NOT_SUPPORTED,
+  NOT_SPATIAL_PLATFORM: PicoErrorCode.NOT_SUPPORTED,
+  WITHOUT_PERMISSION: PicoErrorCode.PERMISSION_DENIED,
+  SDK_NOT_LINKED: PicoErrorCode.SERVICE_UNAVAILABLE,
 };
 
 /**
