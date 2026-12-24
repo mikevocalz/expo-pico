@@ -17,7 +17,7 @@ runPackageContractTests({
   versionMethod: 'getIapSdkVersion',
   asyncMethods: [
     ['getProducts', ['sku_1']],
-    ['consumePurchase', 'token_123'],
+    ['consumePurchase', 'sku_1'],
     'getPurchaseHistory',
     ['purchase', 'sku_1'],
   ],

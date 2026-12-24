@@ -19,22 +19,16 @@ import com.facebook.proguard.annotations.DoNotStrip
 data class SubscribeOptions(
   @DoNotStrip
   @Keep
-  val sku: String,
-  @DoNotStrip
-  @Keep
-  val promoCode: String?
+  val sku: String
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is SubscribeOptions) return false
     return this.sku == other.sku
-      && (this.promoCode == null && other.promoCode == null || this.promoCode != null && other.promoCode != null && this.promoCode == other.promoCode)
   }
 
   override fun hashCode(): Int {
-    var result = this.sku.hashCode()
-    result = 31 * result + (if (this.promoCode != null) this.promoCode.hashCode() else 0)
-    return result
+    return this.sku.hashCode()
   }
 
   companion object {
@@ -45,8 +39,8 @@ data class SubscribeOptions(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(sku: String, promoCode: String?): SubscribeOptions {
-      return SubscribeOptions(sku, promoCode)
+    private fun fromCpp(sku: String): SubscribeOptions {
+      return SubscribeOptions(sku)
     }
   }
 }

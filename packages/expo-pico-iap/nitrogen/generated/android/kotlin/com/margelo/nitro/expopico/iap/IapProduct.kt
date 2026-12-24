@@ -22,43 +22,48 @@ data class IapProduct(
   val sku: String,
   @DoNotStrip
   @Keep
-  val title: String,
+  val title: String?,
   @DoNotStrip
   @Keep
-  val description: String,
+  val description: String?,
   @DoNotStrip
   @Keep
-  val formattedPrice: String,
+  val formattedPrice: String?,
   @DoNotStrip
   @Keep
-  val priceMicros: Double,
+  val price: String?,
   @DoNotStrip
   @Keep
-  val currency: String,
+  val priceMicros: Double?,
   @DoNotStrip
   @Keep
-  val type: IapProductType
+  val currency: String?,
+  @DoNotStrip
+  @Keep
+  val isContinuous: Boolean?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is IapProduct) return false
     return this.sku == other.sku
-      && this.title == other.title
-      && this.description == other.description
-      && this.formattedPrice == other.formattedPrice
-      && this.priceMicros.toBits() == other.priceMicros.toBits()
-      && this.currency == other.currency
-      && this.type == other.type
+      && (this.title == null && other.title == null || this.title != null && other.title != null && this.title == other.title)
+      && (this.description == null && other.description == null || this.description != null && other.description != null && this.description == other.description)
+      && (this.formattedPrice == null && other.formattedPrice == null || this.formattedPrice != null && other.formattedPrice != null && this.formattedPrice == other.formattedPrice)
+      && (this.price == null && other.price == null || this.price != null && other.price != null && this.price == other.price)
+      && (this.priceMicros == null && other.priceMicros == null || this.priceMicros != null && other.priceMicros != null && this.priceMicros.toBits() == other.priceMicros.toBits())
+      && (this.currency == null && other.currency == null || this.currency != null && other.currency != null && this.currency == other.currency)
+      && (this.isContinuous == null && other.isContinuous == null || this.isContinuous != null && other.isContinuous != null && this.isContinuous == other.isContinuous)
   }
 
   override fun hashCode(): Int {
     var result = this.sku.hashCode()
-    result = 31 * result + this.title.hashCode()
-    result = 31 * result + this.description.hashCode()
-    result = 31 * result + this.formattedPrice.hashCode()
-    result = 31 * result + this.priceMicros.hashCode()
-    result = 31 * result + this.currency.hashCode()
-    result = 31 * result + this.type.hashCode()
+    result = 31 * result + (if (this.title != null) this.title.hashCode() else 0)
+    result = 31 * result + (if (this.description != null) this.description.hashCode() else 0)
+    result = 31 * result + (if (this.formattedPrice != null) this.formattedPrice.hashCode() else 0)
+    result = 31 * result + (if (this.price != null) this.price.hashCode() else 0)
+    result = 31 * result + (if (this.priceMicros != null) this.priceMicros.hashCode() else 0)
+    result = 31 * result + (if (this.currency != null) this.currency.hashCode() else 0)
+    result = 31 * result + (if (this.isContinuous != null) this.isContinuous.hashCode() else 0)
     return result
   }
 
@@ -70,8 +75,8 @@ data class IapProduct(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(sku: String, title: String, description: String, formattedPrice: String, priceMicros: Double, currency: String, type: IapProductType): IapProduct {
-      return IapProduct(sku, title, description, formattedPrice, priceMicros, currency, type)
+    private fun fromCpp(sku: String, title: String?, description: String?, formattedPrice: String?, price: String?, priceMicros: Double?, currency: String?, isContinuous: Boolean?): IapProduct {
+      return IapProduct(sku, title, description, formattedPrice, price, priceMicros, currency, isContinuous)
     }
   }
 }

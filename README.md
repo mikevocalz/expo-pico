@@ -30,20 +30,20 @@ New here? [docs/QUICKSTART.md](./docs/QUICKSTART.md) walks you from a fresh proj
 
 ## Packages
 
-| Package                                                         | Status  | PPS 1.x backing                                                                                                                                                                                                                                                             |
-| --------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`expo-pico-core`](./packages/expo-pico-core)                   | stable  | Build config, flavors, launcher contract, `expo-pico-doctor` CLI. The **XR runtime surface** (hand / eye / body / trackers / boundary) is a seam — see below                                                                                                                |
-| [`expo-pico-account`](./packages/expo-pico-account)             | live    | `PicoSignInClient.getSignInClient` → `getUserInfo / signIn / signOut / getAccessToken`                                                                                                                                                                                      |
-| [`expo-pico-iap`](./packages/expo-pico-iap)                     | live    | `PicoIapClient.getIapClient` → `getProductList / purchaseProduct / consumeProduct / getPurchasedProductList`                                                                                                                                                                |
-| [`expo-pico-subscription`](./packages/expo-pico-subscription)   | live    | `IapClient` (PPS has no separate subscription client): `getProductList / purchaseProduct / queryProductSubscriptionStatus`. Cancelling happens in the PICO Store; open it with `launchStore()` from `expo-pico-social`                                                      |
-| [`expo-pico-achievements`](./packages/expo-pico-achievements)   | live    | `AchievementClient.getArchievementClient` (PICO typo intentional): `unlock / addCount / addFields / getAllDefinitions / getProgressByName`                                                                                                                                  |
-| [`expo-pico-leaderboards`](./packages/expo-pico-leaderboards)   | live    | `LeaderboardClient.getLeaderboardClient`: `getLeaderboardArray / getEntries / getEntriesAfterRank / writeEntry`; emulated `getUserEntry`                                                                                                                                    |
-| [`expo-pico-social`](./packages/expo-pico-social)               | live    | `PicoFriendClient.getFriendClient` (`getFriends / launchFriendRequestFlow / loadAccountInfo`) plus `PicoSocialClient.getSocialClient` (`setPresence / clearPresence / sendInvites / launchStore`). Accepting, declining, removing and blocking happen in the PICO system UI |
-| [`expo-pico-notifications`](./packages/expo-pico-notifications) | live    | `PPSPushClient.getClientImpl` → `register(appId, IRegisterPPSPushCallback)` with the `pvr.app.id` manifest value. Token delivery is not verified on a headset                                                                                                               |
-| [`expo-pico-spatial`](./packages/expo-pico-spatial)             | partial | PICO Spatial SDK 6.3.4: WindowContainer open/close, Full Space request/exit with live space state, window resize/minimize/restore, eye gaze and body tracking. No anchor, scene mesh or face API. Not yet run on a headset.                                                 |
-| [`expo-pico-rooms`](./packages/expo-pico-rooms)                 | live    | `PicoFriendClient.getFriendClient`: `getFriendsAndRooms / getNextFriendsAndRooms`. Read-only. PICO publishes no client for creating or joining rooms or for matchmaking, so run those on your own server                                                                    |
-| [`expo-pico-app-kit`](./packages/expo-pico-app-kit)             | n/a     | Orchestration over the siblings: boot probe, capability cache, no-op-safe wrappers. Also the supported path for voice (Fishjam) and device-local storage (MMKV), which PICO publishes no service for                                                                        |
-| [`expo-pico-template`](./packages/expo-pico-template)           | n/a     | Starter app preconfigured for PICO OS 6 / Swan. `npx create-expo-app --template expo-pico-template`                                                                                                                                                                         |
+| Package                                                         | Status  | PPS 1.x backing                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`expo-pico-core`](./packages/expo-pico-core)                   | stable  | Build config, flavors, launcher contract, `expo-pico-doctor` CLI. The **XR runtime surface** (hand / eye / body / trackers / boundary) is a seam — see below                                                                                                                                  |
+| [`expo-pico-account`](./packages/expo-pico-account)             | live    | `PicoSignInClient.getSignInClient` → `signIn / signOut / getUserInfo / getAccessToken / getIDTokenInfo / isAdult / requestAuthScopes`                                                                                                                                                         |
+| [`expo-pico-iap`](./packages/expo-pico-iap)                     | live    | `PicoIapClient.getIapClient` → `getProductList / purchaseProduct / consumeProduct / getPurchasedProductList / queryProductPurchaseStatus`, every page of both lists                                                                                                                           |
+| [`expo-pico-subscription`](./packages/expo-pico-subscription)   | live    | `IapClient` (PPS has no separate subscription client): `getProductList / purchaseProduct / queryProductSubscriptionStatus`. Cancelling happens in the PICO Store; open it with `launchStore()` from `expo-pico-social`                                                                        |
+| [`expo-pico-achievements`](./packages/expo-pico-achievements)   | live    | `AchievementClient.getArchievementClient` (PICO typo intentional): `unlock / addCount / addFields / getAllDefinitions / getAllProgress / getProgressByName`. The unlocked listener covers unlocks made through this bridge                                                                    |
+| [`expo-pico-leaderboards`](./packages/expo-pico-leaderboards)   | live    | `LeaderboardClient.getLeaderboardClient`: `getLeaderboardArray / getEntries / getEntriesByIds / getEntriesAfterRank / writeEntry`                                                                                                                                                             |
+| [`expo-pico-social`](./packages/expo-pico-social)               | live    | `PicoFriendClient.getFriendClient` (`getFriends / getNextFriendList / launchFriendRequestFlow / loadAccountInfo`) plus `PicoSocialClient.getSocialClient` (presence, invites, destinations, launch and share calls). Accepting, declining, removing and blocking happen in the PICO system UI |
+| [`expo-pico-notifications`](./packages/expo-pico-notifications) | live    | `PPSPushClient.getClientImpl` → `register(appId, IRegisterPPSPushCallback)` with the `pvr.app.id` manifest value. Token delivery is not verified on a headset                                                                                                                                 |
+| [`expo-pico-spatial`](./packages/expo-pico-spatial)             | partial | PICO Spatial SDK 6.3.4: WindowContainer open/close, Full Space request/exit with live space state, window resize/minimize/restore, eye gaze and body tracking. No anchor, scene mesh or face API. Not yet run on a headset.                                                                   |
+| [`expo-pico-rooms`](./packages/expo-pico-rooms)                 | live    | `PicoFriendClient.getFriendClient`: `getFriendsAndRooms / getNextFriendsAndRooms`. Read-only. PICO publishes no client for creating or joining rooms or for matchmaking, so run those on your own server                                                                                      |
+| [`expo-pico-app-kit`](./packages/expo-pico-app-kit)             | n/a     | Orchestration over the siblings: boot probe, capability cache, no-op-safe wrappers. Also the supported path for voice (Fishjam) and device-local storage (MMKV), which PICO publishes no service for                                                                                          |
+| [`expo-pico-template`](./packages/expo-pico-template)           | n/a     | Starter app preconfigured for PICO OS 6 / Swan. `npx create-expo-app --template expo-pico-template`                                                                                                                                                                                           |
 
 Every package README carries the same chip, so status travels with the package.
 
@@ -54,15 +54,20 @@ Every package README carries the same chip, so status travels with the package.
 | ![n/a](https://img.shields.io/badge/PPS_1.x-n%2Fa-0B0B0C?style=flat-square)       | Calls no PPS service directly, so the axis does not apply.                                 |
 | ![seam](https://img.shields.io/badge/PPS_1.x-seam-6B7280?style=flat-square)       | The TypeScript and Kotlin surface exists and is typed, but nothing is wired behind it yet. |
 
-> ### The XR runtime is not implemented
+> ### Most of the XR runtime is not implemented
 >
-> `expo-pico-core`'s hand, eye, face, body, motion-tracker, controller,
-> boundary and scene-mesh methods on `HybridPicoRuntime` reject with
-> `NOT_IMPLEMENTED`; their native XR wiring is unfinished. Adding an AAR or
-> declaring a capability does not implement those calls. The corresponding
-> availability flags remain false. Spatial anchors, live space transitions
-> and tracking/scene-mesh APIs have the same limitation. The implemented
-> Spatial SDK 6 WindowContainer open/close bridge is separate.
+> `expo-pico-core`'s hand, eye, face, body, motion-tracker, controller-list,
+> refresh-rate, foveation, boundary and scene-mesh methods on
+> `HybridPicoRuntime` reject with `NOT_IMPLEMENTED`; their native XR wiring is
+> unfinished. Adding an AAR or declaring a capability does not implement those
+> calls. Spatial anchors, live space transitions and tracking/scene-mesh APIs
+> have the same limitation. The implemented Spatial SDK 6 WindowContainer
+> open/close bridge is separate.
+>
+> Passthrough and controller haptics are implemented. They call the Viro
+> renderer's OpenXR view inside the immersive scene: passthrough with the
+> `@reactvision/react-viro` 3.5.0 renderer and the `mikevocalz/virocore` fork,
+> haptics with the fork only. Neither has been run on a headset yet.
 >
 > What does work today is everything PPS-backed (account, IAP, subscription,
 > achievements, leaderboards, social, notifications, rooms discovery), plus

@@ -12,12 +12,9 @@
 #include <ExpoPicoSocial/private/JSocialUser.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
+#include <ExpoPicoSocial/private/JSocialPageCursor.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
-#include <NitroModules/JNIConverter+Primitives.hpp>
-#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
 namespace margelo::nitro::expopico::social {
 
@@ -27,10 +24,10 @@ namespace margelo::nitro::expopico::social {
   struct JFriendListResult final : public jni::JavaClass<JFriendListResult> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/social/FriendListResult;";
 
-    static jni::local_ref<JFriendListResult> create(jni::alias_ref<jni::JArrayClass<JSocialUser>> friends, jni::alias_ref<JOptional<jni::JString>> nextPageToken, jdouble totalCount) {
+    static jni::local_ref<JFriendListResult> create(jni::alias_ref<jni::JArrayClass<JSocialUser>> friends, jni::alias_ref<JOptional<JSocialPageCursor>> nextCursor) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JFriendListResult(jni::alias_ref<jni::JArrayClass<JSocialUser>>, jni::alias_ref<JOptional<jni::JString>>, jdouble)>("fromCpp");
-      return create(clazz, friends, nextPageToken, totalCount);
+      static const auto create = clazz->getStaticMethod<JFriendListResult(jni::alias_ref<jni::JArrayClass<JSocialUser>>, jni::alias_ref<JOptional<JSocialPageCursor>>)>("fromCpp");
+      return create(clazz, friends, nextCursor);
     }
 
     jni::local_ref<jni::JArrayClass<JSocialUser>> getFriends() const {
@@ -38,13 +35,8 @@ namespace margelo::nitro::expopico::social {
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<jni::JString>> getNextPageToken() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("nextPageToken");
-      return getFieldValue(field);
-    }
-
-    jdouble getTotalCount() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("totalCount");
+    jni::local_ref<JOptional<JSocialPageCursor>> getNextCursor() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JSocialPageCursor>>("nextCursor");
       return getFieldValue(field);
     }
   };

@@ -4,12 +4,9 @@ import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.core.Promise
 import java.util.concurrent.ConcurrentHashMap
-import com.bytedance.pico.matrix.proto.v2.OpenUserInfo
-import com.pico.pps.sdk.base.common.NextInfo
 import com.pico.pps.sdk.friend.IFriendClient
 import com.pico.pps.sdk.friend.PicoFriendClient
 import com.pico.pps.sdk.social.ISocialClient
-import com.pico.pps.sdk.social.LaunchAppOptions as PpsLaunchAppOptions
 import com.pico.pps.sdk.social.InviteOptions as PpsInviteOptions
 import com.pico.pps.sdk.social.PicoSocialClient
 
@@ -17,19 +14,16 @@ import com.pico.pps.sdk.social.PicoSocialClient
  * `PicoSocial` backed by `platform-service-social` and
  * `platform-service-friend`.
  *
- * This is the package where the TypeScript API and PPS diverge most, so it
- * is worth being explicit about which way each call falls:
+ * - Friends, invitable users, sent invites and destinations are paged lists.
+ *   PPS pages with a `NextInfo` cursor and a separate `getNext…` call per
+ *   list, and this class has one method for each.
+ * - `IFriendClient` has six methods and none of them accepts, declines,
+ *   removes, blocks or unblocks, and none lists pending requests. PICO routes
+ *   that through a system flow, which `launchFriendRequestFlow(userId)`
+ *   opens, so this class has no method for them.
+ * - Presence, invites, app launch and sharing go through `ISocialClient`.
  *
- * - **Reading friends works.** `IFriendClient.getFriends()` is real, and
- *   pagination is a `NextInfo` cursor rather than a token string, so the
- *   `nextPageToken` this API returns is a serialised cursor — see
- *   `NextInfo.encode` / `decode` below.
- * - **Mutating a friendship is not offered.** `IFriendClient` has six methods
- *   and none of them accepts, declines, removes, blocks or unblocks, and none
- *   lists pending requests. PICO routes all of that through a system flow,
- *   which `launchFriendRequestFlow(userId)` opens, so this class has no
- *   method for them.
- * - **Presence and invites work**, through `ISocialClient`.
+ * Every result is what PPS returned. A field PPS left unset is absent in JS.
  */
 class HybridPicoSocial : HybridPicoSocialSpec() {
 
@@ -37,10 +31,10 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
     get() {
       if (!PicoPps.sdkPresent) return null
       val context = PicoPps.context() ?: return null
-      return try {
-        PicoSocialClient.getSocialClient(context)
+      try {
+        return PicoSocialClient.getSocialClient(context)
       } catch (_: Throwable) {
-        null
+        return null
       }
     }
 
@@ -48,10 +42,10 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
     get() {
       if (!PicoPps.sdkPresent) return null
       val context = PicoPps.context() ?: return null
-      return try {
-        PicoFriendClient.getFriendClient(context)
+      try {
+        return PicoFriendClient.getFriendClient(context)
       } catch (_: Throwable) {
-        null
+        return null
       }
     }
 
@@ -64,136 +58,102 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
   /**
    * The signed-in user, read from the friend service's account lookup.
    *
-   * `loadAccountInfo(emptyList())` resolves to the caller's own record —
-   * the friend client has no dedicated "me" call, and going through
-   * `ISignInClient` would mean depending on `@expo-pico/account`, which
-   * this module deliberately does not.
+   * `loadAccountInfo(emptyList())` resolves to the caller's own record. The
+   * friend client has no dedicated "me" call, and going through
+   * `ISignInClient` would mean depending on `@expo-pico/account`.
    *
    * The artifact marks `loadAccountInfo` `@Deprecated("Legacy")` without
    * naming a replacement, and nothing else on `IFriendClient` returns
-   * account records. Revisit when PPS says what supersedes it.
+   * account records.
    */
   override fun getCurrentUser(): Promise<SocialUser> {
     val friend = friends ?: return Promise.rejected(PicoPps.unavailable("getCurrentUser"))
-    return friend.loadAccountInfo(emptyList()).bridge("getCurrentUser") { users ->
-      users.firstOrNull()?.toSocialUser(isInSameApp = true)
+    return Promise.async {
+      friend.loadAccountInfo(emptyList()).await("getCurrentUser")
+        .firstOrNull()
+        ?.toSocialUser()
         ?: throw IllegalStateException("NOT_SIGNED_IN: no account information is available")
     }
   }
 
-  override fun getFriendList(
-    pageSize: Double?,
-    pageToken: String?,
-  ): Promise<FriendListResult> {
+  /** First page: `IFriendClient.getFriends()`. */
+  override fun getFriendList(): Promise<FriendListResult> {
     val friend = friends ?: return Promise.rejected(PicoPps.unavailable("getFriendList"))
-    // PPS pages by cursor, not by size: `pageSize` has nowhere to go on
-    // either call. It stays in the signature because the JS API is public,
-    // and is documented here rather than silently dropped.
-    val cursor = pageToken?.let { decodeCursor(it) }
-    val task = if (cursor == null) friend.getFriends() else friend.getNextFriendList(cursor)
-    return task.bridge("getFriendList") { response ->
-      val list = response.friendList.orEmpty()
-      FriendListResult(
-        friends = list.map { it.toSocialUser(isInSameApp = false) }.toTypedArray(),
-        nextPageToken = response.nextInfo?.takeIf { it.hasNext }?.encode(),
-        totalCount = list.size.toDouble(),
-      )
+    return Promise.async {
+      friend.getFriends().await("getFriendList").toFriendListResult()
+    }
+  }
+
+  /** Following page: `IFriendClient.getNextFriendList(NextInfo)`. */
+  override fun getNextFriendList(cursor: SocialPageCursor): Promise<FriendListResult> {
+    val friend = friends ?: return Promise.rejected(PicoPps.unavailable("getNextFriendList"))
+    return Promise.async {
+      friend.getNextFriendList(cursor.toNextInfo())
+        .await("getNextFriendList")
+        .toFriendListResult()
     }
   }
 
   /**
-   * Friendship status is derived from the friend list.
-   *
-   * PPS exposes no per-user status query and no pending-request list, so
-   * the two states the SDK can back are FRIENDS and NOT_FRIENDS.
+   * PPS has no per-user status query and no pending-request list, so this
+   * reads the friend list page by page and stops at the first match. It
+   * answers NOT_FRIENDS only after the last page.
    */
   override fun getFriendshipStatus(userId: String): Promise<FriendshipStatus> {
     val friend = friends ?: return Promise.rejected(PicoPps.unavailable("getFriendshipStatus"))
-    return friend.getFriends().bridge("getFriendshipStatus") { response ->
-      val isFriend = response.friendList.orEmpty().any { it.openUid == userId }
-      if (isFriend) FriendshipStatus.FRIENDS else FriendshipStatus.NOT_FRIENDS
+    return Promise.async {
+      var response = friend.getFriends().await("getFriendshipStatus")
+      while (true) {
+        if (response.friendList.orEmpty().any { it.openUid == userId }) {
+          return@async FriendshipStatus.FRIENDS
+        }
+        val next = response.nextInfo
+        if (next == null || !next.hasNext) break
+        response = friend.getNextFriendList(next).await("getFriendshipStatus")
+      }
+      FriendshipStatus.NOT_FRIENDS
     }
   }
 
   /**
-   * Opens the system friend-request flow.
-   *
-   * `launchFriendRequestFlow` returns as soon as the flow is presented,
-   * not when the user acts on it, so the `FriendRequest` returned here
-   * describes the request that was offered rather than one confirmed sent.
+   * Opens the system friend-request flow and resolves with the boolean
+   * `launchFriendRequestFlow` returns. The task settles when the flow is
+   * presented, so the value does not say whether the user sent the request.
    */
-  override fun sendFriendRequest(userId: String): Promise<FriendRequest> {
+  override fun sendFriendRequest(userId: String): Promise<Boolean> {
     val friend = friends ?: return Promise.rejected(PicoPps.unavailable("sendFriendRequest"))
-    val promise = Promise<FriendRequest>()
-    friend.launchFriendRequestFlow(userId)
-      .bridge("sendFriendRequest") { launched ->
-        if (!launched) throw IllegalStateException("the friend request flow could not be opened")
-        launched
-      }
-      .then {
-        friend.loadAccountInfo(emptyList())
-          .bridge("sendFriendRequest/self") { it.firstOrNull() }
-          .then { self ->
-            promise.resolve(
-              FriendRequest(
-                // PPS assigns no id to a request raised through the system
-                // flow; the target is the only handle the caller has.
-                requestId = userId,
-                fromUser = self?.toSocialUser(isInSameApp = true) ?: unknownUser(),
-                toUserId = userId,
-                sentAt = System.currentTimeMillis().toDouble(),
-              )
-            )
-          }
-          .catch { promise.reject(it) }
-      }
-      .catch { promise.reject(it) }
-    return promise
+    return Promise.async {
+      friend.launchFriendRequestFlow(userId).await("sendFriendRequest")
+    }
   }
 
   /**
-   * Presence.
-   *
-   * PPS models presence as "joinable, at this destination, in this
-   * session". `ONLINE` maps to joinable and `OFFLINE` to not-joinable. The
-   * rich text rides along in `extra`.
+   * PPS models presence as "joinable, at this destination, in this session".
+   * Resolves with the boolean `ISocialClient.setPresence` returns.
    */
-  override fun setPresence(options: PresenceOptions): Promise<Unit> {
+  override fun setPresence(options: PresenceOptions): Promise<Boolean> {
     val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("setPresence"))
-    val built = com.pico.pps.sdk.social.PresenceOptions.Builder()
-      .destinationApiName(options.destinationApiName.orEmpty())
-      .isJoinable(options.status == PresenceStatus.ONLINE)
-      .extra(options.richText.orEmpty())
-      .build()
-    return socialClient.setPresence(built).bridge("setPresence") { }
+    return Promise.async {
+      socialClient.setPresence(options.toPpsPresenceOptions()).await("setPresence")
+    }
   }
 
-  override fun clearPresence(): Promise<Unit> {
+  override fun clearPresence(): Promise<Boolean> {
     val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("clearPresence"))
-    return socialClient.clearPresence().bridge("clearPresence") { }
+    return Promise.async {
+      socialClient.clearPresence().await("clearPresence")
+    }
   }
 
-  /**
-   * `sendInvites(userIds, destinationApiName)` is the real call. The
-   * `data` map on the TypeScript options has no counterpart — PPS carries
-   * arbitrary payload on presence, not on the invite — so it is not sent.
-   */
+  /** `ISocialClient.sendInvites(userIds, destinationApiName)`. */
   override fun sendInvites(options: InviteOptions): Promise<Array<SentInvite>> {
     val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("sendInvites"))
-    return socialClient
-      .sendInvites(options.userIds.toList(), options.destinationApiName)
-      .bridge("sendInvites") { sent ->
-        sent.map { invite ->
-          SentInvite(
-            inviteId = invite.id?.toString().orEmpty(),
-            toUserId = invite.recipient?.openUid.orEmpty(),
-            destinationApiName = options.destinationApiName,
-            sentAt = System.currentTimeMillis().toDouble(),
-            // PPS attaches no expiry to a sent invite.
-            expiresAt = 0.0,
-          )
-        }.toTypedArray()
-      }
+    return Promise.async {
+      socialClient.sendInvites(options.userIds.toList(), options.destinationApiName)
+        .await("sendInvites")
+        .map { it.toSentInvite() }
+        .toTypedArray()
+    }
   }
 
   /**
@@ -239,28 +199,6 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
     return listenerCounter
   }
 
-  private fun unknownUser(): SocialUser =
-    SocialUser(
-      userId = "",
-      displayName = "",
-      avatarUrl = null,
-      presenceStatus = PresenceStatus.OFFLINE,
-      presenceRichText = null,
-      isInSameApp = false,
-    )
-
-  private fun OpenUserInfo.toSocialUser(isInSameApp: Boolean): SocialUser =
-    SocialUser(
-      userId = openUid.orEmpty(),
-      displayName = displayName.orEmpty(),
-      avatarUrl = avatarUrl,
-      presenceStatus = presenceStatus.toPresenceStatus(),
-      presenceRichText = presenceExtra ?: presenceDeepLinkMsg,
-      // `fromAppId` identifies the title the user is currently in. It is
-      // only comparable to our own package when PPS populated it.
-      isInSameApp = isInSameApp || !fromAppId.isNullOrEmpty(),
-    )
-
   /**
    * Synchronous by design: PPS returns `LaunchDetails` from a getter, not a
    * `Task`, because the launch intent is resolved before the app runs.
@@ -271,145 +209,133 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
    */
   override fun getLaunchDetails(): PicoLaunchDetails = SocialLaunchDetails.read()
 
-  /**
-   * Paged through the same opaque cursor `getFriendList` uses: `encode()` /
-   * `decodeCursor()` round-trip PPS's `NextInfo(hasNext, nextId, bodyParams)`.
-   * A token is only emitted when `hasNext` is true, so "no token" and "no more
-   * pages" are the same state and callers never have to read `hasNext`.
-   */
-  override fun getDestinations(pageToken: String?): Promise<DestinationListResult> {
+  /** First page: `ISocialClient.getDestinations()`. */
+  override fun getDestinations(): Promise<DestinationListResult> {
     val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("getDestinations"))
-    val cursor = pageToken?.let { decodeCursor(it) }
-    val task = if (cursor == null) {
-      socialClient.getDestinations()
-    } else {
-      socialClient.getNextDestinationListPage(cursor)
+    return Promise.async {
+      socialClient.getDestinations().await("getDestinations").toDestinationListResult()
     }
-    return task.bridge("getDestinations") { result ->
-      DestinationListResult(
-        destinations = result.destinationList.orEmpty().map { destination ->
-          PicoDestination(
-            apiName = destination.apiName.orEmpty(),
-            displayName = destination.displayName.orEmpty(),
-            deepLinkMessage = destination.deepLinkMessage.orEmpty(),
-          )
-        }.toTypedArray(),
-        nextPageToken = result.nextInfo?.takeIf { it.hasNext }?.encode(),
-      )
+  }
+
+  /** Following page: `ISocialClient.getNextDestinationListPage(NextInfo)`. */
+  override fun getNextDestinations(cursor: SocialPageCursor): Promise<DestinationListResult> {
+    val socialClient = social
+      ?: return Promise.rejected(PicoPps.unavailable("getNextDestinations"))
+    return Promise.async {
+      socialClient.getNextDestinationListPage(cursor.toNextInfo())
+        .await("getNextDestinations")
+        .toDestinationListResult()
     }
   }
 
   /**
+   * First page: `ISocialClient.getInvitableUsers(InviteOptions)`.
    * `suggestedUserIds` is PPS's `InviteOptions(suggestedUser)`, a bias on the
-   * returned list rather than a filter — the result can include users not in
-   * it. Only meaningful on the first page; the cursor carries it forward.
+   * returned list. The result can include users not in it.
    */
-  override fun getInvitableUsers(
-    suggestedUserIds: Array<String>?,
-    pageToken: String?,
-  ): Promise<InvitableUsersResult> {
+  override fun getInvitableUsers(suggestedUserIds: Array<String>?): Promise<InvitableUsersResult> {
     val socialClient = social
       ?: return Promise.rejected(PicoPps.unavailable("getInvitableUsers"))
-    val cursor = pageToken?.let { decodeCursor(it) }
-    val task = if (cursor == null) {
-      socialClient.getInvitableUsers(
-        // Constructor is private; PPS exposes a builder.
-        PpsInviteOptions.Builder()
-          .setSuggestedUser(suggestedUserIds.orEmpty().toList())
-          .build()
-      )
-    } else {
-      socialClient.getNextInvitableUsersList(cursor)
-    }
-    return task.bridge("getInvitableUsers") { result ->
-      InvitableUsersResult(
-        users = result.userList.orEmpty()
-          .map { it.toSocialUser(isInSameApp = false) }
-          .toTypedArray(),
-        nextPageToken = result.nextInfo?.takeIf { it.hasNext }?.encode(),
-      )
+    // The constructor is private; PPS exposes a builder.
+    val builder = PpsInviteOptions.Builder()
+    suggestedUserIds?.let { builder.setSuggestedUser(it.toList()) }
+    return Promise.async {
+      socialClient.getInvitableUsers(builder.build())
+        .await("getInvitableUsers")
+        .toInvitableUsersResult()
     }
   }
 
-  /**
-   * `SentInviteInfo` carries no expiry, so `expiresAt` stays 0 exactly as it
-   * does in `sendInvites`. Its `destination` is a full object here, so the
-   * destination api name is read from the payload rather than echoed back
-   * from the request.
-   */
-  override fun getSentInvites(pageToken: String?): Promise<SentInviteListResult> {
-    val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("getSentInvites"))
-    val cursor = pageToken?.let { decodeCursor(it) }
-    val task = if (cursor == null) {
-      socialClient.getSentInvites()
-    } else {
-      socialClient.getNextSentInvitesListPage(cursor)
+  /** Following page: `ISocialClient.getNextInvitableUsersList(NextInfo)`. */
+  override fun getNextInvitableUsers(cursor: SocialPageCursor): Promise<InvitableUsersResult> {
+    val socialClient = social
+      ?: return Promise.rejected(PicoPps.unavailable("getNextInvitableUsers"))
+    return Promise.async {
+      socialClient.getNextInvitableUsersList(cursor.toNextInfo())
+        .await("getNextInvitableUsers")
+        .toInvitableUsersResult()
     }
-    return task.bridge("getSentInvites") { result ->
-      SentInviteListResult(
-        invites = result.inviteInfoList.orEmpty().map { invite ->
-          SentInvite(
-            inviteId = invite.id?.toString().orEmpty(),
-            toUserId = invite.recipient?.openUid.orEmpty(),
-            destinationApiName = invite.destination?.apiName.orEmpty(),
-            sentAt = 0.0,
-            expiresAt = 0.0,
-          )
-        }.toTypedArray(),
-        nextPageToken = result.nextInfo?.takeIf { it.hasNext }?.encode(),
-      )
+  }
+
+  /** First page: `ISocialClient.getSentInvites()`. */
+  override fun getSentInvites(): Promise<SentInviteListResult> {
+    val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("getSentInvites"))
+    return Promise.async {
+      socialClient.getSentInvites().await("getSentInvites").toSentInviteListResult()
+    }
+  }
+
+  /** Following page: `ISocialClient.getNextSentInvitesListPage(NextInfo)`. */
+  override fun getNextSentInvites(cursor: SocialPageCursor): Promise<SentInviteListResult> {
+    val socialClient = social
+      ?: return Promise.rejected(PicoPps.unavailable("getNextSentInvites"))
+    return Promise.async {
+      socialClient.getNextSentInvitesListPage(cursor.toNextInfo())
+        .await("getNextSentInvites")
+        .toSentInviteListResult()
     }
   }
 
   /**
    * PPS has `launchApp` and `launchAppByAppId` taking the same options type.
-   * Which one applies is decided by what the caller filled in, so the JS side
-   * gets one method instead of two that differ only in which field matters.
+   * A non-empty `targetAppId` selects the second.
    */
   override fun launchApp(options: LaunchAppOptions): Promise<String> {
     val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("launchApp"))
-    val appId = options.targetAppId?.takeIf { it.isNotEmpty() }
-    // Constructor is private; PPS exposes a builder.
-    val ppsOptions = PpsLaunchAppOptions.Builder()
-      .targetAppId(appId.orEmpty())
-      .targetPackageName(options.targetPackageName.orEmpty())
-      .deepLinkMessage(options.deepLinkMessage.orEmpty())
-      .build()
-    val task = if (appId != null) {
-      socialClient.launchAppByAppId(ppsOptions)
-    } else {
-      socialClient.launchApp(ppsOptions)
+    val ppsOptions = options.toPpsLaunchAppOptions()
+    return Promise.async {
+      if (options.targetAppId.isNullOrEmpty()) {
+        socialClient.launchApp(ppsOptions).await("launchApp")
+      } else {
+        socialClient.launchAppByAppId(ppsOptions).await("launchApp")
+      }
     }
-    return task.bridge("launchApp") { it.orEmpty() }
   }
 
   override fun launchPresenceInvitePanel(): Promise<Boolean> {
     val socialClient = social
       ?: return Promise.rejected(PicoPps.unavailable("launchPresenceInvitePanel"))
-    return socialClient.launchPresenceInvitePanel()
-      .bridge("launchPresenceInvitePanel") { it ?: false }
+    return Promise.async {
+      socialClient.launchPresenceInvitePanel().await("launchPresenceInvitePanel")
+    }
   }
 
   override fun launchInviteUserJoinRoomFlow(roomId: String): Promise<Boolean> {
     val socialClient = social
       ?: return Promise.rejected(PicoPps.unavailable("launchInviteUserJoinRoomFlow"))
-    return socialClient.launchInviteUserJoinRoomFlow(roomId)
-      .bridge("launchInviteUserJoinRoomFlow") { it ?: false }
+    return Promise.async {
+      socialClient.launchInviteUserJoinRoomFlow(roomId).await("launchInviteUserJoinRoomFlow")
+    }
+  }
+
+  override fun launchInviteUserJoinChallengeFlow(challengeId: String): Promise<Boolean> {
+    val socialClient = social
+      ?: return Promise.rejected(PicoPps.unavailable("launchInviteUserJoinChallengeFlow"))
+    return Promise.async {
+      socialClient.launchInviteUserJoinChallengeFlow(challengeId)
+        .await("launchInviteUserJoinChallengeFlow")
+    }
   }
 
   override fun launchStore(): Promise<String> {
     val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("launchStore"))
-    return socialClient.launchStore().bridge("launchStore") { it.orEmpty() }
+    return Promise.async {
+      socialClient.launchStore().await("launchStore")
+    }
   }
 
   override fun shareVideo(videoPath: String, description: String): Promise<Boolean> {
     val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("shareVideo"))
-    return socialClient.shareVideo(videoPath, description).bridge("shareVideo") { it ?: false }
+    return Promise.async {
+      socialClient.shareVideo(videoPath, description).await("shareVideo")
+    }
   }
 
   override fun shareImages(imagePaths: Array<String>): Promise<Boolean> {
     val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("shareImages"))
-    return socialClient.shareImages(imagePaths.toList()).bridge("shareImages") { it ?: false }
+    return Promise.async {
+      socialClient.shareImages(imagePaths.toList()).await("shareImages")
+    }
   }
 
   // Nitro V1: the spec bridge reads this Companion (backs JS `new PicoSocial()`).
@@ -421,30 +347,5 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
      * `PPS_SERVICE_VERSIONS` in expo-pico-core's `plugin/src/ppsArtifacts.ts`.
      */
     const val PPS_VERSION = "1.1.2"
-
-    /**
-     * `OpenUserInfo.presenceStatus` is a bare `Integer`; the published
-     * protobuf ships no enum for it. Zero is the unset default, which
-     * reads as offline. Anything else is a user PPS considers present.
-     */
-    fun Int?.toPresenceStatus(): PresenceStatus =
-      if (this == null || this == 0) PresenceStatus.OFFLINE else PresenceStatus.ONLINE
-
-    /**
-     * `NextInfo` is a three-field cursor, and this API's `nextPageToken`
-     * is a string. Encoding it here keeps the JS contract stable: if PPS
-     * ever switches to an opaque token, only these two functions change.
-     * The separator is one that cannot appear in a numeric id.
-     */
-    private const val CURSOR_SEPARATOR = "|"
-
-    fun NextInfo.encode(): String = "$nextId$CURSOR_SEPARATOR${bodyParams.orEmpty()}"
-
-    fun decodeCursor(token: String): NextInfo? {
-      val index = token.indexOf(CURSOR_SEPARATOR)
-      if (index < 0) return null
-      val id = token.substring(0, index).toLongOrNull() ?: return null
-      return NextInfo(true, id, token.substring(index + 1))
-    }
   }
 }

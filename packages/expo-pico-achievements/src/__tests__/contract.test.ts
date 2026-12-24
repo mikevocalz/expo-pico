@@ -35,3 +35,28 @@ describe('native module resolution', () => {
     );
   });
 });
+
+describe('unlock results', () => {
+  it('passes an unlock with no unlock time through without inventing one', async () => {
+    jest.resetModules();
+    jest.doMock('react-native-nitro-modules', () => ({
+      NitroModules: {
+        getHybridClass: () =>
+          class {
+            available = true;
+            sdkVersion = '1.1.2';
+            unlockAchievement = (apiName: string) =>
+              Promise.resolve({ apiName, justUnlocked: true });
+            addAchievementCount = () =>
+              Promise.reject(new Error("java.lang.RuntimeException: NOT_FOUND: no row for 'a'"));
+          },
+      },
+    }));
+    const fresh = require('../index') as typeof api;
+
+    const result = await fresh.unlockAchievement('a');
+    expect(result).toEqual({ apiName: 'a', justUnlocked: true });
+    expect('unlockedAtMs' in result).toBe(false);
+    await expect(fresh.addAchievementCount('a', 1)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});

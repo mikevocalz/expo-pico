@@ -17,8 +17,7 @@ import com.facebook.proguard.annotations.DoNotStrip
 @Keep
 enum class LeaderboardFilter(@DoNotStrip @Keep val value: Int) {
   NONE(0),
-  FRIENDS(1),
-  VIEWER_AND_FRIENDS(2);
+  FRIENDS(1);
 
   /**
    * Get the String value this LeaderboardFilter represents.
@@ -28,7 +27,6 @@ enum class LeaderboardFilter(@DoNotStrip @Keep val value: Int) {
       when (this) {
         NONE -> "none"
         FRIENDS -> "friends"
-        VIEWER_AND_FRIENDS -> "viewer-and-friends"
       }
 
   override fun toString(): String = stringValue
@@ -42,7 +40,6 @@ enum class LeaderboardFilter(@DoNotStrip @Keep val value: Int) {
       when (value) {
         "none" -> NONE
         "friends" -> FRIENDS
-        "viewer-and-friends" -> VIEWER_AND_FRIENDS
         else -> null
       }
   }

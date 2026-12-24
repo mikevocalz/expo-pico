@@ -121,6 +121,29 @@ export interface PassthroughLevelEvent {
   enabled: boolean;
 }
 
+/**
+ * XR display, tracking, controller and sensor calls.
+ *
+ * Passthrough and controller haptics are the implemented XR calls. They reach
+ * the Viro renderer's OpenXR view in this app's immersive activity, so they
+ * work only while the immersive scene is mounted, and each needs a renderer
+ * build that has the call:
+ *
+ * - {@linkcode PicoRuntime.setPassthroughEnabled} and
+ *   {@linkcode PicoRuntime.setPassthroughLevel}: `@reactvision/react-viro`
+ *   3.5.0 and the `mikevocalz/virocore` fork.
+ * - {@linkcode PicoRuntime.triggerHaptic} and
+ *   {@linkcode PicoRuntime.pulseHaptic}: the `mikevocalz/virocore` fork only.
+ *
+ * Those calls reject with a message that starts with one of:
+ *
+ * - `SERVICE_UNAVAILABLE:` no immersive Viro view exists right now, or the app
+ *   has no Viro renderer.
+ * - `NOT_SUPPORTED:` the linked renderer build does not have the call.
+ * - `INVALID_ARGUMENT:` an argument is out of range.
+ *
+ * Other XR methods still reject with `NOT_IMPLEMENTED:`.
+ */
 // Android only: PICO OS is Android. On other platforms `new PicoRuntime()` throws,
 // which the JS resolver turns into the native-absent defaults.
 @Android({ language: 'kotlin', implementation: { className: 'HybridPicoRuntime' } })
@@ -132,7 +155,27 @@ export declare class PicoRuntime extends HybridObject {
   setRefreshRate(hz: number): Promise<boolean>;
   getFoveationLevel(): Promise<PicoFoveationLevel | undefined>;
   setFoveationLevel(level: PicoFoveationLevel): Promise<boolean>;
+  /**
+   * Asks the renderer to show or hide the real-world camera feed behind the
+   * scene.
+   *
+   * Resolves `true` once the renderer has taken the request. The renderer
+   * does not report whether the headset composited it: on a runtime with no
+   * passthrough path it logs a warning and stays virtual.
+   *
+   * @see {@linkcode PicoRuntime.passthroughAvailable}
+   */
   setPassthroughEnabled(enabled: boolean): Promise<boolean>;
+  /**
+   * The value this object last requested with
+   * {@linkcode PicoRuntime.setPassthroughEnabled} or
+   * {@linkcode PicoRuntime.setPassthroughLevel} for the immersive view that is
+   * live now. `undefined` when it has requested none for that view.
+   *
+   * This is not the composited state. The renderer has no getter for it, so a
+   * change made by a Viro component prop or refused by the headset does not
+   * show here.
+   */
   isPassthroughActive(): Promise<boolean | undefined>;
 
   enableEyeTracking(): Promise<boolean>;
@@ -159,6 +202,17 @@ export declare class PicoRuntime extends HybridObject {
   refreshScene(): Promise<boolean>;
 
   getControllers(): Promise<PicoController[] | undefined>;
+  /**
+   * Fires one haptic pulse on a controller.
+   *
+   * `amplitude` is clamped to 0.0-1.0. `durationMs` must be a finite number
+   * above 0. Resolves `true` once the renderer has taken the pulse. The
+   * renderer drops it without an error when the OpenXR session has not started
+   * or the headset bound no haptic output for that hand, for example while the
+   * controllers are asleep.
+   *
+   * @see {@linkcode PicoRuntime.hapticsAvailable}
+   */
   triggerHaptic(hand: PicoHand, amplitude: number, durationMs: number): Promise<boolean>;
   getMotionTrackers(): Promise<PicoMotionTracker[] | undefined>;
 
@@ -167,16 +221,38 @@ export declare class PicoRuntime extends HybridObject {
   setSpatialAudioEnabled(enabled: boolean): Promise<boolean>;
   getHrtfProfile(): Promise<string | undefined>;
 
-  // Formerly the separate ExpoPicoHaptics native module. Gated by the legacy
-  // PVR AAR (PXR_Plugin) — the PPS Maven artifacts do not cover programmatic
-  // haptics, so this is false on a Maven-only build even on PICO hardware.
+  /**
+   * Whether {@linkcode PicoRuntime.triggerHaptic} and
+   * {@linkcode PicoRuntime.pulseHaptic} can be attempted now: the linked
+   * renderer build has the haptic call and the immersive activity is alive.
+   *
+   * `false` on the 2D panel, and on any build whose renderer lacks the call.
+   * It changes as the app enters and leaves the immersive scene, so read it
+   * when needed and do not cache it. It can be `true` for a moment before the
+   * immersive scene has mounted; a call made then rejects with
+   * `SERVICE_UNAVAILABLE:`.
+   */
   readonly hapticsAvailable: boolean;
-  /** Accepts 'both'; triggerHaptic above is the per-hand PPS path. */
+  /**
+   * {@linkcode PicoRuntime.triggerHaptic} with a `'both'` hand, which pulses
+   * the left and right controllers.
+   */
   pulseHaptic(hand: PicoHapticHand, amplitude: number, durationMs: number): Promise<void>;
 
-  // Formerly the separate ExpoPicoPassthrough native module.
+  /**
+   * Whether {@linkcode PicoRuntime.setPassthroughEnabled} and
+   * {@linkcode PicoRuntime.setPassthroughLevel} can be attempted now. Same
+   * rules as {@linkcode PicoRuntime.hapticsAvailable}.
+   */
   readonly passthroughAvailable: boolean;
-  /** level: 0.0 fully virtual - 1.0 fully real-world. */
+  /**
+   * {@linkcode PicoRuntime.setPassthroughEnabled} with an opacity for the
+   * camera feed.
+   *
+   * `level` runs from 0.0, fully virtual, to 1.0, fully real-world, and is
+   * clamped to that range. It is applied only when `enabled` is `true`, and it
+   * clears any passthrough edge highlight a Viro component set.
+   */
   setPassthroughLevel(enabled: boolean, level: number): Promise<void>;
   addPassthroughDialListener(listener: (event: PassthroughLevelEvent) => void): number;
 

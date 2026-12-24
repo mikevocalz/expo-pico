@@ -22,11 +22,11 @@
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <ExpoPicoLeaderboards/private/JLeaderboardEntryPage.hpp>
-#include <ExpoPicoLeaderboards/private/JLeaderboardEntry.hpp>
+#include <ExpoPicoLeaderboards/private/JGetEntriesOptions.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
-#include <ExpoPicoLeaderboards/private/JWriteScoreResult.hpp>
-#include <ExpoPicoLeaderboards/private/JGetEntriesOptions.hpp>
+#include <ExpoPicoLeaderboards/private/JGetEntriesByIdsOptions.hpp>
+#include <ExpoPicoLeaderboards/private/JLeaderboardPageOptions.hpp>
 #include <ExpoPicoLeaderboards/private/JWriteScoreOptions.hpp>
 #include <ExpoPicoLeaderboards/private/JHybridPicoLeaderboardsSpec.hpp>
 #include <memory>
@@ -85,9 +85,9 @@ namespace margelo::nitro::expopico::leaderboards {
     // Methods
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JLeaderboard>>>> getAllLeaderboards();
     jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>> getEntries(const jni::local_ref<jni::JString>& apiName, const jni::local_ref<JOptional<JGetEntriesOptions>>& options);
-    jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>> getEntriesAfterRank(const jni::local_ref<jni::JString>& apiName, jdouble afterRank, const jni::local_ref<JOptional<JGetEntriesOptions>>& options);
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JLeaderboardEntry>>>> getUserEntry(const jni::local_ref<jni::JString>& apiName);
-    jni::local_ref<JTypedPromise<jni::local_ref<JWriteScoreResult>>> writeScore(const jni::local_ref<jni::JString>& apiName, jdouble score, const jni::local_ref<JOptional<JWriteScoreOptions>>& options);
+    jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>> getEntriesByIds(const jni::local_ref<jni::JString>& apiName, const jni::local_ref<jni::JArrayClass<jni::JString>>& userIds, const jni::local_ref<JOptional<JGetEntriesByIdsOptions>>& options);
+    jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>> getEntriesAfterRank(const jni::local_ref<jni::JString>& apiName, jdouble afterRank, const jni::local_ref<JOptional<JLeaderboardPageOptions>>& options);
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> writeScore(const jni::local_ref<jni::JString>& apiName, jdouble score, const jni::local_ref<JOptional<JWriteScoreOptions>>& options);
 
   public:
     // Constructor and static members

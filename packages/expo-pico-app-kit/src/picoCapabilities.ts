@@ -23,7 +23,8 @@ export type PicoCapabilities = {
   social: boolean;
   rtc: boolean;
   subscription: boolean;
-  // Pico Native SDK (haptics) — auth-gated AAR
+  // Controller haptics through @expo-pico/core. This snapshot is taken on the
+  // 2D panel, where it is false; haptics.isAvailable() reads the live answer.
   haptics: boolean;
   // PICO Spatial SDK 6 (window/gaze/body), linked by enableSpatialSdk.
   // eyeGaze and bodyTracking are true only while the SDK reports the

@@ -5,7 +5,9 @@ import {
 } from '@expo-pico/platform-service-common';
 import {
   PicoLeaderboards,
+  type GetEntriesByIdsOptions,
   type GetEntriesOptions,
+  type LeaderboardPageOptions,
   type WriteScoreOptions,
 } from './PicoLeaderboards.nitro';
 
@@ -13,12 +15,12 @@ export type {
   Leaderboard,
   LeaderboardEntry,
   LeaderboardEntryPage,
-  LeaderboardSortOrder,
   LeaderboardFilter,
   LeaderboardStartAt,
+  LeaderboardPageOptions,
   GetEntriesOptions,
+  GetEntriesByIdsOptions,
   WriteScoreOptions,
-  WriteScoreResult,
 } from './types';
 
 const PKG = '@expo-pico/leaderboards';
@@ -45,10 +47,24 @@ export async function getEntries(apiName: string, options?: GetEntriesOptions) {
   return wrapNativeCall(PKG, 'getEntries', native()!.getEntries(apiName, options));
 }
 
+/** One page of a board, limited to the given PICO open user ids. */
+export async function getEntriesByIds(
+  apiName: string,
+  userIds: string[],
+  options?: GetEntriesByIdsOptions
+) {
+  guardService(isLeaderboardsAvailable(), PKG, 'getEntriesByIds');
+  return wrapNativeCall(
+    PKG,
+    'getEntriesByIds',
+    native()!.getEntriesByIds(apiName, userIds, options)
+  );
+}
+
 export async function getEntriesAfterRank(
   apiName: string,
   afterRank: number,
-  options?: GetEntriesOptions
+  options?: LeaderboardPageOptions
 ) {
   guardService(isLeaderboardsAvailable(), PKG, 'getEntriesAfterRank');
   return wrapNativeCall(
@@ -58,12 +74,7 @@ export async function getEntriesAfterRank(
   );
 }
 
-/** The viewer's row on the global board, or undefined if they have no score. */
-export async function getUserEntry(apiName: string) {
-  guardService(isLeaderboardsAvailable(), PKG, 'getUserEntry');
-  return wrapNativeCall(PKG, 'getUserEntry', native()!.getUserEntry(apiName));
-}
-
+/** Resolves what PPS answers: whether the write updated the board. */
 export async function writeScore(apiName: string, score: number, options?: WriteScoreOptions) {
   guardService(isLeaderboardsAvailable(), PKG, 'writeScore');
   return wrapNativeCall(PKG, 'writeScore', native()!.writeScore(apiName, score, options));

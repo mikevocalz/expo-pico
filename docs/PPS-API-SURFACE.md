@@ -23,7 +23,8 @@ wraps. The additions:
   gained an `ILoaderBridge` setter; `NativeHttpClient` is new.
 
 `achievement`, `friend`, `leaderboard` and `social` are identical. Of the
-additions, only the `push` overload is wired.
+additions, the `push` overload and `getIDTokenInfo` are wired; the
+`purchaseProduct` overload with a dialog listener is not.
 
 Reproduce with:
 
@@ -50,8 +51,10 @@ public final class com.pico.pps.sdk.base.Task<Result> {
 
 Consequences for every Kotlin HybridObject:
 
-- Each call wires **three** listeners, not one. Cancel is a distinct outcome
-  from failure and needs its own mapping: the bridge rejects with a
+- Each call wires **three** listeners, not one. Every package has a suspend
+  `Task<T>.await()` adapter (`Task+await.kt`) that does this, called from
+  `Promise.async`. Cancel is a distinct outcome from failure and needs its own
+  mapping: the bridge rejects with a
   `CANCELLED:` message (`PURCHASE_CANCELLED:` for `purchaseProduct`), which JS
   reports as `PicoErrorCode.CANCELLED` or `PURCHASE_CANCELLED`.
 - `runTask` takes an RxJava `Maybe`, so **RxJava is on the classpath** whether
@@ -59,9 +62,10 @@ Consequences for every Kotlin HybridObject:
 - Payloads are Square **Wire** protobuf messages (`extends com.squareup.wire.Message`),
   so responses are read via generated fields, e.g.
   `GetCurrentOpenUserInfoResponse.loginUser` → `OpenUserInfo`.
-- Pagination is a cursor object, not a token string:
+- Friend, social and room lists page with a cursor object:
   `NextInfo(hasNext: Boolean, nextId: Long, bodyParams: String)`, consumed by
-  `getNext…(NextInfo)` methods.
+  `getNext…(NextInfo)` methods. IAP lists page differently: the response has
+  `hasMore` and a `bodyParams` string that goes back into the same call.
 
 ## Per-service surfaces
 
@@ -69,6 +73,7 @@ Consequences for every Kotlin HybridObject:
 
 ```java
 Task<SignInResponse>                    signIn(SignInRequest)
+Task<TokenInfoResponse>                 getIDTokenInfo(String idToken, boolean isOverSea)   // 1.1.2
 Task<Unit>                              signOut()
 Task<GetCurrentOpenUserInfoResponse>    getUserInfo()
 Task<GetAccessTokenResponse>            getAccessToken()
@@ -80,7 +85,12 @@ Task<IsAdultResponse>                   isAdult()
 ```
 
 `SignInRequest(List<String> scopeList, AUTH_TYPE authType)` — sign-in takes a
-scope list, not a bare call.
+scope list, not a bare call. There is no account-link call.
+
+`getIDTokenInfo` posts the token to PICO's `token_info` endpoint; `isOverSea`
+picks the host (`platform-us.picovr.com` when true, `platform-cn.picovr.com`
+when false). `TokenInfoData` carries `alg`, `kid`, `iss`, `aud`, `azp`,
+`nonce`, `acr`, `exp`, `iat`, `authTime`, `sub`, `nickname`, `picture`.
 
 ### iap — `PicoIapClient.getIapClient(Context)` → `IapClient`
 
@@ -92,6 +102,21 @@ Task<GetPurchasedProductListResponse>     getPurchasedProductList(String)
 Task<ConsumeProductResponse>              consumeProduct(String)
 Task<QueryProductSubscriptionStatusResponse> queryProductSubscriptionStatus(String)
 ```
+
+There is no cancel-subscription call. `consumeProduct` takes a SKU and
+`ConsumeProductResponse` has no fields. `PurchasedProduct` has no consumed flag
+and no purchase token.
+
+`QueryProductSubscriptionStatusResponse` has `sku`, `startTime`, `endTime`,
+`outerID`, `periodType`, `status`, `cancelReason`, `IsFreeTrial` (capital `I`)
+and `nextPeriod`. Its enums:
+
+- `SubscriptionStatus`: `DEFAULT`, `VALID`, `INVALID`, `GracePeriod`, `PAUSE`,
+  `EXPIRED`, `CANCEL`.
+- `PeriodType`: `INVALID`, `NONE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `QUARTER`,
+  `YEAR`.
+- `SubscriptionCancelReason`: `DEFAULT`, `USER_CANCELS_EXPIRATION`,
+  `DEDUCTIONFAILED_EXPIRED`, `NO_MAIN_APPLICATION_INTEREST`.
 
 ### achievement — `AchievementClient.getArchievementClient(Context)` → `IArchievementClient`
 
@@ -107,6 +132,9 @@ Task<AchievementProgressList>    getProgressByName(String[])
 Task<AchievementProgressList>    getAllProgress(int, int)
 ```
 
+`AchievementUpdate` has `justUnlocked` and `name` only, so a write is followed
+by a read-back for counters. There is no unlock callback.
+
 ### leaderboard — `LeaderboardClient.getLeaderboardClient(Context)` → `ILeaderboardClient`
 
 ```java
@@ -117,6 +145,11 @@ Task<LeaderboardEntryArray>  getEntriesAfterRank(String, int, int, long)
 Task<Boolean>                writeEntry(String, long, byte[], boolean)
 Task<Boolean>                writeEntryWithSupplementaryMetric(String, long, long, byte[], boolean)
 ```
+
+`getEntriesByIds` takes `(name, pageSize, pageIdx, startAt, userIds)`.
+`Leaderboard` has `apiName`, `id` and three destination fields: no sort order
+and no title. `LeaderboardEntry` has no field that marks the viewer. Filters
+are `FilterNone`, `FilterFriends` and `FilterUserIds`.
 
 ### friend — `PicoFriendClient.getFriendClient(Context)` → `IFriendClient`
 
@@ -129,8 +162,11 @@ Task<LoadFriendsAndRoomsResponse>   getFriendsAndRooms()
 Task<LoadFriendsAndRoomsResponse>   getNextFriendsAndRooms(NextInfo)
 ```
 
-No accept / decline / remove / block / unblock. The family's seams for those
-are correct.
+No accept / decline / remove / block / unblock and no pending-request list, so
+`@expo-pico/social` exports none. The user does these in the PICO system UI.
+
+`RoomInfo` has `id`, `applicationId`, `type`, `maxUser`, `description`,
+`isLocked`, `joinPolicy` and `name`.
 
 ### social — `PicoSocialClient.getSocialClient(Context)` → `ISocialClient`
 
@@ -150,6 +186,12 @@ LaunchDetails                    getLaunchDetails()            // synchronous
 void                             setLaunchIntentChangeCallback(ILaunchIntentChangeCallback)
 Task<Boolean>                    shareVideo(String, String) / shareImages(List<String>)
 ```
+
+The only callback is `setLaunchIntentChangeCallback`: PPS pushes no presence,
+friend-request or invite events. `PresenceOptions` has `destinationApiName`,
+`isJoinable`, `lobbySessionId`, `matchSessionID` and `extra`. `SentInviteInfo`
+has `id`, `is_active`, `lobby_session_id`, `match_session_id`, `destination`
+and `recipient`, and no timestamps.
 
 ### push — `PPSPushClient.getClientImpl(Context)` → `IPPSPushClient`
 
@@ -210,6 +252,7 @@ void setAsrResultCallback(SpeechListener)
 
 ## Services with no artifact
 
-There is no `platform-service-rtc`, `-room`, or `-storage` on the repo. The
-family's `unavailable` status for rtc, rooms and storage is correct: rooms are
-reachable only as read-only data through `friend.getFriendsAndRooms()`.
+There is no `platform-service-rtc`, `-room`, or `-storage` on the repo, and no
+matchmaking client. No package wraps them. Rooms are reachable only as
+read-only data through `friend.getFriendsAndRooms()`, which is what
+`@expo-pico/rooms` exposes.

@@ -8,10 +8,11 @@
 #include <ExpoPicoSubscription/private/JSubscriptionEntitlement.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <ExpoPicoSubscription/private/JEntitlementStatus.hpp>
-#include <ExpoPicoSubscription/private/JActiveSubscription.hpp>
+#include <ExpoPicoSubscription/private/JSubscriptionStatus.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <ExpoPicoSubscription/private/JSubscriptionPeriodType.hpp>
+#include <ExpoPicoSubscription/private/JSubscriptionCancelReason.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
@@ -21,15 +22,20 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::subscription::JSubscriptionEntitlement> JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JSubscriptionEntitlement>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::subscription::JSubscriptionEntitlement::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JEntitlementStatus>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "status"))), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JActiveSubscription>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currentSubscription"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "expiresAtMs"))));
+    return margelo::nitro::expopico::subscription::JSubscriptionEntitlement::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JSubscriptionStatus>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "status"))), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JSubscriptionPeriodType>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "periodType"))), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JSubscriptionCancelReason>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "cancelReason"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "startTime"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "endTime"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "outerId"))), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isFreeTrial"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextPeriod"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JSubscriptionEntitlement>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::subscription::JSubscriptionEntitlement> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "sku"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getSku()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "status"), JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JEntitlementStatus>>::toJSI(runtime, value->getStatus()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "currentSubscription"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JActiveSubscription>>>::toJSI(runtime, value->getCurrentSubscription()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "expiresAtMs"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getExpiresAtMs()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "status"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JSubscriptionStatus>>>::toJSI(runtime, value->getStatus()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "periodType"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JSubscriptionPeriodType>>>::toJSI(runtime, value->getPeriodType()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "cancelReason"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JSubscriptionCancelReason>>>::toJSI(runtime, value->getCancelReason()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "startTime"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getStartTime()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "endTime"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getEndTime()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "outerId"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getOuterId()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "isFreeTrial"), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::toJSI(runtime, value->getIsFreeTrial()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "nextPeriod"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getNextPeriod()));
     return object;
   }
 
@@ -37,7 +43,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JEntitlementStatus>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "status"))) && JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JActiveSubscription>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "currentSubscription"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "expiresAtMs")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))) && JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JSubscriptionStatus>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "status"))) && JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JSubscriptionPeriodType>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "periodType"))) && JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::subscription::JSubscriptionCancelReason>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "cancelReason"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "startTime"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "endTime"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "outerId"))) && JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isFreeTrial"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextPeriod")));
   }
 
 } // namespace margelo::nitro

@@ -1,57 +1,106 @@
-# Wiring audit — TypeScript surface vs. the real PPS SDK
+# Wiring audit: TypeScript surface vs. the PPS SDK
 
-Compares each package's public API against the signatures in
-[PPS-API-SURFACE.md](./PPS-API-SURFACE.md), which came from the published
-artifacts. "Missing" means PPS offers it and the family does not; "unbacked"
-means the family exposes it and PPS has no such call.
+Compares each package's public API with the signatures in
+[PPS-API-SURFACE.md](./PPS-API-SURFACE.md), which are `javap` output from the
+published artifacts. Two questions per package: does every export call PPS, and
+does every PPS call have an export.
 
-## Unbacked — exposed but nothing in PPS implements it
+Nothing here has been run on a headset. "Backed" means the Kotlin calls the
+named PPS method and returns its result; it does not mean the call was seen to
+succeed on a device.
 
-**None.** The exports that had no PPS call behind them were removed in 3.0.0:
-`getAccountLinkStatus()`, `cancelSubscription()`, the social accept / decline /
-remove / block / unblock / pending-request calls and their three listeners, the
-rooms mutations and matchmaking, and the `@expo-pico/rtc` and
-`@expo-pico/storage` packages. The 3.0.0 changelog lists what to use instead.
+## Exports with no PPS call behind them
 
-## Missing — real PPS calls with no TypeScript surface
+None. `scripts/audit-native-bridge.mjs --strict` fails CI when a
+platform-service package or `@expo-pico/spatial` rejects with `NOT_IMPLEMENTED` / `NOT_IN_PPS_1_0` or
+ships a listener that only returns `NULL_SUBSCRIPTION`. The package list is
+`GUARDED_PACKAGES` in `scripts/lib/unbacked-surface.mjs`.
 
-**None.** Every call in the per-service tables of
-[PPS-API-SURFACE.md](./PPS-API-SURFACE.md) now has a TypeScript surface.
+Removed in 3.0.0, because PPS has no call for them:
 
-Signatures and payload field names throughout came from `javap` on the
-published AARs rather than inference. That mattered more than expected — the
-proto package is `com.bytedance.pico.matrix.proto.v2` (not `…sdk.*.bean`),
-`QueryProductSubscriptionStatusResponse.IsFreeTrial` carries a capital `I`, and
-`SentInviteInfo` is snake_case (`is_active`, `lobby_session_id`). None of those
-are guessable, and none would fail until an Android build.
+| Package        | Removed                                                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `rtc`          | The package. No RTC artifact exists                                                                                                |
+| `storage`      | The package. No player cloud-storage artifact exists                                                                               |
+| `account`      | `getAccountLinkStatus()`                                                                                                           |
+| `subscription` | `cancelSubscription()`                                                                                                             |
+| `social`       | Accept, decline, remove, block, unblock, pending requests, and the presence, friend-request and invite listeners                   |
+| `rooms`        | Create, join, leave, kick, update, matchmaking, session state and four listeners                                                   |
+| `leaderboards` | `getUserEntry()`, `Leaderboard.sortOrder`, `LeaderboardEntry.isCurrentUser`, the `'viewer-and-friends'` filter, `WriteScoreResult` |
 
-### Pagination — resolved
+## What each export calls
 
-`NextInfo(hasNext, nextId, bodyParams)` round-trips through an opaque
-`nextPageToken` using the `encode()` / `decodeCursor()` pair in
-`HybridPicoSocial`. This was never actually undecided: `getFriendList` had been
-doing it since the Nitro migration. The token is emitted only when `hasNext` is
-true, so "no token" and "no further pages" are the same state and callers never
-read `hasNext`.
+| Package         | Export                                                                       | PPS call                                                                                   |
+| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `account`       | `login()`                                                                    | `ISignInClient.signIn(SignInRequest)`                                                      |
+| `account`       | `logout()`                                                                   | `signOut()`                                                                                |
+| `account`       | `getUserProfile()`                                                           | `getUserInfo()`                                                                            |
+| `account`       | `getAccessToken()`                                                           | `getAccessToken()`                                                                         |
+| `account`       | `getIDTokenInfo(idToken, isOverseas)`                                        | `getIDTokenInfo(String, boolean)`                                                          |
+| `account`       | `getAdultStatus()`                                                           | `isAdult()`                                                                                |
+| `account`       | `getAuthorizedScopes()` / `requestAuthScopes()`                              | `getAuthorizedScopes()` / `requestAuthScopes(List<String>)`                                |
+| `account`       | `sendAuthScopesRequest()` / `cancelAuthorization()`                          | `sendAuthScopesRequest(AuthScopeRequest)` / `cancelAuthorization()`                        |
+| `iap`           | `getProducts(skus)`                                                          | `IapClient.getProductList(List<String>, String)`, every page                               |
+| `iap`           | `getPurchaseHistory()`                                                       | `getPurchasedProductList(String)`, every page                                              |
+| `iap`           | `purchase(sku)`                                                              | `getProductList`, then `purchaseProduct(Product, Map)`                                     |
+| `iap`           | `consumePurchase(sku)`                                                       | `consumeProduct(String)`                                                                   |
+| `iap`           | `isProductPurchased(sku)`                                                    | `queryProductPurchaseStatus(String)`                                                       |
+| `subscription`  | `getSubscriptionProducts(skus)`                                              | `getProductList`, every page, keeping `isContinuous`                                       |
+| `subscription`  | `getSubscriptions()`                                                         | `getPurchasedProductList`, every page, then `queryProductSubscriptionStatus` per SKU       |
+| `subscription`  | `getSubscriptionEntitlement(sku)`                                            | `queryProductSubscriptionStatus(String)`                                                   |
+| `subscription`  | `subscribe({ sku })`                                                         | `getProductList`, then `purchaseProduct(Product, Map)`                                     |
+| `achievements`  | `getAllAchievements()` / `getUnlockedAchievements()`                         | `IArchievementClient.getAllDefinitions(int, int)` + `getAllProgress(int, int)`, every page |
+| `achievements`  | `getAchievementProgress(apiNames)`                                           | `getDefinitionsByName(String[])` + `getProgressByName(String[])`                           |
+| `achievements`  | `unlockAchievement()` / `addAchievementCount()` / `addAchievementBitfield()` | `unlock` / `addCount` / `addFields`, then a read-back                                      |
+| `achievements`  | `addAchievementUnlockedListener()`                                           | None. Fires for unlocks made through this bridge                                           |
+| `leaderboards`  | `getAllLeaderboards()`                                                       | `ILeaderboardClient.getLeaderboardArray(String)`                                           |
+| `leaderboards`  | `getEntries()` / `getEntriesByIds()` / `getEntriesAfterRank()`               | `getEntries` / `getEntriesByIds` / `getEntriesAfterRank`                                   |
+| `leaderboards`  | `writeScore()`                                                               | `writeEntry` or `writeEntryWithSupplementaryMetric`                                        |
+| `social`        | `getCurrentUser()`                                                           | `IFriendClient.loadAccountInfo(List<String>)`                                              |
+| `social`        | `getFriendList()` / `getNextFriendList(cursor)`                              | `getFriends()` / `getNextFriendList(NextInfo)`                                             |
+| `social`        | `getFriendshipStatus(userId)`                                                | `getFriends()` and `getNextFriendList()` to the last page                                  |
+| `social`        | `sendFriendRequest(userId)`                                                  | `launchFriendRequestFlow(String)`                                                          |
+| `social`        | `setPresence()` / `clearPresence()`                                          | `ISocialClient.setPresence(PresenceOptions)` / `clearPresence()`                           |
+| `social`        | `getInvitableUsers()` / `getNextInvitableUsers(cursor)`                      | `getInvitableUsers(InviteOptions)` / `getNextInvitableUsersList(NextInfo)`                 |
+| `social`        | `sendInvites()`                                                              | `sendInvites(List<String>, String)`                                                        |
+| `social`        | `getSentInvites()` / `getNextSentInvites(cursor)`                            | `getSentInvites()` / `getNextSentInvitesListPage(NextInfo)`                                |
+| `social`        | `getDestinations()` / `getNextDestinations(cursor)`                          | `getDestinations()` / `getNextDestinationListPage(NextInfo)`                               |
+| `social`        | `launchPresenceInvitePanel()`                                                | `launchPresenceInvitePanel()`                                                              |
+| `social`        | `launchInviteUserJoinRoomFlow()` / `launchInviteUserJoinChallengeFlow()`     | `launchInviteUserJoinRoomFlow(String)` / `launchInviteUserJoinChallengeFlow(String)`       |
+| `social`        | `launchApp()` / `launchStore()`                                              | `launchApp` or `launchAppByAppId`, `launchStore()`                                         |
+| `social`        | `shareVideo()` / `shareImages()`                                             | `shareVideo(String, String)` / `shareImages(List<String>)`                                 |
+| `social`        | `getLaunchDetails()` / `addLaunchDetailsListener()`                          | `getLaunchDetails()` / `setLaunchIntentChangeCallback`                                     |
+| `rooms`         | `getFriendsAndRooms()` / `getNextFriendsAndRooms(cursor)`                    | `IFriendClient.getFriendsAndRooms()` / `getNextFriendsAndRooms(NextInfo)`                  |
+| `rooms`         | `getRoomInfo(roomId)`                                                        | The two calls above, page by page, until the room id matches                               |
+| `notifications` | `registerForPushNotifications()`                                             | `IPPSPushClient.register(String, IRegisterPPSPushCallback)`                                |
+| `notifications` | `unregisterForPushNotifications()`                                           | `unRegister(IUnregisterPPSPushCallback)`                                                   |
+| `notifications` | `addPushMessageListener()` / `addPushRevocationListener()`                   | `setPushMsgReceiver(IPPSPushMsgReceiver)`                                                  |
 
-`getInvitableUsers`, `getSentInvites` and `getDestinations` all use it.
+Each package README has the result type next to every row.
 
-### `purchaseProduct(Product, Map)` — resolved
+## Values passed through unconverted
 
-`subscribe()` resolves the SKU to a `Product` before purchasing and passes
-`promoCode` through the extras map. See `HybridPicoSubscription.subscribe`.
+PPS documents no unit or meaning for these, so the bridge returns what it gets:
 
-### Closed in this pass
+- `iap`: `grantTime`, `expirationTime`. `subscription`: `startTime`, `endTime`,
+  `nextPeriod`, and the integer `periodType` on a product.
+- `rooms`: `RoomInfo.type` and `joinPolicy` are integers with no enum in the
+  artifact. `social`: `SocialUser.presenceStatus` likewise.
+- The booleans that `setPresence`, `clearPresence`, `sendFriendRequest`,
+  `writeScore` and the `launch…Flow` calls resolve are the SDK's own.
 
-| Package   | Export                      | PPS call                                                                                                                                                                                                                   |
-| --------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `account` | `getAdultStatus()`          | `isAdult()` → `IsAdultResponse.adultStatus`. Exposed as tri-state `'unknown' \| 'minor' \| 'adult'` rather than a boolean: PPS distinguishes "not verified" from "confirmed minor", and an age gate needs that difference. |
-| `account` | `getAuthorizedScopes()`     | `getAuthorizedScopes()` → `.authorizedScopes`                                                                                                                                                                              |
-| `account` | `requestAuthScopes(scopes)` | `requestAuthScopes(List<String>)` → `.authorizedScopes`, which may be narrower than requested since the user can decline individually.                                                                                     |
-| `account` | `cancelAuthorization()`     | `cancelAuthorization()` → `Task<Unit>`                                                                                                                                                                                     |
-| `iap`     | `isProductPurchased(sku)`   | `queryProductPurchaseStatus(String)` → `.purchased` (nullable Wire `Boolean`; absent means false).                                                                                                                         |
+One conversion is a heuristic: `achievements` and `leaderboards` report
+`unlockedAtMs` / `updatedAtMs` in milliseconds and treat an SDK value below
+1e12 as seconds. A zero is reported as absent.
 
-## Services with no package at all
+## PPS calls with no export
+
+| Artifact | Call                                                        | Notes                                              |
+| -------- | ----------------------------------------------------------- | -------------------------------------------------- |
+| `iap`    | `purchaseProduct(Product, Map, IapDialogLifecycleListener)` | The two-argument overload is the one wired         |
+| `push`   | `register(String, String, IRegisterPPSPushCallback)`        | `@Deprecated` in 1.1.3; it discards the app secret |
+
+## Services with no package
 
 | Artifact                       | Entry point                                                                     | Notes                                                                                                                                                               |
 | ------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,25 +109,25 @@ read `hasNext`.
 | `platform-service-sport`       | `PicoSportClient.getSportClient` → `getUserInfo / getDailySummary / getSummary` | Fitness data.                                                                                                                                                       |
 | `platform-service-speech`      | `PicoSpeechClient.getSportClient` → ASR engine                                  | On-device speech recognition. Note the misnamed getter.                                                                                                             |
 
-## Confirmed correct
+Name one of these in `platformService.services` to put it on the classpath
+(see [PPS-ARTIFACTS.md](./PPS-ARTIFACTS.md)).
 
-- **rooms** — `getFriendsAndRooms()` pages through
-  `IFriendClient.getFriendsAndRooms` / `getNextFriendsAndRooms`. PICO publishes
-  no artifact for room mutations or matchmaking, so the package has none.
-- **rtc, storage** — no such artifacts exist on the repo, so no package wraps
-  them. `@expo-pico/app-kit` covers voice on Fishjam and device-local storage
-  on MMKV.
-- **social** accept / decline / remove / block / unblock — absent from
-  `IFriendClient`, so not exported. The user does these in the PICO system UI.
-- **subscription has no separate client** — correct, it lives on `IapClient`.
+## No artifact at all
 
-## Two shape mismatches that will bite the Kotlin bridge
+PICO publishes no Maven artifact and no Kotlin client for room mutations,
+matchmaking, RTC or player cloud storage. No package wraps them.
+`@expo-pico/app-kit` covers voice on Fishjam and device-local storage on MMKV.
 
-1. `purchaseProduct(Product, Map<String,String>)` takes a **`Product` message
-   and an extras map**, not a SKU string. The TS `purchase(sku: string)` cannot
-   map one-to-one; the bridge has to fetch or construct a `Product` first.
-2. Pagination is `NextInfo(hasNext, nextId, bodyParams)` passed back into
-   `getNext…` methods. The family models pagination as
-   `nextPageToken?: string`. A token string can carry a serialised `NextInfo`,
-   but the bridge owns that encoding and it needs deciding before the Kotlin
-   is written.
+## Shapes the bridge has to adapt
+
+- `purchaseProduct` takes a `Product` message, so `purchase(sku)` and
+  `subscribe({ sku })` look the SKU up with `getProductList` first.
+- Friend, invite, destination and room lists page with
+  `NextInfo(hasNext, nextId, bodyParams)`. The TypeScript cursor is
+  `{ nextId: string; bodyParams: string }`, present only when `hasNext` is true,
+  and goes to a separate `getNext…` function. `nextId` is a `long`, so it
+  travels as a decimal string.
+- Product and purchase lists page with `hasMore` and a `bodyParams` string. The
+  bridge reads every page and returns one array.
+- `consumeProduct(String)` takes a SKU. `IapClientImpl` builds the same
+  `CommonProductRequest` for it as for `queryProductPurchaseStatus`.

@@ -17,8 +17,8 @@ target_sources(ExpoPicoAccount PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoAdultStatus.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoAuthScopeResult.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoAuthType.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoIdTokenInfo.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoLoginResult.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoLoginStatus.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoUserProfile.cpp"
 )
 

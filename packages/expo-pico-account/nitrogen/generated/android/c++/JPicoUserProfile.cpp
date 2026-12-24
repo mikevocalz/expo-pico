@@ -17,13 +17,13 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::account::JPicoUserProfile> JSIConverter<jni::local_ref<margelo::nitro::expopico::account::JPicoUserProfile>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::account::JPicoUserProfile::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "avatarUrl"))));
+    return margelo::nitro::expopico::account::JPicoUserProfile::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "avatarUrl"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::account::JPicoUserProfile>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::account::JPicoUserProfile> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "userId"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getUserId()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "displayName"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getDisplayName()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "displayName"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDisplayName()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "avatarUrl"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getAvatarUrl()));
     return object;
   }
@@ -32,7 +32,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "avatarUrl")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "avatarUrl")));
   }
 
 } // namespace margelo::nitro

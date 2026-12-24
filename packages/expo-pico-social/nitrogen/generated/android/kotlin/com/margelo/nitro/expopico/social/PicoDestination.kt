@@ -22,23 +22,23 @@ data class PicoDestination(
   val apiName: String,
   @DoNotStrip
   @Keep
-  val displayName: String,
+  val displayName: String?,
   @DoNotStrip
   @Keep
-  val deepLinkMessage: String
+  val deepLinkMessage: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is PicoDestination) return false
     return this.apiName == other.apiName
-      && this.displayName == other.displayName
-      && this.deepLinkMessage == other.deepLinkMessage
+      && (this.displayName == null && other.displayName == null || this.displayName != null && other.displayName != null && this.displayName == other.displayName)
+      && (this.deepLinkMessage == null && other.deepLinkMessage == null || this.deepLinkMessage != null && other.deepLinkMessage != null && this.deepLinkMessage == other.deepLinkMessage)
   }
 
   override fun hashCode(): Int {
     var result = this.apiName.hashCode()
-    result = 31 * result + this.displayName.hashCode()
-    result = 31 * result + this.deepLinkMessage.hashCode()
+    result = 31 * result + (if (this.displayName != null) this.displayName.hashCode() else 0)
+    result = 31 * result + (if (this.deepLinkMessage != null) this.deepLinkMessage.hashCode() else 0)
     return result
   }
 
@@ -50,7 +50,7 @@ data class PicoDestination(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(apiName: String, displayName: String, deepLinkMessage: String): PicoDestination {
+    private fun fromCpp(apiName: String, displayName: String?, deepLinkMessage: String?): PicoDestination {
       return PicoDestination(apiName, displayName, deepLinkMessage)
     }
   }

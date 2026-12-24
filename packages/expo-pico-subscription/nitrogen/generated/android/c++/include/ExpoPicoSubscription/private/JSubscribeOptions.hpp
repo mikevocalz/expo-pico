@@ -11,8 +11,6 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::expopico::subscription {
 
@@ -22,19 +20,14 @@ namespace margelo::nitro::expopico::subscription {
   struct JSubscribeOptions final : public jni::JavaClass<JSubscribeOptions> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/subscription/SubscribeOptions;";
 
-    static jni::local_ref<JSubscribeOptions> create(jni::alias_ref<jni::JString> sku, jni::alias_ref<JOptional<jni::JString>> promoCode) {
+    static jni::local_ref<JSubscribeOptions> create(jni::alias_ref<jni::JString> sku) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JSubscribeOptions(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
-      return create(clazz, sku, promoCode);
+      static const auto create = clazz->getStaticMethod<JSubscribeOptions(jni::alias_ref<jni::JString>)>("fromCpp");
+      return create(clazz, sku);
     }
 
     jni::local_ref<jni::JString> getSku() const {
       static const auto field = javaClassStatic()->getField<jni::JString>("sku");
-      return getFieldValue(field);
-    }
-
-    jni::local_ref<JOptional<jni::JString>> getPromoCode() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("promoCode");
       return getFieldValue(field);
     }
   };

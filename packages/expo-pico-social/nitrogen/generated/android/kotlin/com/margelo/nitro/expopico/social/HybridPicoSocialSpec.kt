@@ -44,7 +44,11 @@ abstract class HybridPicoSocialSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun getFriendList(pageSize: Double?, pageToken: String?): Promise<FriendListResult>
+  abstract fun getFriendList(): Promise<FriendListResult>
+
+  @DoNotStrip
+  @Keep
+  abstract fun getNextFriendList(cursor: SocialPageCursor): Promise<FriendListResult>
 
   @DoNotStrip
   @Keep
@@ -52,15 +56,15 @@ abstract class HybridPicoSocialSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun sendFriendRequest(userId: String): Promise<FriendRequest>
+  abstract fun sendFriendRequest(userId: String): Promise<Boolean>
 
   @DoNotStrip
   @Keep
-  abstract fun setPresence(options: PresenceOptions): Promise<Unit>
+  abstract fun setPresence(options: PresenceOptions): Promise<Boolean>
 
   @DoNotStrip
   @Keep
-  abstract fun clearPresence(): Promise<Unit>
+  abstract fun clearPresence(): Promise<Boolean>
 
   @DoNotStrip
   @Keep
@@ -72,15 +76,27 @@ abstract class HybridPicoSocialSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun getDestinations(pageToken: String?): Promise<DestinationListResult>
+  abstract fun getDestinations(): Promise<DestinationListResult>
 
   @DoNotStrip
   @Keep
-  abstract fun getInvitableUsers(suggestedUserIds: Array<String>?, pageToken: String?): Promise<InvitableUsersResult>
+  abstract fun getNextDestinations(cursor: SocialPageCursor): Promise<DestinationListResult>
 
   @DoNotStrip
   @Keep
-  abstract fun getSentInvites(pageToken: String?): Promise<SentInviteListResult>
+  abstract fun getInvitableUsers(suggestedUserIds: Array<String>?): Promise<InvitableUsersResult>
+
+  @DoNotStrip
+  @Keep
+  abstract fun getNextInvitableUsers(cursor: SocialPageCursor): Promise<InvitableUsersResult>
+
+  @DoNotStrip
+  @Keep
+  abstract fun getSentInvites(): Promise<SentInviteListResult>
+
+  @DoNotStrip
+  @Keep
+  abstract fun getNextSentInvites(cursor: SocialPageCursor): Promise<SentInviteListResult>
 
   @DoNotStrip
   @Keep
@@ -97,6 +113,10 @@ abstract class HybridPicoSocialSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun launchInviteUserJoinRoomFlow(roomId: String): Promise<Boolean>
+
+  @DoNotStrip
+  @Keep
+  abstract fun launchInviteUserJoinChallengeFlow(challengeId: String): Promise<Boolean>
 
   @DoNotStrip
   @Keep

@@ -11,7 +11,8 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <ExpoPicoLeaderboards/private/JLeaderboardSortOrder.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::expopico::leaderboards {
 
@@ -21,10 +22,10 @@ namespace margelo::nitro::expopico::leaderboards {
   struct JLeaderboard final : public jni::JavaClass<JLeaderboard> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/leaderboards/Leaderboard;";
 
-    static jni::local_ref<JLeaderboard> create(jni::alias_ref<jni::JString> apiName, jni::alias_ref<jni::JString> title, jni::alias_ref<JLeaderboardSortOrder> sortOrder) {
+    static jni::local_ref<JLeaderboard> create(jni::alias_ref<jni::JString> apiName, jni::alias_ref<JOptional<jni::JString>> id, jni::alias_ref<JOptional<jni::JString>> destinationApiName, jni::alias_ref<JOptional<jni::JString>> destinationDisplayName, jni::alias_ref<JOptional<jni::JString>> destinationDeeplinkMessage) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JLeaderboard(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JLeaderboardSortOrder>)>("fromCpp");
-      return create(clazz, apiName, title, sortOrder);
+      static const auto create = clazz->getStaticMethod<JLeaderboard(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, apiName, id, destinationApiName, destinationDisplayName, destinationDeeplinkMessage);
     }
 
     jni::local_ref<jni::JString> getApiName() const {
@@ -32,13 +33,23 @@ namespace margelo::nitro::expopico::leaderboards {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getTitle() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("title");
+    jni::local_ref<JOptional<jni::JString>> getId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("id");
       return getFieldValue(field);
     }
 
-    jni::local_ref<JLeaderboardSortOrder> getSortOrder() const {
-      static const auto field = javaClassStatic()->getField<JLeaderboardSortOrder>("sortOrder");
+    jni::local_ref<JOptional<jni::JString>> getDestinationApiName() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("destinationApiName");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getDestinationDisplayName() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("destinationDisplayName");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getDestinationDeeplinkMessage() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("destinationDeeplinkMessage");
       return getFieldValue(field);
     }
   };

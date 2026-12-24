@@ -22,53 +22,63 @@ data class SubscriptionProduct(
   val sku: String,
   @DoNotStrip
   @Keep
-  val title: String,
+  val title: String?,
   @DoNotStrip
   @Keep
-  val description: String,
+  val description: String?,
   @DoNotStrip
   @Keep
-  val formattedPrice: String,
+  val formattedPrice: String?,
   @DoNotStrip
   @Keep
-  val priceMicros: Double,
+  val price: String?,
   @DoNotStrip
   @Keep
-  val currency: String,
+  val priceMicros: Double?,
   @DoNotStrip
   @Keep
-  val period: SubscriptionPeriod,
+  val originalPrice: String?,
   @DoNotStrip
   @Keep
-  val trialDays: Double,
+  val currency: String?,
   @DoNotStrip
   @Keep
-  val introductoryFormattedPrice: String?
+  val periodType: Double?,
+  @DoNotStrip
+  @Keep
+  val trialPeriodUnit: Double?,
+  @DoNotStrip
+  @Keep
+  val trialPeriodValue: Double?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is SubscriptionProduct) return false
     return this.sku == other.sku
-      && this.title == other.title
-      && this.description == other.description
-      && this.formattedPrice == other.formattedPrice
-      && this.priceMicros.toBits() == other.priceMicros.toBits()
-      && this.currency == other.currency
-      && this.period == other.period
-      && this.trialDays.toBits() == other.trialDays.toBits()
-      && (this.introductoryFormattedPrice == null && other.introductoryFormattedPrice == null || this.introductoryFormattedPrice != null && other.introductoryFormattedPrice != null && this.introductoryFormattedPrice == other.introductoryFormattedPrice)
+      && (this.title == null && other.title == null || this.title != null && other.title != null && this.title == other.title)
+      && (this.description == null && other.description == null || this.description != null && other.description != null && this.description == other.description)
+      && (this.formattedPrice == null && other.formattedPrice == null || this.formattedPrice != null && other.formattedPrice != null && this.formattedPrice == other.formattedPrice)
+      && (this.price == null && other.price == null || this.price != null && other.price != null && this.price == other.price)
+      && (this.priceMicros == null && other.priceMicros == null || this.priceMicros != null && other.priceMicros != null && this.priceMicros.toBits() == other.priceMicros.toBits())
+      && (this.originalPrice == null && other.originalPrice == null || this.originalPrice != null && other.originalPrice != null && this.originalPrice == other.originalPrice)
+      && (this.currency == null && other.currency == null || this.currency != null && other.currency != null && this.currency == other.currency)
+      && (this.periodType == null && other.periodType == null || this.periodType != null && other.periodType != null && this.periodType.toBits() == other.periodType.toBits())
+      && (this.trialPeriodUnit == null && other.trialPeriodUnit == null || this.trialPeriodUnit != null && other.trialPeriodUnit != null && this.trialPeriodUnit.toBits() == other.trialPeriodUnit.toBits())
+      && (this.trialPeriodValue == null && other.trialPeriodValue == null || this.trialPeriodValue != null && other.trialPeriodValue != null && this.trialPeriodValue.toBits() == other.trialPeriodValue.toBits())
   }
 
   override fun hashCode(): Int {
     var result = this.sku.hashCode()
-    result = 31 * result + this.title.hashCode()
-    result = 31 * result + this.description.hashCode()
-    result = 31 * result + this.formattedPrice.hashCode()
-    result = 31 * result + this.priceMicros.hashCode()
-    result = 31 * result + this.currency.hashCode()
-    result = 31 * result + this.period.hashCode()
-    result = 31 * result + this.trialDays.hashCode()
-    result = 31 * result + (if (this.introductoryFormattedPrice != null) this.introductoryFormattedPrice.hashCode() else 0)
+    result = 31 * result + (if (this.title != null) this.title.hashCode() else 0)
+    result = 31 * result + (if (this.description != null) this.description.hashCode() else 0)
+    result = 31 * result + (if (this.formattedPrice != null) this.formattedPrice.hashCode() else 0)
+    result = 31 * result + (if (this.price != null) this.price.hashCode() else 0)
+    result = 31 * result + (if (this.priceMicros != null) this.priceMicros.hashCode() else 0)
+    result = 31 * result + (if (this.originalPrice != null) this.originalPrice.hashCode() else 0)
+    result = 31 * result + (if (this.currency != null) this.currency.hashCode() else 0)
+    result = 31 * result + (if (this.periodType != null) this.periodType.hashCode() else 0)
+    result = 31 * result + (if (this.trialPeriodUnit != null) this.trialPeriodUnit.hashCode() else 0)
+    result = 31 * result + (if (this.trialPeriodValue != null) this.trialPeriodValue.hashCode() else 0)
     return result
   }
 
@@ -80,8 +90,8 @@ data class SubscriptionProduct(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(sku: String, title: String, description: String, formattedPrice: String, priceMicros: Double, currency: String, period: SubscriptionPeriod, trialDays: Double, introductoryFormattedPrice: String?): SubscriptionProduct {
-      return SubscriptionProduct(sku, title, description, formattedPrice, priceMicros, currency, period, trialDays, introductoryFormattedPrice)
+    private fun fromCpp(sku: String, title: String?, description: String?, formattedPrice: String?, price: String?, priceMicros: Double?, originalPrice: String?, currency: String?, periodType: Double?, trialPeriodUnit: Double?, trialPeriodValue: Double?): SubscriptionProduct {
+      return SubscriptionProduct(sku, title, description, formattedPrice, price, priceMicros, originalPrice, currency, periodType, trialPeriodUnit, trialPeriodValue)
     }
   }
 }

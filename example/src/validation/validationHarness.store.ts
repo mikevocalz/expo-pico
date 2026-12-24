@@ -76,7 +76,7 @@ export type EnvironmentSnapshot = {
 
 export type InputState = {
   iapSkus: string;
-  purchaseToken: string;
+  consumeSku: string;
   subscriptionSkus: string;
   entitlementSku: string;
   roomId: string;
@@ -96,7 +96,7 @@ export type InputState = {
 
 export const defaultInputs: InputState = {
   iapSkus: 'coins_100,premium_upgrade',
-  purchaseToken: 'purchase-token-demo',
+  consumeSku: 'coins_100',
   subscriptionSkus: 'premium_monthly,premium_yearly',
   entitlementSku: 'premium_monthly',
   roomId: 'room-demo',

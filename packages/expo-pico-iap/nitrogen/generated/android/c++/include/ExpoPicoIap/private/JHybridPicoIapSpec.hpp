@@ -21,9 +21,7 @@
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <ExpoPicoIap/private/JConsumeResult.hpp>
 #include <ExpoPicoIap/private/JIapPurchase.hpp>
-#include <ExpoPicoIap/private/JPurchaseResult.hpp>
 #include <ExpoPicoIap/private/JHybridPicoIapSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -80,9 +78,9 @@ namespace margelo::nitro::expopico::iap {
   public:
     // Methods
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JIapProduct>>>> getProducts(const jni::local_ref<jni::JArrayClass<jni::JString>>& skus);
-    jni::local_ref<JTypedPromise<jni::local_ref<JConsumeResult>>> consumePurchase(const jni::local_ref<jni::JString>& purchaseToken);
+    jni::local_ref<JTypedPromise<void>> consumePurchase(const jni::local_ref<jni::JString>& sku);
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JIapPurchase>>>> getPurchaseHistory();
-    jni::local_ref<JTypedPromise<jni::local_ref<JPurchaseResult>>> purchase(const jni::local_ref<jni::JString>& sku);
+    jni::local_ref<JTypedPromise<jni::local_ref<JIapPurchase>>> purchase(const jni::local_ref<jni::JString>& sku);
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> isProductPurchased(const jni::local_ref<jni::JString>& sku);
 
   public:

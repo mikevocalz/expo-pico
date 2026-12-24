@@ -10,7 +10,7 @@ import type { PicoAuthType } from './types';
 export type {
   PicoUserProfile,
   PicoLoginResult,
-  PicoLoginStatus,
+  PicoIdTokenInfo,
   PicoAdultStatus,
   PicoAuthType,
   PicoAuthScopeResult,
@@ -64,6 +64,18 @@ export async function login() {
 export async function getAccessToken(): Promise<string> {
   const native = requireAvailable('getAccessToken');
   return wrapNativeCall(PKG, 'getAccessToken', native.getAccessToken());
+}
+
+/**
+ * Validates an ID token against the PICO token-info endpoint and resolves
+ * with its claims.
+ *
+ * @param isOverseas `true` for `platform-us.picovr.com`, `false` for
+ * `platform-cn.picovr.com`.
+ */
+export async function getIDTokenInfo(idToken: string, isOverseas: boolean) {
+  const native = requireAvailable('getIDTokenInfo');
+  return wrapNativeCall(PKG, 'getIDTokenInfo', native.getIDTokenInfo(idToken, isOverseas));
 }
 
 export async function getAdultStatus() {

@@ -43,7 +43,7 @@ abstract class HybridPicoIapSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun consumePurchase(purchaseToken: String): Promise<ConsumeResult>
+  abstract fun consumePurchase(sku: String): Promise<Unit>
 
   @DoNotStrip
   @Keep
@@ -51,7 +51,7 @@ abstract class HybridPicoIapSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun purchase(sku: String): Promise<PurchaseResult>
+  abstract fun purchase(sku: String): Promise<IapPurchase>
 
   @DoNotStrip
   @Keep

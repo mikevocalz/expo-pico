@@ -19,36 +19,21 @@ import com.facebook.proguard.annotations.DoNotStrip
 data class PicoLoginResult(
   @DoNotStrip
   @Keep
-  val status: PicoLoginStatus,
-  @DoNotStrip
-  @Keep
   val userId: String?,
   @DoNotStrip
   @Keep
-  val accessToken: String?,
-  @DoNotStrip
-  @Keep
-  val code: String?,
-  @DoNotStrip
-  @Keep
-  val message: String?
+  val accessToken: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is PicoLoginResult) return false
-    return this.status == other.status
-      && (this.userId == null && other.userId == null || this.userId != null && other.userId != null && this.userId == other.userId)
+    return (this.userId == null && other.userId == null || this.userId != null && other.userId != null && this.userId == other.userId)
       && (this.accessToken == null && other.accessToken == null || this.accessToken != null && other.accessToken != null && this.accessToken == other.accessToken)
-      && (this.code == null && other.code == null || this.code != null && other.code != null && this.code == other.code)
-      && (this.message == null && other.message == null || this.message != null && other.message != null && this.message == other.message)
   }
 
   override fun hashCode(): Int {
-    var result = this.status.hashCode()
-    result = 31 * result + (if (this.userId != null) this.userId.hashCode() else 0)
+    var result = (if (this.userId != null) this.userId.hashCode() else 0)
     result = 31 * result + (if (this.accessToken != null) this.accessToken.hashCode() else 0)
-    result = 31 * result + (if (this.code != null) this.code.hashCode() else 0)
-    result = 31 * result + (if (this.message != null) this.message.hashCode() else 0)
     return result
   }
 
@@ -60,8 +45,8 @@ data class PicoLoginResult(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(status: PicoLoginStatus, userId: String?, accessToken: String?, code: String?, message: String?): PicoLoginResult {
-      return PicoLoginResult(status, userId, accessToken, code, message)
+    private fun fromCpp(userId: String?, accessToken: String?): PicoLoginResult {
+      return PicoLoginResult(userId, accessToken)
     }
   }
 }

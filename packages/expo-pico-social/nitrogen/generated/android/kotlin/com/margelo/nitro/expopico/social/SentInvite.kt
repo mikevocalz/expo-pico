@@ -19,36 +19,41 @@ import com.facebook.proguard.annotations.DoNotStrip
 data class SentInvite(
   @DoNotStrip
   @Keep
-  val inviteId: String,
+  val id: String?,
   @DoNotStrip
   @Keep
-  val toUserId: String,
+  val isActive: Boolean?,
   @DoNotStrip
   @Keep
-  val destinationApiName: String,
+  val lobbySessionId: String?,
   @DoNotStrip
   @Keep
-  val sentAt: Double,
+  val matchSessionId: String?,
   @DoNotStrip
   @Keep
-  val expiresAt: Double
+  val destination: PicoDestination?,
+  @DoNotStrip
+  @Keep
+  val recipient: SocialUser?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is SentInvite) return false
-    return this.inviteId == other.inviteId
-      && this.toUserId == other.toUserId
-      && this.destinationApiName == other.destinationApiName
-      && this.sentAt.toBits() == other.sentAt.toBits()
-      && this.expiresAt.toBits() == other.expiresAt.toBits()
+    return (this.id == null && other.id == null || this.id != null && other.id != null && this.id == other.id)
+      && (this.isActive == null && other.isActive == null || this.isActive != null && other.isActive != null && this.isActive == other.isActive)
+      && (this.lobbySessionId == null && other.lobbySessionId == null || this.lobbySessionId != null && other.lobbySessionId != null && this.lobbySessionId == other.lobbySessionId)
+      && (this.matchSessionId == null && other.matchSessionId == null || this.matchSessionId != null && other.matchSessionId != null && this.matchSessionId == other.matchSessionId)
+      && (this.destination == null && other.destination == null || this.destination != null && other.destination != null && this.destination == other.destination)
+      && (this.recipient == null && other.recipient == null || this.recipient != null && other.recipient != null && this.recipient == other.recipient)
   }
 
   override fun hashCode(): Int {
-    var result = this.inviteId.hashCode()
-    result = 31 * result + this.toUserId.hashCode()
-    result = 31 * result + this.destinationApiName.hashCode()
-    result = 31 * result + this.sentAt.hashCode()
-    result = 31 * result + this.expiresAt.hashCode()
+    var result = (if (this.id != null) this.id.hashCode() else 0)
+    result = 31 * result + (if (this.isActive != null) this.isActive.hashCode() else 0)
+    result = 31 * result + (if (this.lobbySessionId != null) this.lobbySessionId.hashCode() else 0)
+    result = 31 * result + (if (this.matchSessionId != null) this.matchSessionId.hashCode() else 0)
+    result = 31 * result + (if (this.destination != null) this.destination.hashCode() else 0)
+    result = 31 * result + (if (this.recipient != null) this.recipient.hashCode() else 0)
     return result
   }
 
@@ -60,8 +65,8 @@ data class SentInvite(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(inviteId: String, toUserId: String, destinationApiName: String, sentAt: Double, expiresAt: Double): SentInvite {
-      return SentInvite(inviteId, toUserId, destinationApiName, sentAt, expiresAt)
+    private fun fromCpp(id: String?, isActive: Boolean?, lobbySessionId: String?, matchSessionId: String?, destination: PicoDestination?, recipient: SocialUser?): SentInvite {
+      return SentInvite(id, isActive, lobbySessionId, matchSessionId, destination, recipient)
     }
   }
 }

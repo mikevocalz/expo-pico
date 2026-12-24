@@ -13,6 +13,8 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::expopico::account {
 
@@ -22,9 +24,9 @@ namespace margelo::nitro::expopico::account {
   struct JPicoAuthScopeResult final : public jni::JavaClass<JPicoAuthScopeResult> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/account/PicoAuthScopeResult;";
 
-    static jni::local_ref<JPicoAuthScopeResult> create(jni::alias_ref<jni::JArrayClass<jni::JString>> authorizedScopes, jni::alias_ref<jni::JString> accessToken, jni::alias_ref<jni::JString> refreshToken, jni::alias_ref<jni::JString> idToken, jni::alias_ref<jni::JString> authCode, jni::alias_ref<jni::JString> userId, jni::alias_ref<jni::JString> displayName) {
+    static jni::local_ref<JPicoAuthScopeResult> create(jni::alias_ref<jni::JArrayClass<jni::JString>> authorizedScopes, jni::alias_ref<JOptional<jni::JString>> accessToken, jni::alias_ref<JOptional<jni::JString>> refreshToken, jni::alias_ref<JOptional<jni::JString>> idToken, jni::alias_ref<JOptional<jni::JString>> authCode, jni::alias_ref<JOptional<jni::JString>> userId, jni::alias_ref<JOptional<jni::JString>> displayName) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JPicoAuthScopeResult(jni::alias_ref<jni::JArrayClass<jni::JString>>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>)>("fromCpp");
+      static const auto create = clazz->getStaticMethod<JPicoAuthScopeResult(jni::alias_ref<jni::JArrayClass<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
       return create(clazz, authorizedScopes, accessToken, refreshToken, idToken, authCode, userId, displayName);
     }
 
@@ -33,33 +35,33 @@ namespace margelo::nitro::expopico::account {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getAccessToken() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("accessToken");
+    jni::local_ref<JOptional<jni::JString>> getAccessToken() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("accessToken");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getRefreshToken() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("refreshToken");
+    jni::local_ref<JOptional<jni::JString>> getRefreshToken() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("refreshToken");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getIdToken() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("idToken");
+    jni::local_ref<JOptional<jni::JString>> getIdToken() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("idToken");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getAuthCode() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("authCode");
+    jni::local_ref<JOptional<jni::JString>> getAuthCode() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("authCode");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getUserId() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("userId");
+    jni::local_ref<JOptional<jni::JString>> getUserId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("userId");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDisplayName() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("displayName");
+    jni::local_ref<JOptional<jni::JString>> getDisplayName() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("displayName");
       return getFieldValue(field);
     }
   };

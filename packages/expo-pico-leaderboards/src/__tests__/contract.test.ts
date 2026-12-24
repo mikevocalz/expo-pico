@@ -19,7 +19,7 @@ runPackageContractTests({
     'getAllLeaderboards',
     ['getEntries', 'board_1'],
     ['getEntriesAfterRank', 'board_1', 10],
-    ['getUserEntry', 'board_1'],
+    ['getEntriesByIds', 'board_1', ['user_1']],
     ['writeScore', 'board_1', 1000],
   ],
   listenerMethods: [],
@@ -32,5 +32,19 @@ describe('native module resolution', () => {
     expect(NitroModules.getHybridClass).toHaveBeenCalledWith(
       'expopico.leaderboards.PicoLeaderboards'
     );
+  });
+});
+
+describe('public surface', () => {
+  it('exports only what ILeaderboardClient backs', () => {
+    expect(Object.keys(api).sort()).toEqual([
+      'getAllLeaderboards',
+      'getEntries',
+      'getEntriesAfterRank',
+      'getEntriesByIds',
+      'getLeaderboardsSdkVersion',
+      'isLeaderboardsAvailable',
+      'writeScore',
+    ]);
   });
 });

@@ -8,6 +8,15 @@ const mockModule = {
   picoOsVersion: '6.0.0',
   deviceModel: 'PICO 4 Ultra',
   emulatorOptimizations: false,
+  // PicoRuntime members. Availability is false, as on the 2D panel.
+  hapticsAvailable: false,
+  passthroughAvailable: false,
+  pulseHaptic: jest.fn(async () => {
+    throw new Error(
+      'java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now.'
+    );
+  }),
+  setPassthroughLevel: jest.fn(async () => undefined),
 };
 
 jest.mock('react-native-nitro-modules', () => ({
@@ -29,6 +38,8 @@ import {
   getSpatialMode,
   getPicoTargetProfile,
   getPicoRuntimeInfo,
+  pulseHaptic,
+  setPassthrough,
 } from '../index';
 import type { PicoRuntimeInfo } from '../index';
 
@@ -132,6 +143,18 @@ describe('expo-pico-core — runtime JS API', () => {
 
     it('emulatorOptimizations is boolean', () => {
       expect(typeof getPicoRuntimeInfo().emulatorOptimizations).toBe('boolean');
+    });
+  });
+
+  describe('haptics and passthrough', () => {
+    it('pulseHaptic calls native and passes its coded rejection through', async () => {
+      await expect(pulseHaptic('both', 0.5, 40)).rejects.toThrow(/SERVICE_UNAVAILABLE: /);
+      expect(mockModule.pulseHaptic).toHaveBeenCalledWith('both', 0.5, 40);
+    });
+
+    it('setPassthrough calls native with the default level', async () => {
+      await setPassthrough(true);
+      expect(mockModule.setPassthroughLevel).toHaveBeenCalledWith(true, 1);
     });
   });
 

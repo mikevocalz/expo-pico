@@ -8,17 +8,22 @@ package com.margelo.nitro.expopico.picocore
  * work, so they must not be reported as available. Move a capability to `true`
  * in the change that wires its runtime methods.
  *
+ * Passthrough and controller haptics call the Viro renderer's OpenXR view.
+ * Whether the linked renderer build has the call is a separate question,
+ * answered by [viroMethod] in the capability snapshot.
+ *
  * The OpenXR loader, developer tools and entitlement check are manifest
  * declarations with no runtime method in this package to reject.
  */
 internal val PicoCapabilityName.isImplemented: Boolean
   get() = when (this) {
+    PicoCapabilityName.PASSTHROUGH,
+    PicoCapabilityName.CONTROLLERHAPTICS,
     PicoCapabilityName.HIGHSAMPLINGRATESENSORS,
     PicoCapabilityName.OPENXRLOADER,
     PicoCapabilityName.DEVELOPERTOOLS,
     PicoCapabilityName.ENTITLEMENTCHECK -> true
     PicoCapabilityName.HANDTRACKING,
-    PicoCapabilityName.PASSTHROUGH,
     PicoCapabilityName.SCENEUNDERSTANDING,
     PicoCapabilityName.EYETRACKING,
     PicoCapabilityName.FACETRACKING,
@@ -28,6 +33,5 @@ internal val PicoCapabilityName.isImplemented: Boolean
     PicoCapabilityName.BOUNDARY,
     PicoCapabilityName.SCENEMESH,
     PicoCapabilityName.PICOSENSECONTROLLER,
-    PicoCapabilityName.MOTIONTRACKER,
-    PicoCapabilityName.CONTROLLERHAPTICS -> false
+    PicoCapabilityName.MOTIONTRACKER -> false
   }

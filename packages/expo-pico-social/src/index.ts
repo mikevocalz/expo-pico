@@ -11,18 +11,25 @@ import {
   type InviteOptions,
   type PicoLaunchDetails,
   type LaunchAppOptions,
+  type SocialPageCursor,
 } from './PicoSocial.nitro';
 
 export type {
   FriendshipStatus,
-  PresenceStatus,
   SocialUser,
-  FriendRequest,
+  SocialPageCursor,
   FriendListResult,
   SentInvite,
   InviteOptions,
   PresenceOptions,
+  PicoLaunchType,
+  PicoLaunchResult,
   PicoLaunchDetails,
+  PicoDestination,
+  InvitableUsersResult,
+  SentInviteListResult,
+  DestinationListResult,
+  LaunchAppOptions,
 } from './types';
 
 const PKG = '@expo-pico/social';
@@ -44,29 +51,44 @@ export async function getCurrentUser() {
   return wrapNativeCall(PKG, 'getCurrentUser', native()!.getCurrentUser());
 }
 
-export async function getFriendList(pageSize?: number, pageToken?: string) {
+/** First page of the signed-in user's friends. Page on with `getNextFriendList`. */
+export async function getFriendList() {
   guardService(isSocialAvailable(), PKG, 'getFriendList');
-  return wrapNativeCall(PKG, 'getFriendList', native()!.getFriendList(pageSize, pageToken));
+  return wrapNativeCall(PKG, 'getFriendList', native()!.getFriendList());
 }
 
+/** The page after the one that returned `cursor`. */
+export async function getNextFriendList(cursor: SocialPageCursor) {
+  guardService(isSocialAvailable(), PKG, 'getNextFriendList');
+  return wrapNativeCall(PKG, 'getNextFriendList', native()!.getNextFriendList(cursor));
+}
+
+/** Reads every page of the friend list and reports whether `userId` is in it. */
 export async function getFriendshipStatus(userId: string) {
   guardService(isSocialAvailable(), PKG, 'getFriendshipStatus');
   return wrapNativeCall(PKG, 'getFriendshipStatus', native()!.getFriendshipStatus(userId));
 }
 
+/**
+ * Opens the system friend-request flow for `userId`. Resolves with the boolean
+ * PPS returns when the flow is presented. PPS does not report whether the user
+ * sent the request.
+ */
 export async function sendFriendRequest(userId: string) {
   guardService(isSocialAvailable(), PKG, 'sendFriendRequest');
   return wrapNativeCall(PKG, 'sendFriendRequest', native()!.sendFriendRequest(userId));
 }
 
-export async function setPresence(options: PresenceOptions): Promise<void> {
+/** Resolves with the boolean PPS returns. */
+export async function setPresence(options: PresenceOptions) {
   guardService(isSocialAvailable(), PKG, 'setPresence');
-  await wrapNativeCall(PKG, 'setPresence', native()!.setPresence(options));
+  return wrapNativeCall(PKG, 'setPresence', native()!.setPresence(options));
 }
 
-export async function clearPresence(): Promise<void> {
+/** Resolves with the boolean PPS returns. */
+export async function clearPresence() {
   guardService(isSocialAvailable(), PKG, 'clearPresence');
-  await wrapNativeCall(PKG, 'clearPresence', native()!.clearPresence());
+  return wrapNativeCall(PKG, 'clearPresence', native()!.clearPresence());
 }
 
 export async function sendInvites(options: InviteOptions) {
@@ -103,31 +125,43 @@ export function getLaunchDetails(): PicoLaunchDetails {
   );
 }
 
-/**
- * Destinations declared in the developer console.
- *
- * Pass the previous result's `nextPageToken` to page. Its absence means there
- * are no further pages, so there is no separate `hasMore` to check.
- */
-export async function getDestinations(pageToken?: string) {
+/** First page of the destinations declared in the developer console. */
+export async function getDestinations() {
   guardService(isSocialAvailable(), PKG, 'getDestinations');
-  return wrapNativeCall(PKG, 'getDestinations', native()!.getDestinations(pageToken));
+  return wrapNativeCall(PKG, 'getDestinations', native()!.getDestinations());
 }
 
-/** Users invitable to the current destination. `suggestedUserIds` biases the list. */
-export async function getInvitableUsers(suggestedUserIds?: string[], pageToken?: string) {
+/** The page after the one that returned `cursor`. */
+export async function getNextDestinations(cursor: SocialPageCursor) {
+  guardService(isSocialAvailable(), PKG, 'getNextDestinations');
+  return wrapNativeCall(PKG, 'getNextDestinations', native()!.getNextDestinations(cursor));
+}
+
+/**
+ * First page of the users invitable to the current destination.
+ * `suggestedUserIds` biases the list and does not filter it.
+ */
+export async function getInvitableUsers(suggestedUserIds?: string[]) {
   guardService(isSocialAvailable(), PKG, 'getInvitableUsers');
-  return wrapNativeCall(
-    PKG,
-    'getInvitableUsers',
-    native()!.getInvitableUsers(suggestedUserIds, pageToken)
-  );
+  return wrapNativeCall(PKG, 'getInvitableUsers', native()!.getInvitableUsers(suggestedUserIds));
 }
 
-/** Invites this user has already sent. */
-export async function getSentInvites(pageToken?: string) {
+/** The page after the one that returned `cursor`. */
+export async function getNextInvitableUsers(cursor: SocialPageCursor) {
+  guardService(isSocialAvailable(), PKG, 'getNextInvitableUsers');
+  return wrapNativeCall(PKG, 'getNextInvitableUsers', native()!.getNextInvitableUsers(cursor));
+}
+
+/** First page of the invites this user has sent. */
+export async function getSentInvites() {
   guardService(isSocialAvailable(), PKG, 'getSentInvites');
-  return wrapNativeCall(PKG, 'getSentInvites', native()!.getSentInvites(pageToken));
+  return wrapNativeCall(PKG, 'getSentInvites', native()!.getSentInvites());
+}
+
+/** The page after the one that returned `cursor`. */
+export async function getNextSentInvites(cursor: SocialPageCursor) {
+  guardService(isSocialAvailable(), PKG, 'getNextSentInvites');
+  return wrapNativeCall(PKG, 'getNextSentInvites', native()!.getNextSentInvites(cursor));
 }
 
 /** Launches another PICO app by app id or package name. */
@@ -163,6 +197,16 @@ export async function launchInviteUserJoinRoomFlow(roomId: string) {
     PKG,
     'launchInviteUserJoinRoomFlow',
     native()!.launchInviteUserJoinRoomFlow(roomId)
+  );
+}
+
+/** Opens the system flow for inviting friends into the challenge `challengeId`. */
+export async function launchInviteUserJoinChallengeFlow(challengeId: string) {
+  guardService(isSocialAvailable(), PKG, 'launchInviteUserJoinChallengeFlow');
+  return wrapNativeCall(
+    PKG,
+    'launchInviteUserJoinChallengeFlow',
+    native()!.launchInviteUserJoinChallengeFlow(challengeId)
   );
 }
 

@@ -54,12 +54,14 @@ describe('capabilities without native code', () => {
         .flatMap((branch) => [...branch[1].matchAll(/\.(\w+)/g)].map((m) => m[1]));
 
     expect(named('true').sort()).toEqual([
+      'CONTROLLERHAPTICS',
       'DEVELOPERTOOLS',
       'ENTITLEMENTCHECK',
       'HIGHSAMPLINGRATESENSORS',
       'OPENXRLOADER',
+      'PASSTHROUGH',
     ]);
-    expect(named('false')).toHaveLength(13);
+    expect(named('false')).toHaveLength(11);
   });
 
   it('the snapshot gates fullyAvailable on it', () => {

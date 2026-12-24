@@ -95,7 +95,10 @@ export function AccountHeader(): React.JSX.Element | null {
   const avatar = profile.avatarUrl;
 
   return (
-    <View style={styles.root} accessibilityLabel={`Signed in as ${profile.displayName}`}>
+    <View
+      style={styles.root}
+      accessibilityLabel={`Signed in as ${profile.displayName ?? profile.userId}`}
+    >
       {avatar ? (
         <Image source={{ uri: avatar }} style={styles.avatar} />
       ) : (

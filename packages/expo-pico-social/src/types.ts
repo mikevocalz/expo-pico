@@ -2,9 +2,8 @@
 // this module re-exports them under the path the package has always used.
 export type {
   FriendshipStatus,
-  PresenceStatus,
   SocialUser,
-  FriendRequest,
+  SocialPageCursor,
   FriendListResult,
   SentInvite,
   InviteOptions,

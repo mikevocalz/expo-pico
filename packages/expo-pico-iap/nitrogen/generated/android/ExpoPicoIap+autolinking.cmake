@@ -13,12 +13,9 @@ target_include_directories(ExpoPicoIap PRIVATE
 )
 target_sources(ExpoPicoIap PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/ExpoPicoIapOnLoad.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JConsumeResult.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoIapSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JIapProduct.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JIapProductType.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JIapPurchase.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPurchaseResult.cpp"
 )
 
 find_package(fbjni REQUIRED CONFIG)

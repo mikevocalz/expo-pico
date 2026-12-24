@@ -19,26 +19,36 @@ import com.facebook.proguard.annotations.DoNotStrip
 data class PresenceOptions(
   @DoNotStrip
   @Keep
-  val status: PresenceStatus,
+  val isJoinable: Boolean,
   @DoNotStrip
   @Keep
-  val richText: String?,
+  val destinationApiName: String?,
   @DoNotStrip
   @Keep
-  val destinationApiName: String?
+  val lobbySessionId: String?,
+  @DoNotStrip
+  @Keep
+  val matchSessionId: String?,
+  @DoNotStrip
+  @Keep
+  val extra: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is PresenceOptions) return false
-    return this.status == other.status
-      && (this.richText == null && other.richText == null || this.richText != null && other.richText != null && this.richText == other.richText)
+    return this.isJoinable == other.isJoinable
       && (this.destinationApiName == null && other.destinationApiName == null || this.destinationApiName != null && other.destinationApiName != null && this.destinationApiName == other.destinationApiName)
+      && (this.lobbySessionId == null && other.lobbySessionId == null || this.lobbySessionId != null && other.lobbySessionId != null && this.lobbySessionId == other.lobbySessionId)
+      && (this.matchSessionId == null && other.matchSessionId == null || this.matchSessionId != null && other.matchSessionId != null && this.matchSessionId == other.matchSessionId)
+      && (this.extra == null && other.extra == null || this.extra != null && other.extra != null && this.extra == other.extra)
   }
 
   override fun hashCode(): Int {
-    var result = this.status.hashCode()
-    result = 31 * result + (if (this.richText != null) this.richText.hashCode() else 0)
+    var result = this.isJoinable.hashCode()
     result = 31 * result + (if (this.destinationApiName != null) this.destinationApiName.hashCode() else 0)
+    result = 31 * result + (if (this.lobbySessionId != null) this.lobbySessionId.hashCode() else 0)
+    result = 31 * result + (if (this.matchSessionId != null) this.matchSessionId.hashCode() else 0)
+    result = 31 * result + (if (this.extra != null) this.extra.hashCode() else 0)
     return result
   }
 
@@ -50,8 +60,8 @@ data class PresenceOptions(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(status: PresenceStatus, richText: String?, destinationApiName: String?): PresenceOptions {
-      return PresenceOptions(status, richText, destinationApiName)
+    private fun fromCpp(isJoinable: Boolean, destinationApiName: String?, lobbySessionId: String?, matchSessionId: String?, extra: String?): PresenceOptions {
+      return PresenceOptions(isJoinable, destinationApiName, lobbySessionId, matchSessionId, extra)
     }
   }
 }

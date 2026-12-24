@@ -19,10 +19,11 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
 - `getPicoCapabilities()`. Synchronous snapshot of every
   capability. Renders dimmed UI for absent SDKs without an async hop.
 - `haptics.{tap,confirm,warn,grab,drop}(hand)`. Semantic haptic
-  helpers that map to amplitude and duration internally. Safe no-op when
-  the legacy PVR `PXR_Plugin` AAR (`com.pvr.platform:platform-sdk:3.2.0`)
-  isn't on the classpath — haptics is one of the few surfaces still
-  gated by the legacy AAR rather than the modern PPS Maven artifacts.
+  helpers that map to amplitude and duration internally. They call
+  `@expo-pico/core`, which pulses through the Viro renderer's OpenXR view.
+  Safe no-op outside the immersive scene and on a renderer build without
+  `ViroViewOpenXR.triggerHaptic` (the `@reactvision/react-viro` 3.5.0
+  renderer has none). `haptics.isAvailable()` reads the current answer.
 - `onGaze / onBody`. Event listeners that return a `Subscription` (or a
   `NULL_SUB` no-op when `@expo-pico/spatial` is absent). They deliver once
   the PICO Spatial SDK reports the stream as supported, which needs Full
@@ -43,9 +44,8 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
 
 ## What it doesn't do
 
-- Doesn't ship the auth-gated PICO Native SDK AAR. It has to be
-  downloaded from [developer.picoxr.com](https://developer.picoxr.com)
-  and dropped into your app's `android/app/libs/`.
+- Doesn't ship any SDK archive. The PICO Spatial SDK comes from Maven
+  through the `@expo-pico/spatial` plugin's `enableSpatialSdk` option.
 - Doesn't change capability detection logic. That lives in
   `expo-pico-core`'s `PicoDevice.classPresent()`, which each package's
   HybridObject calls. This package just composes their JS surfaces.
@@ -136,18 +136,14 @@ the Bytedance Maven repo and declares the matching
 `@expo-pico/*` package, on the PICO flavors only. Don't add them to
 `build.gradle` yourself.
 
+The `haptics` row is read once at boot, on the 2D panel, where it is `no`.
+Haptics need no AAR; use `haptics.isAvailable()` inside the immersive scene.
+
 `windowContainer`, `eyeGaze` and `bodyTracking` need no drop-in either:
 set `enableSpatialSdk: true` on the `@expo-pico/spatial` plugin and it
 links the public PICO Spatial SDK 6.3.4 artifacts. `eyeGaze` and
 `bodyTracking` turn true once the app is in Full Space and the SDK reports
 the stream as supported.
-
-`haptics` goes live once you:
-
-1. Sign in to developer.picoxr.com
-2. Download the PICO Native SDK AAR
-3. Drop the .aar file into `android/app/libs/`
-4. Rebuild
 
 `expo-pico-core` already adds a `fileTree` over `android/app/libs/` on the
 PICO flavors. It excludes the PPS artifacts it resolves from Maven, so a
