@@ -252,7 +252,8 @@ through the core plugin's `platformService` options, then prebuild/build again. 
 [release branch map](./INSTALL-FROM-GITHUB.md#branches) for other packages.
 PPS native dependencies are automatic Maven dependencies. Check the
 [package support matrix](../README.md#packages) before choosing a feature;
-some APIs, including RTC and cloud storage, do not have native implementations.
+PICO publishes no RTC or cloud storage service. `@expo-pico/app-kit` covers
+voice on Fishjam and device-local storage on MMKV.
 
 ### PICO OS 6 windows
 

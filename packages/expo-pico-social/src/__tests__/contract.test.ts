@@ -19,22 +19,27 @@ runPackageContractTests({
     'getFriendList',
     ['getFriendshipStatus', 'user-123'],
     ['sendFriendRequest', 'user-123'],
-    ['acceptFriendRequest', 'req-123'],
-    ['declineFriendRequest', 'req-123'],
-    ['removeFriend', 'user-123'],
-    ['blockUser', 'user-123'],
-    ['unblockUser', 'user-123'],
     ['setPresence', { status: 'online' }],
     'clearPresence',
     ['sendInvites', { destinationApiName: 'lobby', userIds: ['user-123'] }],
-    'getPendingFriendRequests',
   ],
-  listenerMethods: [
+  listenerMethods: ['addLaunchDetailsListener'],
+});
+
+describe('surface without PPS backing', () => {
+  it.each([
+    'getPendingFriendRequests',
+    'acceptFriendRequest',
+    'declineFriendRequest',
+    'removeFriend',
+    'blockUser',
+    'unblockUser',
     'addFriendPresenceChangedListener',
     'addFriendRequestReceivedListener',
     'addInviteReceivedListener',
-  ],
-  seamMethods: [],
+  ])('%s is not exported', (name) => {
+    expect((api as unknown as Record<string, unknown>)[name]).toBeUndefined();
+  });
 });
 
 describe('native module resolution', () => {

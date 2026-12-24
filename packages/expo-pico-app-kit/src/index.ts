@@ -45,14 +45,11 @@ export {
   friend,
   push,
   social,
-  rtc,
-  storage,
   subscription,
 } from './picoServices';
 
-// Typed wrappers + React hooks layered on top of the Proxy services. Prefer
-// these over the raw services for app code — they're capability-gated,
-// statically typed, and hook-friendly.
+// Device-local storage on react-native-mmkv. PICO publishes no player
+// cloud-storage service; see picoStorage.ts.
 export {
   picoStorage,
   getString,
@@ -64,12 +61,10 @@ export {
   getJSON,
   setJSON,
   remove as removeStorageEntry,
-  getStringFresh,
-  syncToCloud,
-  hydrateFromCloud,
   useStorageEntry,
 } from './picoStorage';
 
+// Voice on Fishjam. PICO publishes no RTC service; see picoRtc.ts.
 export {
   picoRtc,
   joinChannel as rtcJoin,

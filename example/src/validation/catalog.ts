@@ -69,15 +69,7 @@ export const packageCatalog: PackageCatalogEntry[] = [
     maturity: 'experimental',
     validationEnvironments: ['non-pico', 'device', 'provisioning'],
     prereleaseReady: 'alpha only',
-    stableBlocker: 'on-device verification of subscribe/cancel round-trip',
-  },
-  {
-    id: 'rtc',
-    packageName: '@expo-pico/rtc',
-    maturity: 'experimental',
-    validationEnvironments: ['non-pico', 'device', 'multi-user', 'provisioning'],
-    prereleaseReady: 'alpha only',
-    stableBlocker: 'PPS 1.x removed RTC — use @fishjam-cloud/react-native-webrtc',
+    stableBlocker: 'on-device verification of subscribe round-trip and entitlement read-back',
   },
   {
     id: 'rooms',
@@ -85,17 +77,7 @@ export const packageCatalog: PackageCatalogEntry[] = [
     maturity: 'experimental',
     validationEnvironments: ['non-pico', 'device', 'multi-user', 'provisioning'],
     prereleaseReady: 'alpha only',
-    stableBlocker:
-      'PPS 1.x removed dedicated rooms — use Fishjam/Colyseus or wait for next-gen PPS',
-  },
-  {
-    id: 'storage',
-    packageName: '@expo-pico/storage',
-    maturity: 'experimental',
-    validationEnvironments: ['non-pico', 'device', 'multi-user', 'provisioning'],
-    prereleaseReady: 'alpha only',
-    stableBlocker:
-      'PPS 1.x removed cloud storage — use own backend keyed off openUid, or expo-secure-store',
+    stableBlocker: 'on-device read of the friends-and-rooms feed with two signed-in accounts',
   },
   {
     id: 'social',

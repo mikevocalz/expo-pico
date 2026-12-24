@@ -14,7 +14,6 @@ target_include_directories(ExpoPicoAccount PRIVATE
 target_sources(ExpoPicoAccount PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/ExpoPicoAccountOnLoad.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoAccountSpec.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoAccountLinkStatus.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoAdultStatus.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoAuthScopeResult.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoAuthType.cpp"

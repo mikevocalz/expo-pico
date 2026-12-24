@@ -20,40 +20,24 @@ runPackageContractTests({
   availabilityMethod: 'isRoomsAvailable',
   versionMethod: 'getRoomsSdkVersion',
   asyncMethods: [
-    'createRoom',
-    'joinRoom',
-    ['joinRoom', 'room-id-123'],
+    'getFriendsAndRooms',
+    ['getNextFriendsAndRooms', { nextId: '42', bodyParams: '' }],
     ['getRoomInfo', 'room-id-123'],
-    ['kickUser', 'user-id-123'],
-    ['updateRoomData', { key: 'value' }],
-    'leaveRoom',
   ],
-  listenerMethods: [
-    'addRoomUpdatedListener',
-    'addRoomUserJoinedListener',
-    'addRoomUserLeftListener',
-    'addMatchmakingFoundListener',
-  ],
-  seamMethods: [['requestMatchmaking', { poolName: 'default' }], 'cancelMatchmaking'],
-});
-
-describe('getRoomSessionState default state', () => {
-  it('returns typed default when native is unavailable', () => {
-    const state = api.getRoomSessionState();
-    // roomId and role are optional on RoomSessionState, so an absent value
-    // is undefined rather than null.
-    expect(state.connectionState).toBe('disconnected');
-    expect(state.roomId).toBeUndefined();
-    expect(state.memberCount).toBe(0);
-    expect(state.role).toBeUndefined();
-  });
-
-  it('does not throw when native is unavailable', () => {
-    expect(() => api.getRoomSessionState()).not.toThrow();
-  });
+  listenerMethods: [],
 });
 
 describe('native module resolution', () => {
+  it('exports only the calls the PICO friend service backs', () => {
+    expect(Object.keys(api).sort()).toEqual([
+      'getFriendsAndRooms',
+      'getNextFriendsAndRooms',
+      'getRoomInfo',
+      'getRoomsSdkVersion',
+      'isRoomsAvailable',
+    ]);
+  });
+
   it('resolves the PicoRooms Nitro hybrid class', () => {
     const { NitroModules } = jest.requireMock('react-native-nitro-modules');
     expect(NitroModules.getHybridClass).toHaveBeenCalledWith('expopico.rooms.PicoRooms');

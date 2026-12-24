@@ -8,18 +8,10 @@
 #include <ExpoPicoRooms/private/ExpoPicoRoomsOnLoad.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
 #include <ExpoPicoRooms/private/JHybridPicoRoomsSpec.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_RoomUpdatedEvent.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_RoomUserJoinedEvent.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_RoomUserLeftEvent.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_MatchmakingFoundEvent.hpp>
 
 namespace margelo::nitro::expopico::rooms {
   void registerAllNatives() {
     margelo::nitro::expopico::rooms::JHybridPicoRoomsSpec::CxxPart::registerNatives();
-    margelo::nitro::expopico::rooms::JCallback_void_RoomUpdatedEvent::registerNatives();
-    margelo::nitro::expopico::rooms::JCallback_void_RoomUserJoinedEvent::registerNatives();
-    margelo::nitro::expopico::rooms::JCallback_void_RoomUserLeftEvent::registerNatives();
-    margelo::nitro::expopico::rooms::JCallback_void_MatchmakingFoundEvent::registerNatives();
 
     HybridClassRegistry::registerHybridClass("expopico.rooms.PicoRooms", JHybridPicoRoomsSpec::Class::get());
   }

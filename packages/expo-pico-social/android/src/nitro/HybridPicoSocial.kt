@@ -24,16 +24,12 @@ import com.pico.pps.sdk.social.PicoSocialClient
  *   pagination is a `NextInfo` cursor rather than a token string, so the
  *   `nextPageToken` this API returns is a serialised cursor — see
  *   `NextInfo.encode` / `decode` below.
- * - **Mutating a friendship does not.** `IFriendClient` has six methods and
- *   none of them accepts, declines, removes, blocks or unblocks. PICO
- *   routes all of that through a system flow —
- *   `launchFriendRequestFlow(userId)` opens it — because a title is not
- *   allowed to change a user's social graph without the system UI. Those
- *   calls fail with a message that says so instead of pretending.
+ * - **Mutating a friendship is not offered.** `IFriendClient` has six methods
+ *   and none of them accepts, declines, removes, blocks or unblocks, and none
+ *   lists pending requests. PICO routes all of that through a system flow,
+ *   which `launchFriendRequestFlow(userId)` opens, so this class has no
+ *   method for them.
  * - **Presence and invites work**, through `ISocialClient`.
- *
- * The unbacked calls are recorded in `docs/PPS-WIRING-GAPS.md`; this file
- * is where that audit becomes behaviour.
  */
 class HybridPicoSocial : HybridPicoSocialSpec() {
 
@@ -108,10 +104,8 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
   /**
    * Friendship status is derived from the friend list.
    *
-   * PPS exposes no per-user status query, and no pending-request list at
-   * all, so the only two states this can distinguish honestly are FRIENDS
-   * and NOT_FRIENDS. Returning PENDING_SENT or BLOCKED would be asserting
-   * something the SDK never told us.
+   * PPS exposes no per-user status query and no pending-request list, so
+   * the two states the SDK can back are FRIENDS and NOT_FRIENDS.
    */
   override fun getFriendshipStatus(userId: String): Promise<FriendshipStatus> {
     val friend = friends ?: return Promise.rejected(PicoPps.unavailable("getFriendshipStatus"))
@@ -157,31 +151,12 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
     return promise
   }
 
-  override fun getPendingFriendRequests(): Promise<Array<FriendRequest>> =
-    Promise.rejected(systemFlowOnly("getPendingFriendRequests"))
-
-  override fun acceptFriendRequest(requestId: String): Promise<Unit> =
-    Promise.rejected(systemFlowOnly("acceptFriendRequest"))
-
-  override fun declineFriendRequest(requestId: String): Promise<Unit> =
-    Promise.rejected(systemFlowOnly("declineFriendRequest"))
-
-  override fun removeFriend(userId: String): Promise<Unit> =
-    Promise.rejected(systemFlowOnly("removeFriend"))
-
-  override fun blockUser(userId: String): Promise<Unit> =
-    Promise.rejected(systemFlowOnly("blockUser"))
-
-  override fun unblockUser(userId: String): Promise<Unit> =
-    Promise.rejected(systemFlowOnly("unblockUser"))
-
   /**
    * Presence.
    *
    * PPS models presence as "joinable, at this destination, in this
-   * session" rather than as an online/away/busy status. `ONLINE` maps to
-   * joinable; everything else maps to not-joinable, which is the closest
-   * honest reading. The rich text rides along in `extra`.
+   * session". `ONLINE` maps to joinable and `OFFLINE` to not-joinable. The
+   * rich text rides along in `extra`.
    */
   override fun setPresence(options: PresenceOptions): Promise<Unit> {
     val socialClient = social ?: return Promise.rejected(PicoPps.unavailable("setPresence"))
@@ -222,9 +197,8 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
   }
 
   /**
-   * PPS pushes no presence, friend-request or invite events, so the spec has
-   * no listener for them. The one callback it offers is
-   * `setLaunchIntentChangeCallback`, which `SocialLaunchDetails` registers
+   * The one callback PPS offers is `setLaunchIntentChangeCallback`, which
+   * `SocialLaunchDetails` registers
    * once per process. This instance claims its sink on construction and fans
    * each change out to the JS listeners registered here. PPS has no call to
    * uninstall the callback, so removal only drops the local listener.
@@ -285,13 +259,6 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
       // `fromAppId` identifies the title the user is currently in. It is
       // only comparable to our own package when PPS populated it.
       isInSameApp = isInSameApp || !fromAppId.isNullOrEmpty(),
-    )
-
-  private fun systemFlowOnly(what: String): Throwable =
-    UnsupportedOperationException(
-      "NOT_IN_PPS_1_0: $what has no PICO Platform Service backing. Friendships are " +
-        "changed by the user through the PICO system UI — a title can open that flow " +
-        "with sendFriendRequest(), but cannot alter the social graph directly."
     )
 
   /**
@@ -458,9 +425,7 @@ class HybridPicoSocial : HybridPicoSocialSpec() {
     /**
      * `OpenUserInfo.presenceStatus` is a bare `Integer`; the published
      * protobuf ships no enum for it. Zero is the unset default, which
-     * reads as offline. Anything else is a user PPS considers present, and
-     * it does not distinguish away from busy, so ONLINE is the only claim
-     * the data supports.
+     * reads as offline. Anything else is a user PPS considers present.
      */
     fun Int?.toPresenceStatus(): PresenceStatus =
       if (this == null || this == 0) PresenceStatus.OFFLINE else PresenceStatus.ONLINE

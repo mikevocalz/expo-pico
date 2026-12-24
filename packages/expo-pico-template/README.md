@@ -20,7 +20,7 @@ Starter `App.tsx`:
 
 - Live runtime HUD showing every field of `getPicoRuntimeInfo()` (xrMode, appType, device/build flavor, identity, Platform SDK presence).
 - Diagnostics card running `getPicoDiagnostics()` on mount. Flags any config miss before you build.
-- Platform SDK probe card running `getPlatformSdkProbe()`. Shows which sibling SDK surfaces (account, iap, notifications, rtc, etc.) are live vs stubbed.
+- Platform SDK probe card running `getPlatformSdkProbe()`. Shows which sibling SDK surfaces (account, iap, notifications, etc.) are live vs stubbed.
 
 ## First run
 
@@ -64,8 +64,9 @@ npm install "github:mikevocalz/expo-pico#release/iap"
 Packages are installed from GitHub release branches. See the
 [branch map and peer dependencies](https://github.com/mikevocalz/expo-pico/blob/main/docs/INSTALL-FROM-GITHUB.md)
 and [current support matrix](https://github.com/mikevocalz/expo-pico#packages).
-RTC, cloud storage and some spatial/tracking APIs are not implemented by these
-packages; an SDK archive does not enable those methods.
+PICO publishes no RTC or cloud storage service; `@expo-pico/app-kit` covers
+voice on Fishjam and device-local storage on MMKV. Some spatial/tracking APIs
+are not implemented, and an SDK archive does not enable those methods.
 
 Account autolinks and uses Core's Platform Service configuration; it has no
 separate config plugin. Add plugin entries for packages that expose one:
@@ -75,7 +76,6 @@ plugins: [
   ['@expo-pico/core', { /* ... */ }],
   '@expo-pico/iap',
   ['@expo-pico/notifications', { requestPostNotificationsPermission: true }],
-  ['@expo-pico/rtc', { microphonePermission: true }],
 ],
 ```
 
@@ -87,12 +87,11 @@ Per-sibling docs: each package ships a README with a usage snippet, API table, a
 - [expo-pico-iap](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-iap): in-app purchases.
 - [expo-pico-subscription](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-subscription): subscription billing.
 - [expo-pico-notifications](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-notifications): push registration and tokens.
-- [expo-pico-rtc](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-rtc): unavailable in PPS; use a supported RTC provider.
-- [expo-pico-rooms](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-rooms): friend/room discovery; room creation and matchmaking need a backend.
+- [expo-pico-rooms](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-rooms): friends and the rooms they are in; room creation and matchmaking need your own server.
 - [expo-pico-social](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-social): friends, presence, invites.
 - [expo-pico-achievements](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-achievements): achievements.
 - [expo-pico-leaderboards](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-leaderboards): leaderboards.
-- [expo-pico-storage](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-storage): unavailable in PPS; use your backend for cloud storage.
+- [expo-pico-app-kit](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-app-kit): voice on Fishjam and device-local storage on MMKV. PICO publishes no RTC or cloud storage service.
 
 ## Adding a 3D renderer
 

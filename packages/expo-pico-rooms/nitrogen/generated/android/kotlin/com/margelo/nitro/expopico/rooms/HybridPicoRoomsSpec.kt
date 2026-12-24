@@ -12,7 +12,6 @@ import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.core.Promise
-import com.margelo.nitro.core.Callback
 import com.margelo.nitro.expopico.rooms.HybridPicoRooms
 import com.margelo.nitro.core.HybridObject
 
@@ -37,66 +36,18 @@ abstract class HybridPicoRoomsSpec: HybridObject() {
   @get:Keep
   abstract val sdkVersion: String
 
-  @get:DoNotStrip
-  @get:Keep
-  abstract val sessionState: RoomSessionState
-
   // Methods
   @DoNotStrip
   @Keep
-  abstract fun createRoom(options: CreateRoomOptions?): Promise<RoomInfo>
+  abstract fun getFriendsAndRooms(): Promise<FriendsAndRoomsPage>
 
   @DoNotStrip
   @Keep
-  abstract fun joinRoom(roomId: String): Promise<JoinRoomResult>
-
-  @DoNotStrip
-  @Keep
-  abstract fun leaveRoom(): Promise<Unit>
+  abstract fun getNextFriendsAndRooms(cursor: FriendsAndRoomsCursor): Promise<FriendsAndRoomsPage>
 
   @DoNotStrip
   @Keep
   abstract fun getRoomInfo(roomId: String): Promise<RoomInfo>
-
-  @DoNotStrip
-  @Keep
-  abstract fun getFriendsAndRooms(): Promise<Array<RoomInfo>>
-
-  @DoNotStrip
-  @Keep
-  abstract fun kickUser(userId: String): Promise<Unit>
-
-  @DoNotStrip
-  @Keep
-  abstract fun updateRoomData(data: Map<String, String>): Promise<Unit>
-
-  @DoNotStrip
-  @Keep
-  abstract fun requestMatchmaking(options: MatchmakingOptions): Promise<Unit>
-
-  @DoNotStrip
-  @Keep
-  abstract fun cancelMatchmaking(): Promise<Unit>
-
-  @DoNotStrip
-  @Keep
-  abstract fun addRoomUpdatedListener(listener: Callback<(event: RoomUpdatedEvent) -> Unit>): Double
-
-  @DoNotStrip
-  @Keep
-  abstract fun addRoomUserJoinedListener(listener: Callback<(event: RoomUserJoinedEvent) -> Unit>): Double
-
-  @DoNotStrip
-  @Keep
-  abstract fun addRoomUserLeftListener(listener: Callback<(event: RoomUserLeftEvent) -> Unit>): Double
-
-  @DoNotStrip
-  @Keep
-  abstract fun addMatchmakingFoundListener(listener: Callback<(event: MatchmakingFoundEvent) -> Unit>): Double
-
-  @DoNotStrip
-  @Keep
-  abstract fun removeListener(id: Double): Unit
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

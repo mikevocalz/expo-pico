@@ -144,23 +144,6 @@ class HybridPicoSubscription : HybridPicoSubscriptionSpec() {
     return promise
   }
 
-  /**
-   * Cancellation is not in PPS.
-   *
-   * `IapClient` has six methods and none of them cancels a subscription —
-   * PICO routes cancellation through the Store app, deliberately, the same
-   * way Play and the App Store do. An implementation here would have to
-   * either lie or launch an activity this API does not describe, so it
-   * fails with a message that says where the user actually has to go.
-   */
-  override fun cancelSubscription(sku: String): Promise<Unit> =
-    Promise.rejected(
-      UnsupportedOperationException(
-        "NOT_IN_PPS_1_0: cancelSubscription has no PICO Platform Service backing. " +
-          "Subscriptions are cancelled by the user in the PICO Store, not by the app."
-      )
-    )
-
   private fun QueryProductSubscriptionStatusResponse.toActiveSubscription(): ActiveSubscription? {
     val status = status.toEntitlementStatus()
     if (status == EntitlementStatus.NOT_SUBSCRIBED) return null

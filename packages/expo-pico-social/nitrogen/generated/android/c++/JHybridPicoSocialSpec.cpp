@@ -16,9 +16,9 @@
 #include <ExpoPicoSocial/private/JFriendListResult.hpp>
 #include <ExpoPicoSocial/private/JFriendshipStatus.hpp>
 #include <ExpoPicoSocial/private/JFriendRequest.hpp>
+#include <ExpoPicoSocial/private/JSentInvite.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <ExpoPicoSocial/private/JSentInvite.hpp>
 #include <ExpoPicoSocial/private/JPicoLaunchDetails.hpp>
 #include <ExpoPicoSocial/private/JDestinationListResult.hpp>
 #include <ExpoPicoSocial/private/JInvitableUsersResult.hpp>
@@ -51,12 +51,6 @@ namespace margelo::nitro::expopico::social {
       clazz.registerHybridMethod("getFriendList", &JHybridPicoSocialSpec::getFriendList);
       clazz.registerHybridMethod("getFriendshipStatus", &JHybridPicoSocialSpec::getFriendshipStatus);
       clazz.registerHybridMethod("sendFriendRequest", &JHybridPicoSocialSpec::sendFriendRequest);
-      clazz.registerHybridMethod("getPendingFriendRequests", &JHybridPicoSocialSpec::getPendingFriendRequests);
-      clazz.registerHybridMethod("acceptFriendRequest", &JHybridPicoSocialSpec::acceptFriendRequest);
-      clazz.registerHybridMethod("declineFriendRequest", &JHybridPicoSocialSpec::declineFriendRequest);
-      clazz.registerHybridMethod("removeFriend", &JHybridPicoSocialSpec::removeFriend);
-      clazz.registerHybridMethod("blockUser", &JHybridPicoSocialSpec::blockUser);
-      clazz.registerHybridMethod("unblockUser", &JHybridPicoSocialSpec::unblockUser);
       clazz.registerHybridMethod("setPresence", &JHybridPicoSocialSpec::setPresence);
       clazz.registerHybridMethod("clearPresence", &JHybridPicoSocialSpec::clearPresence);
       clazz.registerHybridMethod("sendInvites", &JHybridPicoSocialSpec::sendInvites);
@@ -140,36 +134,6 @@ namespace margelo::nitro::expopico::social {
   }
   jni::local_ref<JTypedPromise<jni::local_ref<JFriendRequest>>> JHybridPicoSocialSpec::sendFriendRequest(const jni::local_ref<jni::JString>& userId) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JFriendRequest>>>(jni::alias_ref<jni::JString> /* userId */)>("sendFriendRequest");
-    auto __result = __method(_javaPart, CxxPart::getClass(), userId);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JFriendRequest>>>> JHybridPicoSocialSpec::getPendingFriendRequests() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JFriendRequest>>>>()>("getPendingFriendRequests");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoSocialSpec::acceptFriendRequest(const jni::local_ref<jni::JString>& requestId) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* requestId */)>("acceptFriendRequest");
-    auto __result = __method(_javaPart, CxxPart::getClass(), requestId);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoSocialSpec::declineFriendRequest(const jni::local_ref<jni::JString>& requestId) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* requestId */)>("declineFriendRequest");
-    auto __result = __method(_javaPart, CxxPart::getClass(), requestId);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoSocialSpec::removeFriend(const jni::local_ref<jni::JString>& userId) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* userId */)>("removeFriend");
-    auto __result = __method(_javaPart, CxxPart::getClass(), userId);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoSocialSpec::blockUser(const jni::local_ref<jni::JString>& userId) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* userId */)>("blockUser");
-    auto __result = __method(_javaPart, CxxPart::getClass(), userId);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoSocialSpec::unblockUser(const jni::local_ref<jni::JString>& userId) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* userId */)>("unblockUser");
     auto __result = __method(_javaPart, CxxPart::getClass(), userId);
     return __result;
   }

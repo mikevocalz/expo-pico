@@ -45,8 +45,8 @@ declare `pps_platform_java_base:0.0.1-rc.0` in their POMs.
 
 ## Why it cannot be dropped
 
-The example imports eleven PPS-backed packages: account, achievements, iap,
-leaderboards, notifications, rooms, rtc, social, spatial, storage, subscription.
+The example imports nine PPS-backed packages: account, achievements, iap,
+leaderboards, notifications, rooms, social, spatial, subscription.
 This is a used surface, not dead weight.
 
 ## What has to happen

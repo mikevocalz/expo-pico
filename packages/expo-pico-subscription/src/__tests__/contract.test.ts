@@ -19,10 +19,8 @@ runPackageContractTests({
     'getActiveSubscriptions',
     ['getSubscriptionEntitlement', 'sku_monthly'],
     ['subscribe', { sku: 'sku_monthly' }],
-    ['cancelSubscription', 'sku_monthly'],
   ],
   listenerMethods: [],
-  seamMethods: [],
 });
 
 describe('native module resolution', () => {

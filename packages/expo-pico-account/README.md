@@ -74,7 +74,7 @@ import {
   isAccountAvailable,
   getAccountSdkVersion,
   getUserProfile,
-  getAccountLinkStatus,
+  getAuthorizedScopes,
 } from '@expo-pico/account';
 import { hasPlatformIdentity } from '@expo-pico/core';
 
@@ -84,24 +84,39 @@ async function loadUser() {
     return null;
   }
 
-  const [profile, linkStatus] = await Promise.all([getUserProfile(), getAccountLinkStatus()]);
-  return { profile, linkStatus, sdk: getAccountSdkVersion() };
+  const [profile, scopes] = await Promise.all([getUserProfile(), getAuthorizedScopes()]);
+  return { profile, scopes, sdk: getAccountSdkVersion() };
 }
 ```
 
 ## API
 
-| Function                    | Description                                                                                           |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `isAccountAvailable()`      | `true` on a `picoDebug` build with the PPS auth client resolved.                                      |
-| `getAccountSdkVersion()`    | `'unavailable'` on a `mobile`-flavor build or when PPS wasn't resolved; otherwise the version string. |
-| `getUserProfile()`          | Fetches the logged-in PICO user profile.                                                              |
-| `getAccountLinkStatus()`    | Returns link status across external identity providers.                                               |
-| `login()` _(seam)_          | PICO OS owns the account session. No programmatic login path. Throws `notImplementedError`.           |
-| `getAccessToken()` _(seam)_ | OAuth token exchange. Throws `notImplementedError` until wired.                                       |
-| `logout()` _(seam)_         | Managed by PICO OS. Throws `notImplementedError`.                                                     |
+| Function                                  | Description                                                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `isAccountAvailable()`                    | `true` on a `picoDebug` build with the PPS auth client resolved.                                      |
+| `getAccountSdkVersion()`                  | `'unavailable'` on a `mobile`-flavor build or when PPS wasn't resolved; otherwise the version string. |
+| `getAccountSdkStatus()`                   | Native status token. `'READY'` once the SDK is usable.                                                |
+| `login()`                                 | `ISignInClient.signIn`. Shows the PICO sign-in UI when no session exists.                             |
+| `logout()`                                | `ISignInClient.signOut`.                                                                              |
+| `getUserProfile()`                        | `ISignInClient.getUserInfo`. Rejects with `NOT_SIGNED_IN` when nobody is signed in.                   |
+| `getAccessToken()`                        | `ISignInClient.getAccessToken`. Rejects with `NOT_SIGNED_IN` when there is no token.                  |
+| `getAdultStatus()`                        | `ISignInClient.isAdult`. `'unknown'` when PICO has not verified the account.                          |
+| `getAuthorizedScopes()`                   | `ISignInClient.getAuthorizedScopes`. Scopes the user has granted this app.                            |
+| `requestAuthScopes(scopes)`               | `ISignInClient.requestAuthScopes`. Resolves with the scopes actually granted.                         |
+| `sendAuthScopesRequest(scopes, authType)` | `ISignInClient.sendAuthScopesRequest`. Returns the granted scopes plus the token or auth code.        |
+| `cancelAuthorization()`                   | `ISignInClient.cancelAuthorization`. Revokes this app's authorization.                                |
 
-Types: `PicoUserProfile`, `PicoLoginResult`, `PicoAccountLinkStatus`.
+Types: `PicoUserProfile`, `PicoLoginResult`, `PicoLoginStatus`, `PicoAdultStatus`, `PicoAuthType`, `PicoAuthScopeResult`.
+
+### Removed in 3.0.0
+
+`getAccountLinkStatus()` and the `PicoAccountLinkStatus` type are gone. The call
+resolved the constant `'unsupported'`: `ISignInClient` in
+`com.pico.pps:platform-service-auth:1.1.2` has ten methods (`signIn`,
+`getIDTokenInfo`, `signOut`, `sendAuthScopesRequest`, `cancelAuthorization`,
+`getUserInfo`, `getAccessToken`, `requestAuthScopes`, `getAuthorizedScopes`,
+`isAdult`) and none reports an account link. To learn what the user has granted
+this app, call `getAuthorizedScopes()`.
 
 ## Runtime diagnostics
 
@@ -135,7 +150,7 @@ for the full artifact list and the two cases that can still duplicate
 ## Limitations
 
 - Account bindings ride the modern PPS Maven artifact (`com.pico.pps:platform-service-auth:1.1.2`), which `withPicoGradle` resolves from public Maven on `picoDebug` builds. No AAR drop is required; bridge methods return real data automatically on PICO hardware.
-- `login()` / `logout()` are deliberately `notImplementedError`: PICO OS owns the account session at device level. Apps receive an already-authenticated session on launch.
+- `getUserProfile()` and `getAccessToken()` read the existing session without UI. Both call PPS methods marked deprecated in 1.1.2 in favour of `signIn` and `sendAuthScopesRequest`, which can show UI.
 
 ## Links
 

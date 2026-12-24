@@ -51,10 +51,8 @@ export declare class PicoSubscription extends HybridObject {
   getSubscriptionProducts(skus: string[]): Promise<SubscriptionProduct[]>;
   getActiveSubscriptions(): Promise<ActiveSubscription[]>;
   getSubscriptionEntitlement(sku: string): Promise<SubscriptionEntitlement>;
-  /** Seam — PICO requires OS storefront UI. */
+  /** Opens the PICO purchase dialog for `options.sku`. */
   subscribe(options: SubscribeOptions): Promise<void>;
-  /** Rejects with `NOT_IN_PPS_1_0`; cancelling happens in the PICO Store. */
-  cancelSubscription(sku: string): Promise<void>;
 }
 
 export * from '#nitro/PicoSubscription';

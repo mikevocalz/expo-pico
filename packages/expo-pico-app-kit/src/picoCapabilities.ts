@@ -22,7 +22,6 @@ export type PicoCapabilities = {
   push: boolean;
   social: boolean;
   rtc: boolean;
-  storage: boolean;
   subscription: boolean;
   // Controller haptics through @expo-pico/core. This snapshot is taken on the
   // 2D panel, where it is false; haptics.isAvailable() reads the live answer.
@@ -49,7 +48,6 @@ const NONE: PicoCapabilities = {
   push: false,
   social: false,
   rtc: false,
-  storage: false,
   subscription: false,
   haptics: false,
   windowContainer: false,
@@ -131,9 +129,8 @@ function buildCapabilities(): PicoCapabilities {
       () => require('@expo-pico/social'),
       (m) => safeBoolean(m.isSocialAvailable)
     ),
-    // RTC is backed by Fishjam (Software Mansion's open-source RTC,
-    // public Maven Central deps, no auth gate). Pico's PPS RTC AAR is
-    // Unity-only on Android and BytePlus auth-gates its native maven.
+    // Voice runs on Fishjam (Software Mansion's open-source RTC, public
+    // Maven Central deps). PICO publishes no RTC artifact for Android apps.
     // The probe is "is FishjamClient loadable?" — true when
     // @fishjam-cloud/react-native-client + ts-client are installed.
     //
@@ -150,11 +147,6 @@ function buildCapabilities(): PicoCapabilities {
         return (eval('require') as (id: string) => unknown)(pkg);
       },
       (m) => typeof m?.FishjamClient === 'function'
-    ),
-    storage: probeOne(
-      'storage',
-      () => require('@expo-pico/storage'),
-      (m) => safeBoolean(m.isStorageAvailable)
     ),
     subscription: probeOne(
       'subscription',

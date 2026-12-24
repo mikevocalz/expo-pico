@@ -46,13 +46,7 @@ describe('resolvePpsServices', () => {
     const before = resolvePpsServices(null, installedResolver(['@expo-pico/account']));
     const after = resolvePpsServices(
       null,
-      installedResolver([
-        '@expo-pico/account',
-        '@expo-pico/rtc',
-        '@expo-pico/storage',
-        '@expo-pico/spatial',
-        '@expo-pico/app-kit',
-      ])
+      installedResolver(['@expo-pico/account', '@expo-pico/spatial', '@expo-pico/app-kit'])
     );
     expect(after).toEqual(before);
   });

@@ -9,7 +9,7 @@ body:
     attributes:
       label: Package
       description: Which package is affected?
-      placeholder: expo-pico-rtc
+      placeholder: expo-pico-iap
     validations:
       required: true
   - type: input

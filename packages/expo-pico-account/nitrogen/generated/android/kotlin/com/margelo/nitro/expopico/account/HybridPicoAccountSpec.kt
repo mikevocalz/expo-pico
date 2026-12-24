@@ -47,10 +47,6 @@ abstract class HybridPicoAccountSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun getAccountLinkStatus(): Promise<PicoAccountLinkStatus>
-
-  @DoNotStrip
-  @Keep
   abstract fun login(): Promise<PicoLoginResult>
 
   @DoNotStrip

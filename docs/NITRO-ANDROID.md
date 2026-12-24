@@ -150,10 +150,8 @@ published tarballs carry the bindings and consumers never run nitrogen.
 | leaderboards  | `ExpoPicoLeaderboards`  | `…expopico.leaderboards`  | `PicoLeaderboards`        |
 | notifications | `ExpoPicoNotifications` | `…expopico.notifications` | `PicoNotifications`       |
 | rooms         | `ExpoPicoRooms`         | `…expopico.rooms`         | `PicoRooms`               |
-| rtc           | `ExpoPicoRtc`           | `…expopico.rtc`           | `PicoRtc`                 |
 | social        | `ExpoPicoSocial`        | `…expopico.social`        | `PicoSocial`              |
 | spatial       | `ExpoPicoSpatial`       | `…expopico.spatial`       | `PicoSpatial`             |
-| storage       | `ExpoPicoStorage`       | `…expopico.storage`       | `PicoStorage`             |
 | subscription  | `ExpoPicoSubscription`  | `…expopico.subscription`  | `PicoSubscription`        |
 
 Generated Kotlin packages are prefixed `com.margelo.nitro.`. The library
