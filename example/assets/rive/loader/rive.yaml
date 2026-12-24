@@ -1,5 +1,5 @@
-name: scene-loader
-main: Studio
+name: loader
+main: RiveLoader
 logs:
   file: build/rive.log
   problems: build/problems.log
