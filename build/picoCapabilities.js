@@ -1,20 +1,18 @@
 "use strict";
 // Runtime capability probe for the expo-pico-* stack.
 //
-// The expo-pico packages each register a native module under a name
-// like `ExpoPicoSpatial` / `ExpoPicoHaptics` / `ExpoPicoAccount`. Each
-// module either ships with reflection-based detection (in which case
-// it exposes `is{Name}Available()`) or its mere presence + a non-null
-// constants table indicates the corresponding Pico SDK class is on the
-// classpath.
+// Every field is the answer of a call into the package that owns the feature:
+// `is{Name}Available()` on a platform-service package, the Spatial SDK support
+// state from @expo-pico/spatial, or @expo-pico/core's capability check. A
+// field is false when its package is not installed, when the package throws on
+// import, or when the probe says no. No field is a constant.
 //
-// We probe once at app boot, cache the result, and expose a snapshot
-// every UI surface can read synchronously. The probe is fail-soft —
-// if a module's JS side throws on import (mismatched SDK version, etc.)
-// the capability is treated as absent rather than crashing the app.
+// The synchronous probes run on the first read and the result is cached, so
+// every UI surface can read the snapshot without waiting.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getPicoCapabilities = getPicoCapabilities;
 exports.refreshPicoCapabilities = refreshPicoCapabilities;
+exports.loadPicoCapabilities = loadPicoCapabilities;
 exports.logPicoCapabilities = logPicoCapabilities;
 const NONE = {
     account: false,
@@ -30,11 +28,11 @@ const NONE = {
     windowContainer: false,
     eyeGaze: false,
     bodyTracking: false,
-    spatialAudio: true, // Viro always supports ViroSpatialSound
-    handTracking: true, // Viro onHandUpdate works on Pico via OpenXR
-    passthrough: true, // Viro passthroughEnabled prop
-    controllers: true, // Viro ViroController
+    handTracking: false,
+    passthrough: false,
 };
+let xr = { handTracking: false, passthrough: false };
+let xrProbe = null;
 let cached = null;
 // Each entry: probe key on the capability table, expo-pico-* module
 // import, and a function that returns true when the underlying native
@@ -65,6 +63,7 @@ function safeBoolean(value) {
 function buildCapabilities() {
     return {
         ...NONE,
+        ...xr,
         account: probeOne('account', () => require('@expo-pico/account'), (m) => safeBoolean(m.isAccountAvailable)),
         iap: probeOne('iap', () => require('@expo-pico/iap'), (m) => safeBoolean(m.isIapAvailable)),
         achievement: probeOne('achievement', () => require('@expo-pico/achievements'), (m) => safeBoolean(m.isAchievementsAvailable)),
@@ -72,14 +71,9 @@ function buildCapabilities() {
         friend: probeOne('friend', () => require('@expo-pico/rooms'), (m) => safeBoolean(m.isRoomsAvailable)),
         push: probeOne('push', () => require('@expo-pico/notifications'), (m) => safeBoolean(m.isNotificationsAvailable)),
         social: probeOne('social', () => require('@expo-pico/social'), (m) => safeBoolean(m.isSocialAvailable)),
-        // Voice runs on Fishjam (Software Mansion's open-source RTC, public
-        // Maven Central deps). PICO publishes no RTC artifact for Android apps.
-        // The probe is "is FishjamClient loadable?" — true when
-        // @fishjam-cloud/react-native-client + ts-client are installed.
-        //
-        // NB: Fishjam ALSO requires a server-side API key (used by your
-        // backend to mint per-peer JWT tokens). The client never sees the
-        // API key. See picoRtc.ts header for the full auth flow.
+        // Voice runs on Fishjam; PICO publishes no RTC artifact for Android apps.
+        // True when @fishjam-cloud/ts-client loads. Joining a room also needs a
+        // peer token from your backend; see the picoRtc.ts header.
         rtc: probeOne('rtc', () => {
             const pkg = '@fishjam-cloud' + '/ts-client';
             // Indirect-name require so Metro static analysis doesn't bail
@@ -113,21 +107,55 @@ function watchSpaceState() {
         // @expo-pico/spatial is not installed, so there is nothing to watch.
     }
 }
+async function probeXr() {
+    let next = { handTracking: false, passthrough: false };
+    try {
+        const { isCapabilityAvailable } = require('@expo-pico/core');
+        const [handTracking, passthrough] = await Promise.all([
+            isCapabilityAvailable('handTracking'),
+            isCapabilityAvailable('passthrough'),
+        ]);
+        next = { handTracking: handTracking === true, passthrough: passthrough === true };
+    }
+    catch {
+        // @expo-pico/core is missing or its native library is absent: both stay false.
+    }
+    xr = next;
+    cached = buildCapabilities();
+}
+// One check per app run. What it reads (the build's declarations, the
+// headset's system features, the linked renderer) does not change while the
+// app is alive.
+function loadXrCapabilities() {
+    if (!xrProbe)
+        xrProbe = probeXr();
+    return xrProbe;
+}
 function getPicoCapabilities() {
     if (!cached)
         cached = buildCapabilities();
     watchSpaceState();
+    // Not awaited: probeXr() never rejects, and it rebuilds the cache itself.
+    loadXrCapabilities();
     return cached;
 }
 function refreshPicoCapabilities() {
     cached = buildCapabilities();
     return cached;
 }
+/**
+ * Resolves with the snapshot once `handTracking` and `passthrough` have their
+ * answers from `@expo-pico/core`. `bootPico()` awaits this.
+ */
+async function loadPicoCapabilities() {
+    await loadXrCapabilities();
+    return refreshPicoCapabilities();
+}
 function logPicoCapabilities() {
     const caps = getPicoCapabilities();
     console.log('[pico] runtime capabilities:\n' +
         Object.keys(caps)
-            .map((k) => `  ${caps[k] ? '✅' : '❌'} ${k}`)
+            .map((k) => `  ${caps[k] ? 'yes' : 'no '} ${k}`)
             .join('\n'));
 }
 //# sourceMappingURL=picoCapabilities.js.map

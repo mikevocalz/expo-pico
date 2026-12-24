@@ -1,11 +1,11 @@
 "use strict";
 // Boot-time wiring. Call once from app/_layout.tsx inside a useEffect.
 //
-// 1. Builds the capability cache (synchronous probes against every
-//    expo-pico-* native module). Subsequent calls to getPicoCapabilities()
-//    return this snapshot — UI surfaces can read it without re-probing.
-// 2. Logs the capability table once so dev builds surface which AARs
-//    landed.
+// 1. Builds the capability cache: synchronous probes against every
+//    expo-pico-* package, then @expo-pico/core's asynchronous check for
+//    handTracking and passthrough. Later getPicoCapabilities() calls return
+//    this snapshot, so UI surfaces can read it without probing again.
+// 2. Logs the capability table once in dev builds.
 // 3. Applies the requested window size or minimized state with
 //    setWindowContainerProperties. Resolves false, and the manifest
 //    <layout> size stays, when the Spatial SDK is not linked.
@@ -16,10 +16,10 @@ const picoSpatial_1 = require("./picoSpatial");
 let booted = false;
 async function bootPico(options = {}) {
     if (booted) {
-        return (0, picoCapabilities_1.refreshPicoCapabilities)();
+        return (0, picoCapabilities_1.loadPicoCapabilities)();
     }
     booted = true;
-    const caps = (0, picoCapabilities_1.refreshPicoCapabilities)();
+    const caps = await (0, picoCapabilities_1.loadPicoCapabilities)();
     if (__DEV__)
         (0, picoCapabilities_1.logPicoCapabilities)();
     // Not awaited: boot does not wait on the window call, which resolves false

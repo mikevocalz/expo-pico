@@ -1,5 +1,5 @@
 export { bootPico, type BootOptions } from './picoBoot';
-export { getPicoCapabilities, refreshPicoCapabilities, logPicoCapabilities, type PicoCapabilities, } from './picoCapabilities';
+export { getPicoCapabilities, refreshPicoCapabilities, loadPicoCapabilities, logPicoCapabilities, type PicoCapabilities, } from './picoCapabilities';
 export { haptics, type HapticHand } from './picoHaptics';
 export { setWindowContainerProperties, type WindowProperties, onGaze, getGazeSnapshot, type GazePose, onBody, type BodyJoint, requestFullSpace, exitFullSpace, type Subscription, } from './picoSpatial';
 export { account, iap, achievement, leaderboard, friend, push, social, subscription, } from './picoServices';

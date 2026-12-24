@@ -1,18 +1,20 @@
 "use strict";
 // Single import surface for the entire expo-pico-* stack.
 //
-//   import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@/pico';
+//   import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-pico/app-kit';
 //
-// All wrappers are no-op-safe when the underlying Pico SDK AAR is absent
-// — you can write app code unconditionally and let the boot-time
-// capability table decide what UI to render.
+// A wrapper whose package is not installed, or whose native side is absent
+// from the build, resolves false, returns a no-op subscription or rejects;
+// each wrapper's file says which. getPicoCapabilities() reports what is
+// present.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.useIncomingNotification = exports.usePushToken = exports.useNotificationPermission = exports.onNotificationOpened = exports.onNotificationReceived = exports.registerForPush = exports.requestNotificationPermissions = exports.getNotificationPermissionStatus = exports.picoNotifications = exports.useRtcChannel = exports.rtcOnUserLeft = exports.rtcOnUserJoined = exports.rtcSetVolume = exports.rtcSetMuted = exports.rtcLeave = exports.rtcJoin = exports.picoRtc = exports.useStorageEntry = exports.removeStorageEntry = exports.setJSON = exports.getJSON = exports.setBoolean = exports.getBoolean = exports.setNumber = exports.getNumber = exports.setString = exports.getString = exports.picoStorage = exports.subscription = exports.social = exports.push = exports.friend = exports.leaderboard = exports.achievement = exports.iap = exports.account = exports.exitFullSpace = exports.requestFullSpace = exports.onBody = exports.getGazeSnapshot = exports.onGaze = exports.setWindowContainerProperties = exports.haptics = exports.logPicoCapabilities = exports.refreshPicoCapabilities = exports.getPicoCapabilities = exports.bootPico = void 0;
+exports.useIncomingNotification = exports.usePushToken = exports.useNotificationPermission = exports.onNotificationOpened = exports.onNotificationReceived = exports.registerForPush = exports.requestNotificationPermissions = exports.getNotificationPermissionStatus = exports.picoNotifications = exports.useRtcChannel = exports.rtcOnUserLeft = exports.rtcOnUserJoined = exports.rtcSetVolume = exports.rtcSetMuted = exports.rtcLeave = exports.rtcJoin = exports.picoRtc = exports.useStorageEntry = exports.removeStorageEntry = exports.setJSON = exports.getJSON = exports.setBoolean = exports.getBoolean = exports.setNumber = exports.getNumber = exports.setString = exports.getString = exports.picoStorage = exports.subscription = exports.social = exports.push = exports.friend = exports.leaderboard = exports.achievement = exports.iap = exports.account = exports.exitFullSpace = exports.requestFullSpace = exports.onBody = exports.getGazeSnapshot = exports.onGaze = exports.setWindowContainerProperties = exports.haptics = exports.logPicoCapabilities = exports.loadPicoCapabilities = exports.refreshPicoCapabilities = exports.getPicoCapabilities = exports.bootPico = void 0;
 var picoBoot_1 = require("./picoBoot");
 Object.defineProperty(exports, "bootPico", { enumerable: true, get: function () { return picoBoot_1.bootPico; } });
 var picoCapabilities_1 = require("./picoCapabilities");
 Object.defineProperty(exports, "getPicoCapabilities", { enumerable: true, get: function () { return picoCapabilities_1.getPicoCapabilities; } });
 Object.defineProperty(exports, "refreshPicoCapabilities", { enumerable: true, get: function () { return picoCapabilities_1.refreshPicoCapabilities; } });
+Object.defineProperty(exports, "loadPicoCapabilities", { enumerable: true, get: function () { return picoCapabilities_1.loadPicoCapabilities; } });
 Object.defineProperty(exports, "logPicoCapabilities", { enumerable: true, get: function () { return picoCapabilities_1.logPicoCapabilities; } });
 var picoHaptics_1 = require("./picoHaptics");
 Object.defineProperty(exports, "haptics", { enumerable: true, get: function () { return picoHaptics_1.haptics; } });
