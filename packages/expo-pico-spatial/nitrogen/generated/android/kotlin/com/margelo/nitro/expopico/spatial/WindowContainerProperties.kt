@@ -19,31 +19,26 @@ import com.facebook.proguard.annotations.DoNotStrip
 data class WindowContainerProperties(
   @DoNotStrip
   @Keep
-  val width: Double?,
+  val widthDp: Double?,
   @DoNotStrip
   @Keep
-  val height: Double?,
+  val heightDp: Double?,
   @DoNotStrip
   @Keep
-  val depthOffset: Double?,
-  @DoNotStrip
-  @Keep
-  val resizable: Boolean?
+  val minimized: Boolean?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is WindowContainerProperties) return false
-    return (this.width == null && other.width == null || this.width != null && other.width != null && this.width.toBits() == other.width.toBits())
-      && (this.height == null && other.height == null || this.height != null && other.height != null && this.height.toBits() == other.height.toBits())
-      && (this.depthOffset == null && other.depthOffset == null || this.depthOffset != null && other.depthOffset != null && this.depthOffset.toBits() == other.depthOffset.toBits())
-      && (this.resizable == null && other.resizable == null || this.resizable != null && other.resizable != null && this.resizable == other.resizable)
+    return (this.widthDp == null && other.widthDp == null || this.widthDp != null && other.widthDp != null && this.widthDp.toBits() == other.widthDp.toBits())
+      && (this.heightDp == null && other.heightDp == null || this.heightDp != null && other.heightDp != null && this.heightDp.toBits() == other.heightDp.toBits())
+      && (this.minimized == null && other.minimized == null || this.minimized != null && other.minimized != null && this.minimized == other.minimized)
   }
 
   override fun hashCode(): Int {
-    var result = (if (this.width != null) this.width.hashCode() else 0)
-    result = 31 * result + (if (this.height != null) this.height.hashCode() else 0)
-    result = 31 * result + (if (this.depthOffset != null) this.depthOffset.hashCode() else 0)
-    result = 31 * result + (if (this.resizable != null) this.resizable.hashCode() else 0)
+    var result = (if (this.widthDp != null) this.widthDp.hashCode() else 0)
+    result = 31 * result + (if (this.heightDp != null) this.heightDp.hashCode() else 0)
+    result = 31 * result + (if (this.minimized != null) this.minimized.hashCode() else 0)
     return result
   }
 
@@ -55,8 +50,8 @@ data class WindowContainerProperties(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(width: Double?, height: Double?, depthOffset: Double?, resizable: Boolean?): WindowContainerProperties {
-      return WindowContainerProperties(width, height, depthOffset, resizable)
+    private fun fromCpp(widthDp: Double?, heightDp: Double?, minimized: Boolean?): WindowContainerProperties {
+      return WindowContainerProperties(widthDp, heightDp, minimized)
     }
   }
 }

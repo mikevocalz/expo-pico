@@ -262,15 +262,19 @@ then add `['@expo-pico/spatial', { enableSpatialSdk: true }]` to `plugins`.
 The Spatial SDK 6 Maven dependencies are added automatically. On a compatible
 device, use `getLayoutBridgeStatus()` before opening a WindowContainer.
 
-Spatial anchors, live space transitions, scene mesh and core XR tracking
-controls remain unimplemented. Their capability flags are false, or calls
-reject with `NOT_IMPLEMENTED`. Adding an AAR or declaring a capability cannot
-implement those APIs.
+`@expo-pico/spatial` also covers Full Space, window size and eye and body
+tracking. It has no anchor, scene mesh or face tracking API, because PICO
+Spatial SDK 6.3.4 has none to call.
 
-Core passthrough and controller haptics are implemented against the Viro
-renderer's OpenXR view and work inside the immersive scene: passthrough with
-the `@reactvision/react-viro` 3.5.0 renderer and the `mikevocalz/virocore`
-fork, haptics with the fork only. They have not been run on a headset yet.
+`@expo-pico/core` has no eye, face, body, boundary or scene calls; their
+capability flags report unavailable. Adding an AAR or declaring a capability
+cannot add those APIs.
+
+Core passthrough, hand tracking, foveation and controller haptics are
+implemented against the Viro renderer's OpenXR view and work inside the
+immersive scene: passthrough and hand tracking with the
+`@reactvision/react-viro` 3.6.0 renderer and the `mikevocalz/virocore` fork,
+haptics and foveation with the fork only. They have not been run on a headset yet.
 
 ## 9. Shipping
 
@@ -287,7 +291,7 @@ When you're ready to submit to the PICO Store:
 | The starter appears in the PICO launcher's 2D apps section.             | The starter uses `appType: '2d'`.                                          | This is expected for its React Native panel. Follow immersive setup when adding a 3D renderer.                                                                                                          |
 | An OS 5 immersive app builds but the OS closes it at launch.            | Device entitlement may require a registered app identity.                  | Supply the app ID for your Android package and rebuild. See the [device investigation](./PICO-ENTITLEMENT-BLOCKS-LAUNCH.md).                                                                            |
 | A PPS call returns `SERVICE_UNAVAILABLE`.                               | Native module/service unavailable, wrong flavor, or unsupported host.      | Check the installed sibling, `picoDebug` variant and device, then inspect `getPlatformSdkProbe()`. Maven dependency-resolution failures appear in the Gradle build log; do not download unrelated AARs. |
-| An XR or spatial call returns `NOT_IMPLEMENTED`.                        | The package has no native implementation for this method.                  | Check its capability flag and support matrix. Installing an SDK or rerunning prebuild does not enable it.                                                                                               |
+| An XR call returns `NOT_IMPLEMENTED`.                                   | The package has no native implementation for this method.                  | Check its capability flag and support matrix. Installing an SDK or rerunning prebuild does not enable it.                                                                                               |
 | SDK 6 WindowContainer does not open.                                    | SDK unlinked or device is not a spatial platform.                          | Enable the spatial plugin's `enableSpatialSdk` option, rebuild, and read `getLayoutBridgeStatus()` for the specific reason.                                                                             |
 | Doctor says `identity.missing` although an environment variable is set. | The dynamic config must pass that variable to `platformService.picoAppId`. | Use the config above and check it in the environment that runs prebuild.                                                                                                                                |
 | The first Android build takes longer.                                   | Gradle downloads the declared dependencies and compiles native modules.    | Inspect the build log for progress or network errors. Later builds reuse normal caches. Prebuild itself does not resolve Maven artifacts.                                                               |

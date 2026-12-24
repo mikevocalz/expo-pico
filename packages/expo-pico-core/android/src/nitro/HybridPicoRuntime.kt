@@ -4,23 +4,23 @@ import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.view.View
-import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
 import expo.modules.pico.BuildConfig
 import expo.modules.pico.PicoEskiuBridge
 import java.lang.ref.WeakReference
 
 /**
- * `PicoRuntime` — Android sensor data, Eskiu helpers and XR API contracts.
+ * `PicoRuntime`: Android sensor data, Eskiu icon meshes and the XR calls the
+ * Viro renderer has.
  *
  * SensorManager and PicoEskiuBridge back the sensor and icon methods.
- * Passthrough and controller haptics call the immersive activity's Viro view
- * through [ViroXrSession]. Each of those methods crosses to the UI thread once
- * and does its view work there.
+ * Passthrough, hand tracking, foveation and controller haptics call the
+ * immersive activity's Viro view through [ViroXrSession]. Each of those methods
+ * crosses to the UI thread once and does its view work there.
  *
- * The remaining XR methods do not yet call a headset runtime. An SDK class
- * on the classpath or a BuildConfig declaration cannot implement them, so
- * they reject with NOT_IMPLEMENTED and are not advertised as available.
+ * Every method here performs a real call. An XR feature with no method on the
+ * view in @reactvision/react-viro 3.6.0 or the mikevocalz/virocore fork has no
+ * member in this class.
  */
 class HybridPicoRuntime : HybridPicoRuntimeSpec() {
 
@@ -61,8 +61,6 @@ class HybridPicoRuntime : HybridPicoRuntimeSpec() {
 
   // --- Display -------------------------------------------------------
 
-  override fun getCurrentRefreshRate(): Promise<Double?> = unavailableXrImplementation("getCurrentRefreshRate")
-
   /**
    * The rates the app declared; this is not a live headset query.
    *
@@ -78,12 +76,18 @@ class HybridPicoRuntime : HybridPicoRuntimeSpec() {
     return Promise.resolved(declared.takeIf { it.isNotEmpty() }?.toDoubleArray())
   }
 
-  override fun setRefreshRate(hz: Double): Promise<Boolean> = unavailableXrImplementation("setRefreshRate")
-
-  override fun getFoveationLevel(): Promise<PicoFoveationLevel?> = unavailableXrImplementation("getFoveationLevel")
-
+  /**
+   * The fork's `setFoveationLevel(int level, boolean dynamic)`. The renderer
+   * keeps a level set before the OpenXR session starts and applies it then, and
+   * does nothing on a headset without XR_FB_foveation.
+   */
   override fun setFoveationLevel(level: PicoFoveationLevel): Promise<Boolean> =
-    unavailableXrImplementation("setFoveationLevel")
+    Promise.onUiThread {
+      val foveation = level.viroFoveation
+      ViroXrSession.current(ViroXrMethod.SET_FOVEATION_LEVEL)
+        .call(ViroXrMethod.SET_FOVEATION_LEVEL, foveation.level, foveation.dynamic)
+      true
+    }
 
   // --- Passthrough ---------------------------------------------------
 
@@ -121,74 +125,13 @@ class HybridPicoRuntime : HybridPicoRuntimeSpec() {
     }
   }
 
-  // --- Tracking ------------------------------------------------------
+  // --- Hand tracking -----------------------------------------------
 
-  override fun enableEyeTracking(): Promise<Boolean> =
-    needsCapability("enableEyeTracking", BuildConfig.PICO_EYE_TRACKING, "eyeTracking")
+  override fun enableHandTracking(): Promise<Boolean> = requestHandTracking(true)
 
-  override fun disableEyeTracking(): Promise<Boolean> =
-    needsCapability("disableEyeTracking", BuildConfig.PICO_EYE_TRACKING, "eyeTracking")
-
-  override fun getEyePose(): Promise<PicoEyePose?> =
-    needsCapability("getEyePose", BuildConfig.PICO_EYE_TRACKING, "eyeTracking")
-
-  override fun enableFaceTracking(): Promise<Boolean> =
-    needsCapability("enableFaceTracking", BuildConfig.PICO_FACE_TRACKING, "faceTracking")
-
-  override fun disableFaceTracking(): Promise<Boolean> =
-    needsCapability("disableFaceTracking", BuildConfig.PICO_FACE_TRACKING, "faceTracking")
-
-  override fun getFaceWeights(): Promise<Map<String, Double>?> =
-    needsCapability("getFaceWeights", BuildConfig.PICO_FACE_TRACKING, "faceTracking")
-
-  override fun enableBodyTracking(): Promise<Boolean> =
-    needsCapability("enableBodyTracking", BuildConfig.PICO_BODY_TRACKING, "bodyTracking")
-
-  override fun disableBodyTracking(): Promise<Boolean> =
-    needsCapability("disableBodyTracking", BuildConfig.PICO_BODY_TRACKING, "bodyTracking")
-
-  override fun getBodyJoints(): Promise<Array<PicoBodyJoint>?> =
-    needsCapability("getBodyJoints", BuildConfig.PICO_BODY_TRACKING, "bodyTracking")
-
-  override fun enableHandTracking(): Promise<Boolean> =
-    needsCapability("enableHandTracking", BuildConfig.PICO_HAND_TRACKING, "handTracking")
-
-  override fun disableHandTracking(): Promise<Boolean> =
-    needsCapability("disableHandTracking", BuildConfig.PICO_HAND_TRACKING, "handTracking")
-
-  override fun getHandPose(): Promise<PicoHandPose?> =
-    needsCapability("getHandPose", BuildConfig.PICO_HAND_TRACKING, "handTracking")
-
-  // --- Scene / boundary ----------------------------------------------
-
-  override fun isBoundaryVisible(): Promise<Boolean?> =
-    needsCapability("isBoundaryVisible", BuildConfig.PICO_BOUNDARY, "boundary")
-
-  override fun setBoundaryVisible(visible: Boolean): Promise<Boolean> =
-    needsCapability("setBoundaryVisible", BuildConfig.PICO_BOUNDARY, "boundary")
-
-  override fun getBoundaryGeometry(): Promise<Array<PicoVec3>?> =
-    needsCapability("getBoundaryGeometry", BuildConfig.PICO_BOUNDARY, "boundary")
-
-  override fun refreshSceneMesh(): Promise<Boolean> =
-    needsCapability("refreshSceneMesh", BuildConfig.PICO_SCENE_MESH, "sceneMesh")
-
-  override fun getSceneMeshTriangleCount(): Promise<Double?> =
-    needsCapability("getSceneMeshTriangleCount", BuildConfig.PICO_SCENE_MESH, "sceneMesh")
-
-  override fun getDetectedPlanes(): Promise<Array<PicoDetectedPlane>?> =
-    needsCapability(
-      "getDetectedPlanes",
-      BuildConfig.PICO_SCENE_UNDERSTANDING,
-      "sceneUnderstanding",
-    )
-
-  override fun refreshScene(): Promise<Boolean> =
-    needsCapability("refreshScene", BuildConfig.PICO_SCENE_UNDERSTANDING, "sceneUnderstanding")
+  override fun disableHandTracking(): Promise<Boolean> = requestHandTracking(false)
 
   // --- Input ---------------------------------------------------------
-
-  override fun getControllers(): Promise<Array<PicoController>?> = unavailableXrImplementation("getControllers")
 
   override fun triggerHaptic(
     hand: PicoHand,
@@ -205,35 +148,6 @@ class HybridPicoRuntime : HybridPicoRuntimeSpec() {
     amplitude: Double,
     durationMs: Double,
   ): Promise<Unit> = Promise.onUiThread { pulse(hand.viroHapticHand, amplitude, durationMs) }
-
-  override fun getMotionTrackers(): Promise<Array<PicoMotionTracker>?> =
-    needsCapability("getMotionTrackers", BuildConfig.PICO_MOTION_TRACKER, "motionTracker")
-
-  // --- Audio ---------------------------------------------------------
-
-  override fun isSpatialAudioEnabled(): Promise<Boolean?> =
-    needsCapability("isSpatialAudioEnabled", BuildConfig.PICO_SPATIAL_AUDIO, "spatialAudio")
-
-  override fun setSpatialAudioEnabled(enabled: Boolean): Promise<Boolean> =
-    needsCapability("setSpatialAudioEnabled", BuildConfig.PICO_SPATIAL_AUDIO, "spatialAudio")
-
-  override fun getHrtfProfile(): Promise<String?> =
-    needsCapability("getHrtfProfile", BuildConfig.PICO_SPATIAL_AUDIO, "spatialAudio")
-
-  /**
-   * The passthrough dial is a hardware control on the headset. Its native
-   * event delivery is not implemented, including when an SDK is linked.
-   * Registration still returns a real id so JS subscribe/unsubscribe code
-   * stays uniform; nothing is emitted.
-   */
-  override fun addPassthroughDialListener(
-    listener: Callback<(event: PassthroughLevelEvent) -> Unit>
-  ): Double {
-    listenerCounter += 1.0
-    return listenerCounter
-  }
-
-  override fun removeListener(id: Double): Unit = Unit
 
   /**
    * Stroke mesh for SVG element markup, built by the Eskiu runtime. Throws
@@ -253,8 +167,6 @@ class HybridPicoRuntime : HybridPicoRuntimeSpec() {
     )
   }
 
-  private var listenerCounter: Double = 0.0
-
   // Written and read on the UI thread only.
   private var passthroughView = WeakReference<View>(null)
   private var passthroughRequested = false
@@ -271,24 +183,16 @@ class HybridPicoRuntime : HybridPicoRuntimeSpec() {
       .call(ViroXrMethod.TRIGGER_HAPTIC, pulse.hand, pulse.amplitude, pulse.durationSec)
   }
 
-  /** Configuration is useful context, but cannot complete native wiring. */
-  private fun <T> needsCapability(
-    what: String,
-    declared: Boolean,
-    optionName: String,
-  ): Promise<T> {
-    val configurationNote = if (declared) "" else
-      " This app also does not declare `$optionName: true` in @expo-pico/core plugin options."
-    return unavailableXrImplementation(what, configurationNote)
-  }
-
-  private fun <T> unavailableXrImplementation(what: String, configurationNote: String = ""): Promise<T> =
-    Promise.rejected(
-      IllegalStateException(
-        "NOT_IMPLEMENTED: @expo-pico/core.$what has no native XR implementation in this release. " +
-          "Adding an AAR or enabling plugin flags does not implement this API." + configurationNote
-      )
-    )
+  /**
+   * `setHandTrackingEnabled(boolean)`. The renderer keeps a request made before
+   * the OpenXR session starts and applies it then.
+   */
+  private fun requestHandTracking(enabled: Boolean): Promise<Boolean> =
+    Promise.onUiThread {
+      ViroXrSession.current(ViroXrMethod.SET_HAND_TRACKING_ENABLED)
+        .call(ViroXrMethod.SET_HAND_TRACKING_ENABLED, enabled)
+      true
+    }
 
   // Nitro V1: the spec bridge reads this Companion (backs JS `new PicoRuntime()`),
   // so it is no longer private.

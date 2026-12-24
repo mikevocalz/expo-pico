@@ -65,8 +65,8 @@ Packages are installed from GitHub release branches. See the
 [branch map and peer dependencies](https://github.com/mikevocalz/expo-pico/blob/main/docs/INSTALL-FROM-GITHUB.md)
 and [current support matrix](https://github.com/mikevocalz/expo-pico#packages).
 PICO publishes no RTC or cloud storage service; `@expo-pico/app-kit` covers
-voice on Fishjam and device-local storage on MMKV. Some spatial/tracking APIs
-are not implemented, and an SDK archive does not enable those methods.
+voice on Fishjam and device-local storage on MMKV. Core XR tracking
+controls are not implemented, and an SDK archive does not enable those methods.
 
 Account autolinks and uses Core's Platform Service configuration; it has no
 separate config plugin. Add plugin entries for packages that expose one:

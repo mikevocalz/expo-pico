@@ -1,28 +1,20 @@
 import { resolvePicoCore, resolvePicoRuntime } from './hybrid';
 
 import type { PicoCore, PicoPermissionStatus } from './PicoCore.nitro';
-import type { PicoRuntime, PicoVec3, PicoQuat } from './PicoRuntime.nitro';
+import type { PicoRuntime } from './PicoRuntime.nitro';
 import type {
-  PicoBodyJoint,
   PicoCapabilitySnapshotEntry,
-  PicoController,
   PicoDeclaredCapabilities,
-  PicoDetectedPlane,
-  PicoEyePose,
   PicoFoveationLevel,
-  PicoHandPose,
   PicoHighRateSensor,
-  PicoMotionTracker,
 } from './types';
 
 /**
  * Nitro-backed replacement for the former Expo Modules default export.
  *
- * Keeps the exact shape the rest of the package already consumes — sync
- * properties, `| null` rather than optionals, and positional tuples for
- * vectors — so capabilities.ts, diagnostics.ts and types.ts need no changes
- * and the public API is unchanged. Struct/tuple and undefined/null
- * translation happens here and nowhere else.
+ * Keeps the shape the rest of the package consumes: sync properties and
+ * `| null` where the Nitro spec has optionals. The undefined/null translation
+ * happens here and nowhere else.
  */
 
 function core(): PicoCore | null {
@@ -39,11 +31,6 @@ export function getPicoRuntimeAdapter(): PicoRuntime | null {
 }
 
 const nn = <T>(v: T | undefined): T | null => (v === undefined ? null : v);
-
-const vec3 = (v: PicoVec3 | undefined): [number, number, number] | null =>
-  v ? [v.x, v.y, v.z] : null;
-
-const quat = (q: PicoQuat): [number, number, number, number] => [q.x, q.y, q.z, q.w];
 
 const UNAVAILABLE = 'PICO native library not present in this build';
 
@@ -192,17 +179,8 @@ const ExpoPicoModule = {
   },
 
   // ── XR display ────────────────────────────────────────────────────────────
-  async getCurrentRefreshRate(): Promise<number | null> {
-    return nn(await runtime()?.getCurrentRefreshRate());
-  },
   async getSupportedRefreshRates(): Promise<number[] | null> {
     return nn(await runtime()?.getSupportedRefreshRates());
-  },
-  async setRefreshRate(hz: number): Promise<boolean> {
-    return requireRuntime().setRefreshRate(hz);
-  },
-  async getFoveationLevel(): Promise<PicoFoveationLevel | null> {
-    return nn(await runtime()?.getFoveationLevel()) as PicoFoveationLevel | null;
   },
   async setFoveationLevel(level: PicoFoveationLevel): Promise<boolean> {
     return requireRuntime().setFoveationLevel(level);
@@ -214,114 +192,15 @@ const ExpoPicoModule = {
     return nn(await runtime()?.isPassthroughActive());
   },
 
-  // ── Tracking ──────────────────────────────────────────────────────────────
-  async enableEyeTracking(): Promise<boolean> {
-    return requireRuntime().enableEyeTracking();
-  },
-  async disableEyeTracking(): Promise<boolean> {
-    return requireRuntime().disableEyeTracking();
-  },
-  async getEyePose(): Promise<PicoEyePose | null> {
-    const p = await runtime()?.getEyePose();
-    if (!p) return null;
-    return {
-      leftGazeOrigin: vec3(p.leftGazeOrigin),
-      leftGazeDirection: vec3(p.leftGazeDirection),
-      rightGazeOrigin: vec3(p.rightGazeOrigin),
-      rightGazeDirection: vec3(p.rightGazeDirection),
-      leftOpenness: nn(p.leftOpenness),
-      rightOpenness: nn(p.rightOpenness),
-      leftPupilDiameterMm: nn(p.leftPupilDiameterMm),
-      rightPupilDiameterMm: nn(p.rightPupilDiameterMm),
-    };
-  },
-  async enableFaceTracking(): Promise<boolean> {
-    return requireRuntime().enableFaceTracking();
-  },
-  async disableFaceTracking(): Promise<boolean> {
-    return requireRuntime().disableFaceTracking();
-  },
-  async getFaceWeights(): Promise<Record<string, number> | null> {
-    return nn(await runtime()?.getFaceWeights());
-  },
-  async enableBodyTracking(): Promise<boolean> {
-    return requireRuntime().enableBodyTracking();
-  },
-  async disableBodyTracking(): Promise<boolean> {
-    return requireRuntime().disableBodyTracking();
-  },
-  async getBodyJoints(): Promise<PicoBodyJoint[] | null> {
-    const joints = await runtime()?.getBodyJoints();
-    if (!joints) return null;
-    return joints.map((j) => ({
-      joint: j.joint,
-      position: vec3(j.position)!,
-      rotation: quat(j.rotation),
-      confidence: j.confidence,
-    }));
-  },
+  // ── Hand tracking ─────────────────────────────────────────────────────────
   async enableHandTracking(): Promise<boolean> {
     return requireRuntime().enableHandTracking();
   },
   async disableHandTracking(): Promise<boolean> {
     return requireRuntime().disableHandTracking();
   },
-  async getHandPose(): Promise<PicoHandPose | null> {
-    const pose = await runtime()?.getHandPose();
-    if (!pose) return null;
-    const side = (s: typeof pose.leftHand) =>
-      s
-        ? {
-            joints: s.joints.map((j) => ({
-              position: vec3(j.position)!,
-              rotation: quat(j.rotation),
-            })),
-            confidence: s.confidence,
-          }
-        : null;
-    return {
-      leftHand: side(pose.leftHand),
-      rightHand: side(pose.rightHand),
-      aimEnabled: pose.aimEnabled,
-    };
-  },
 
-  // ── Spatial ───────────────────────────────────────────────────────────────
-  async isBoundaryVisible(): Promise<boolean | null> {
-    return nn(await runtime()?.isBoundaryVisible());
-  },
-  async setBoundaryVisible(visible: boolean): Promise<boolean> {
-    return requireRuntime().setBoundaryVisible(visible);
-  },
-  async getBoundaryGeometry(): Promise<number[][] | null> {
-    const pts = await runtime()?.getBoundaryGeometry();
-    return pts ? pts.map((p) => [p.x, p.y, p.z]) : null;
-  },
-  async refreshSceneMesh(): Promise<boolean> {
-    return requireRuntime().refreshSceneMesh();
-  },
-  async getSceneMeshTriangleCount(): Promise<number | null> {
-    return nn(await runtime()?.getSceneMeshTriangleCount());
-  },
-  async getDetectedPlanes(): Promise<PicoDetectedPlane[] | null> {
-    const planes = await runtime()?.getDetectedPlanes();
-    if (!planes) return null;
-    return planes.map((p) => ({
-      id: p.id,
-      label: p.label,
-      center: vec3(p.center)!,
-      extent: [p.extent.width, p.extent.height] as [number, number],
-      normal: vec3(p.normal)!,
-    }));
-  },
-  async refreshScene(): Promise<boolean> {
-    return requireRuntime().refreshScene();
-  },
-
-  // ── Controllers, haptics, trackers ────────────────────────────────────────
-  async getControllers(): Promise<PicoController[] | null> {
-    return nn(await runtime()?.getControllers());
-  },
+  // ── Controller haptics ────────────────────────────────────────────────────
   async triggerHaptic(
     hand: 'left' | 'right',
     amplitude: number,
@@ -329,31 +208,10 @@ const ExpoPicoModule = {
   ): Promise<boolean> {
     return requireRuntime().triggerHaptic(hand, amplitude, durationMs);
   },
-  async getMotionTrackers(): Promise<PicoMotionTracker[] | null> {
-    const trackers = await runtime()?.getMotionTrackers();
-    if (!trackers) return null;
-    return trackers.map((t) => ({
-      id: t.id,
-      attachment: t.attachment,
-      connected: t.connected,
-      position: vec3(t.position)!,
-      rotation: quat(t.rotation),
-      batteryPct: t.batteryPct,
-    }));
-  },
 
-  // ── Sensors + spatial audio ───────────────────────────────────────────────
+  // ── Sensors ───────────────────────────────────────────────────────────────
   async getHighRateSensors(): Promise<PicoHighRateSensor[]> {
     return (await runtime()?.getHighRateSensors()) ?? [];
-  },
-  async isSpatialAudioEnabled(): Promise<boolean | null> {
-    return nn(await runtime()?.isSpatialAudioEnabled());
-  },
-  async setSpatialAudioEnabled(enabled: boolean): Promise<boolean> {
-    return requireRuntime().setSpatialAudioEnabled(enabled);
-  },
-  async getHrtfProfile(): Promise<string | null> {
-    return nn(await runtime()?.getHrtfProfile());
   },
 };
 

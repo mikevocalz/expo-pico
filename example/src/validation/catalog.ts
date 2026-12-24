@@ -36,7 +36,7 @@ export const packageCatalog: PackageCatalogEntry[] = [
     maturity: 'beta',
     validationEnvironments: ['non-pico', 'emulator', 'device', 'provisioning'],
     prereleaseReady: 'ready with caveats',
-    stableBlocker: 'async spatial seams remain intentionally deferred',
+    stableBlocker: 'Full Space, window properties and tracking have not run on a headset',
   },
   {
     id: 'account',
