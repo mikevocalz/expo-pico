@@ -17,7 +17,7 @@ here](#what-the-cli-does-not-support-here) lists them with the CLI's own help te
   fake `adb`. Those recordings are in `scripts/pico/fixtures/mocked-device.json`, and every test that
   uses them has "mocked device" in its title. The device content in them is invented.
 - Nothing in this layer has been run against a PICO headset or the PICO emulator. Device
-  classification and `capture screenshot` on hardware are unverified
+  classification, `interact`, `capture screenshot` on hardware, and `perf` metric names are unverified
   until someone runs them on a device. A passing mocked-device test is not device acceptance.
 
 ## Every command
@@ -26,19 +26,22 @@ All commands take `--json` (one JSON document on stdout instead of the text summ
 (print the commands that would run and start nothing) and `--help`. Commands that touch a device
 require `--device SERIAL`; none of them picks a device for you.
 
-| Command           | What it runs                                                                                                                      | Needs a device                 |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `pico:env`        | `java -version`, `adb version`, `pico-cli --version`, `pico-cli doctor --format json`, `node --test scripts/nitro-peers.test.mjs` | no                             |
-| `pico:devices`    | `device list`, then `device info` and `device props --filter ro.build.display.id` per target                                      | no (lists nothing without one) |
-| `pico:project`    | `project detect`, `project compat`                                                                                                | no                             |
-| `pico:build`      | `yarn example:assemble:pico` (`--prebuild` adds `yarn example:prebuild:android`)                                                  | no                             |
-| `pico:install`    | `app install <apk> --device S --replace`                                                                                          | yes                            |
-| `pico:launch`     | `app launch`, then `app info` to confirm a pid                                                                                    | yes                            |
-| `pico:run`        | target check, build, install, launch, log scan                                                                                    | yes                            |
-| `pico:logs`       | `app logcat --package`, `log --buffer crash`                                                                                      | yes, or `--from-file`          |
-| `pico:screenshot` | `capture screenshot`                                                                                                              | yes                            |
-| `pico:compare`    | none; decodes two PNG files                                                                                                       | no                             |
-| `pico:artifact`   | `aapt2 dump xmltree`, `scripts/verify-16kb-alignment.py`                                                                          | no                             |
+| Command              | What it runs                                                                                                                              | Needs a device                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `pico:env`           | `java -version`, `adb version`, `pico-cli --version`, `pico-cli doctor --format json`, `node --test scripts/nitro-peers.test.mjs`         | no                             |
+| `pico:devices`       | `device list`, then `device info` and `device props --filter ro.build.display.id` per target                                              | no (lists nothing without one) |
+| `pico:project`       | `project detect`, `project compat`                                                                                                        | no                             |
+| `pico:build`         | `yarn example:assemble:pico` (`--prebuild` adds `yarn example:prebuild:android`)                                                          | no                             |
+| `pico:install`       | `app install <apk> --device S --replace`                                                                                                  | yes                            |
+| `pico:launch`        | `app launch`, then `app info` to confirm a pid                                                                                            | yes                            |
+| `pico:run`           | target check, build, install, launch, log scan                                                                                            | yes                            |
+| `pico:logs`          | `app logcat --package`, `log --buffer crash`                                                                                              | yes, or `--from-file`          |
+| `pico:screenshot`    | `capture screenshot`                                                                                                                      | yes                            |
+| `pico:compare`       | none; decodes two PNG files                                                                                                               | no                             |
+| `pico:artifact`      | `aapt2 dump xmltree`, `scripts/verify-16kb-alignment.py`                                                                                  | no                             |
+| `pico:perf`          | `perf doctor check`, `perf trace record`, `perf daemon`, `perf trace load`, `perf trace analysis frame.appOverview`, `perf session close` | yes, or `--metrics`            |
+| `pico:accessibility` | `interact query`                                                                                                                          | yes                            |
+| `pico:interact`      | `interact act`, `interact query`, `capture screenshot`                                                                                    | yes                            |
 
 `pico:doctor` and `pico:capture` still go through the older wrapper, `scripts/pico-cli.mjs`.
 
@@ -225,13 +228,73 @@ With an APK present it checks:
 
 CI runs it on the APK the `example-android-pico` job builds.
 
+### perf
+
+```sh
+yarn pico:perf --device SERIAL --duration 30 --save-baseline perf/baseline.json
+yarn pico:perf --device SERIAL --duration 30 --baseline perf/baseline.json
+yarn pico:perf --metrics artifacts/pico-perf/perf-metrics.json --baseline perf/baseline.json
+```
+
+A recording runs `perf doctor check --tool tps`, `perf trace record` (standard Perfetto), starts the
+perf daemon if it is not running, `perf trace load --spatial-diagnose false`, `perf trace analysis
+frame.appOverview`, then closes the session and stops the daemon if this run started it. The numbers
+in the CLI's analysis tables become `name: value` metrics in `perf-metrics.json`.
+
+With `--baseline`, a metric that moved more than `--max-regression-pct` (default 10) in the worse
+direction exits 1. Direction comes from the metric name (`fps` up is good; durations, jank and counts
+up is bad). A metric whose direction the layer cannot tell is listed as `changed` and fails only with
+`--strict`. The CLI's column names were not observable without a real trace, so check the first
+baseline by hand before trusting the direction rule.
+
+```
+$ yarn pico:perf --device absent-1
+pico:perf: perf-tools-missing (exit 3)
+  trace_processor_shell is not installed (Doctor check failed). Install it once with: npx --yes @picoxr/pico-cli@1.0.0 perf doctor install --tool tps
+```
+
+### accessibility
+
+`yarn pico:accessibility --device SERIAL` runs `interact query` on the foreground app and exits 1 on:
+
+- `unlabeled-interactive`: a control with actions and no name.
+- `no-accessible-controls`: the tree is empty.
+- `partial-tree`: the CLI says the snapshot is partial.
+
+`interact query` reads Android accessibility nodes through the ROM's `uiautomator spatial` service.
+It sees React Native views in the app's 2D panel. It does not see objects inside Viro's GL scene,
+which have no accessibility nodes. A ROM without that service answers `ROM_BACKEND_UNAVAILABLE`, which
+this layer reports as `unsupported-on-this-rom` with exit 6.
+
+`--mode contract` and `--mode scene` return `unsupported-for-expo-viro` with exit 6; see below.
+
+### interact
+
+```json
+{
+  "steps": [
+    { "tap": { "text": "Enter scene", "role": "Button" } },
+    { "type": { "text": "Room code", "value": "abc" } },
+    { "wait": 500 },
+    { "assertText": "Lobby" },
+    { "screenshot": "lobby.png" }
+  ]
+}
+```
+
+`yarn pico:interact --device SERIAL --script flow.json` validates the whole file first, then runs the
+steps in order: `tap` and `type` through `interact act` (`click`, `set_text`), `assertText` through
+`interact query --text`, `screenshot` through `capture screenshot` into `--out`. It stops at the
+first failing step; a failed `assertText` exits 1 with `assertion-failed`. Targets are matched by
+visible text and role, never by coordinates.
+
 ## Targets
 
-| Target                    | XR mode     | What it can show                                             |
-| ------------------------- | ----------- | ------------------------------------------------------------ |
-| PICO OS 5 headset         | `pico-os5`  | the shipping OpenXR path: install, launch, logs, screenshots |
-| PICO OS 6 (Swan) emulator | `pico-swan` | the Swan build starts and its panel UI works                 |
-| PICO OS 6 headset         | `pico-swan` | the Swan build on hardware                                   |
+| Target                    | XR mode     | What it can show                                                   |
+| ------------------------- | ----------- | ------------------------------------------------------------------ |
+| PICO OS 5 headset         | `pico-os5`  | the shipping OpenXR path: install, launch, logs, screenshots, perf |
+| PICO OS 6 (Swan) emulator | `pico-swan` | the Swan build starts and its panel UI works                       |
+| PICO OS 6 headset         | `pico-swan` | the Swan build on hardware                                         |
 
 An emulator run says nothing about a headset. Tracking, controller input, passthrough, the PICO
 OpenXR runtime's real frame timing, thermal behaviour and the entitlement check
@@ -243,8 +306,8 @@ OS 5 headset with `pico-swan` or an emulator with `pico-os5`, so one cannot stan
 | CLI family                                                        | Its own help text                                                                                                 | Here                                                             |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `project configure --platform <spatial\|unity>`                   | "Install the platform plugin and Knowledge selection into the project"                                            | refused, exit 6                                                  |
-| `accessibility contract\|inventory\|project-audit\|runtime-audit` | "Author and verify Contract-driven accessibility for Spatial apps"                                                | not wrapped                                                      |
-| `scene-inspector`                                                 | "Inspect live EC data, follow changes, and export Spatial scenes"; attaches to "a debuggable Spatial app"         | not wrapped                                                      |
+| `accessibility contract\|inventory\|project-audit\|runtime-audit` | "Author and verify Contract-driven accessibility for Spatial apps"                                                | `pico:accessibility --mode contract` exits 6                     |
+| `scene-inspector`                                                 | "Inspect live EC data, follow changes, and export Spatial scenes"; attaches to "a debuggable Spatial app"         | `pico:accessibility --mode scene` exits 6                        |
 | `project compat`                                                  | "Check project, installed tool, and PICO runtime version compatibility"; its checks look for a Spatial SDK series | runs, reported as not applicable                                 |
 | `capture camera`                                                  | "Move, observe, track, inspect, or reset the camera independently of capture"                                     | reachable only through `pico:screenshot --camera-text`; untested |
 
@@ -271,13 +334,15 @@ keeps the CLI's home directory in a temporary folder.
 
 ## Troubleshooting
 
-| Symptom                                 | Cause and fix                                                                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `pico:env` exits 3 on `pico-cli-doctor` | `pico-cli setup` has not run for this user. Run it yourself once, or pass `--allow-doctor-failure`. The layer never runs setup. |
-| exit 4 `ambiguous-device`               | several targets are online; pass `--device SERIAL`                                                                              |
-| exit 4 `device-not-found`               | the serial is not in `adb devices`; check the cable, developer mode and the authorization prompt in the headset                 |
-| `pico:launch` exits 1 `not-running`     | the app died at start; run `yarn pico:logs --device SERIAL --fail-on-error`                                                     |
-| `pico:screenshot` exits 1 `blank-frame` | the display is asleep or the scene has not rendered; wake the headset and retry                                                 |
-| `pico:compare` says the file is a JPEG  | a headset capture without `--spatial`; capture to a `.png` path with `--spatial --size WxH` or convert it                       |
-| `pico:artifact` exits 3 `tool-missing`  | no `aapt2` under `$ANDROID_HOME/build-tools`                                                                                    |
-| exit 5 `cli-failed`                     | the PICO CLI's own message is in the summary; rerun with `--json` for its error code                                            |
+| Symptom                                  | Cause and fix                                                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `pico:env` exits 3 on `pico-cli-doctor`  | `pico-cli setup` has not run for this user. Run it yourself once, or pass `--allow-doctor-failure`. The layer never runs setup. |
+| exit 4 `ambiguous-device`                | several targets are online; pass `--device SERIAL`                                                                              |
+| exit 4 `device-not-found`                | the serial is not in `adb devices`; check the cable, developer mode and the authorization prompt in the headset                 |
+| `pico:launch` exits 1 `not-running`      | the app died at start; run `yarn pico:logs --device SERIAL --fail-on-error`                                                     |
+| `pico:screenshot` exits 1 `blank-frame`  | the display is asleep or the scene has not rendered; wake the headset and retry                                                 |
+| `pico:compare` says the file is a JPEG   | a headset capture without `--spatial`; capture to a `.png` path with `--spatial --size WxH` or convert it                       |
+| `pico:artifact` exits 3 `tool-missing`   | no `aapt2` under `$ANDROID_HOME/build-tools`                                                                                    |
+| `pico:perf` exits 3 `perf-tools-missing` | install `trace_processor_shell` with the command in the message                                                                 |
+| exit 6 `unsupported-on-this-rom`         | the ROM has no `uiautomator spatial` service; `interact` cannot run on it                                                       |
+| exit 5 `cli-failed`                      | the PICO CLI's own message is in the summary; rerun with `--json` for its error code                                            |
