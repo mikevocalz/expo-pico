@@ -2,6 +2,8 @@
 
 For native Viro rendering on PICO, see the [Viro + Expo-PICO integration guide](docs/VIRO-PICO-INTEGRATION.md), including the PICO flavor and PICO CLI workflows.
 
+For device, build, log, screenshot and APK checks from the command line or CI, see [PICO CLI automation](docs/PICO-CLI-AUTOMATION.md).
+
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/pico-wordmark-dark.svg">
   <img src="./docs/assets/pico-wordmark-light.svg" alt="PICO" height="34">
 </picture>

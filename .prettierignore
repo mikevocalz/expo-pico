@@ -28,3 +28,6 @@ package-lock.json
 vendor/
 .vendor/
 patches/
+
+# PICO CLI output recorded verbatim, one payload per line.
+scripts/pico/fixtures/

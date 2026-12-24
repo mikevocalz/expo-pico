@@ -153,7 +153,9 @@ export const withPicoAndroidManifest: ConfigPlugin<ResolvedPicoOptions> = (confi
   return config;
 };
 
-function buildPicoManifest(options: ResolvedPicoOptions): AndroidConfig.Manifest.AndroidManifest {
+export function buildPicoManifest(
+  options: ResolvedPicoOptions
+): AndroidConfig.Manifest.AndroidManifest {
   const effectiveProfile = resolveTargetProfile(options);
 
   const manifest: AndroidConfig.Manifest.AndroidManifest = {
@@ -216,7 +218,7 @@ function buildPicoManifest(options: ResolvedPicoOptions): AndroidConfig.Manifest
 
   const application: any = {
     $: {
-      'android:allowBackup': 'false',
+      'android:allowBackup': String(options.allowBackup),
       'tools:replace': 'android:allowBackup',
     },
     'meta-data': [],

@@ -11,7 +11,7 @@
 #include <ExpoPicoSpatial/private/JCallback_void_GazePose.hpp>
 #include <ExpoPicoSpatial/private/JCallback_void_SceneMeshRaw.hpp>
 #include <ExpoPicoSpatial/private/JCallback_void_std__unordered_map_std__string__double_.hpp>
-#include <ExpoPicoSpatial/private/JCallback_void_std__vector_SpatialBodyJoint_.hpp>
+#include <ExpoPicoSpatial/private/JCallback_void_std__vector_SpatialBodyJoint__double.hpp>
 
 namespace margelo::nitro::expopico::spatial {
   void registerAllNatives() {
@@ -19,7 +19,7 @@ namespace margelo::nitro::expopico::spatial {
     margelo::nitro::expopico::spatial::JCallback_void_GazePose::registerNatives();
     margelo::nitro::expopico::spatial::JCallback_void_SceneMeshRaw::registerNatives();
     margelo::nitro::expopico::spatial::JCallback_void_std__unordered_map_std__string__double_::registerNatives();
-    margelo::nitro::expopico::spatial::JCallback_void_std__vector_SpatialBodyJoint_::registerNatives();
+    margelo::nitro::expopico::spatial::JCallback_void_std__vector_SpatialBodyJoint__double::registerNatives();
 
     HybridClassRegistry::registerHybridClass("expopico.spatial.PicoSpatial", JHybridPicoSpatialSpec::Class::get());
   }
