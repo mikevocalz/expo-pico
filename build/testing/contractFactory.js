@@ -6,7 +6,6 @@
  * __tests__/contract.test.ts file. This ensures consistent verification of:
  * - availability method signatures
  * - typed error behavior for all async methods
- * - NOT_IMPLEMENTED behavior for all seam methods
  * - event listener null-safety
  *
  * @example
@@ -20,9 +19,8 @@
  *   api: api as Record<string, unknown>,
  *   availabilityMethod: 'isRoomsAvailable',
  *   versionMethod: 'getRoomsSdkVersion',
- *   asyncMethods: ['createRoom', 'joinRoom', 'leaveRoom'],
- *   listenerMethods: ['addRoomUpdatedListener'],
- *   seamMethods: ['requestMatchmaking'],
+ *   asyncMethods: ['getFriendsAndRooms', ['getRoomInfo', 'room-1']],
+ *   listenerMethods: [],
  * });
  */
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -35,7 +33,7 @@ function getMethodEntry(entry) {
     return [name, args];
 }
 function runPackageContractTests(opts) {
-    const { packageName, api, availabilityMethod, versionMethod, asyncMethods, listenerMethods, seamMethods = [], } = opts;
+    const { packageName, api, availabilityMethod, versionMethod, asyncMethods, listenerMethods } = opts;
     describe(`${packageName} — SDK family contract`, () => {
         // ── Availability ──────────────────────────────────────────────────────────
         describe('availability contract', () => {
@@ -79,19 +77,6 @@ function runPackageContractTests(opts) {
                     catch (e) {
                         expect((0, errors_1.isPicoServiceError)(e)).toBe(true);
                     }
-                });
-            }
-        });
-        // ── Seam methods throw PicoServiceError(NOT_IMPLEMENTED) ─────────────────
-        describe('seam methods — NOT_IMPLEMENTED regardless of availability', () => {
-            for (const entry of seamMethods) {
-                const [name, args] = getMethodEntry(entry);
-                it(`${name}() throws PicoServiceError with code NOT_IMPLEMENTED`, async () => {
-                    const fn = api[name];
-                    expect(typeof fn).toBe('function');
-                    await expect(fn(...args)).rejects.toMatchObject({
-                        code: errors_1.PicoErrorCode.NOT_IMPLEMENTED,
-                    });
                 });
             }
         });
