@@ -183,6 +183,26 @@ describe('wrapNativeCall', () => {
     });
   });
 
+  it.each([
+    [
+      'java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now',
+      'SERVICE_UNAVAILABLE',
+    ],
+    [
+      'java.lang.UnsupportedOperationException: NOT_SUPPORTED: no ViroViewOpenXR.triggerHaptic',
+      'NOT_SUPPORTED',
+    ],
+    [
+      'java.lang.IllegalArgumentException: INVALID_ARGUMENT: durationMs must be above 0',
+      'INVALID_ARGUMENT',
+    ],
+    ['java.lang.IllegalStateException: NOT_A_PICO_CODE: text', 'UNKNOWN'],
+  ])('reads the error code a native message starts with: %s', async (message, code) => {
+    await expect(
+      wrapNativeCall('@expo-pico/core', 'triggerHaptic', Promise.reject(new Error(message)))
+    ).rejects.toMatchObject({ code });
+  });
+
   it('keeps a recognized structured code ahead of message classification', async () => {
     await expect(
       wrapNativeCall(

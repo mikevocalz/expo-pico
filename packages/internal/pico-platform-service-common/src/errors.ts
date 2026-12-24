@@ -119,10 +119,19 @@ export function invalidArgumentError(
 }
 
 /**
+ * A Nitro Kotlin rejection arrives as a plain Error whose message is the
+ * Throwable's `toString()`: an optional `java.lang.<Exception>: `, then the
+ * text the native code wrote. Native code that has a PicoErrorCode starts that
+ * text with `<CODE>: `.
+ */
+const NATIVE_MESSAGE_CODE = /^(?:java\.lang\.\w+: )?([A-Z_]+): /;
+
+/**
  * Normalizes a native module rejection into a typed PicoServiceError.
- * Maps known PicoErrorCode strings. Nitro Kotlin rejections can arrive as
- * plain Error objects, so preserve the explicit NOT_IMPLEMENTED prefix used
- * by unfinished native APIs when there is no recognized structured code.
+ * Maps known PicoErrorCode strings. When the rejection carries no recognized
+ * structured code, a PicoErrorCode prefix on the message supplies it, for
+ * example `NOT_IMPLEMENTED: ` from an unfinished native API or
+ * `SERVICE_UNAVAILABLE: ` from an XR call made outside the immersive scene.
  */
 export function nativeRejectionError(
   pkg: string,
@@ -130,12 +139,12 @@ export function nativeRejectionError(
   nativeCode: string,
   nativeMessage: string
 ): PicoServiceError {
-  const explicitCode =
-    (PicoErrorCode as Record<string, PicoErrorCode>)[nativeCode] ?? PicoErrorCode.UNKNOWN;
+  const codes: Partial<Record<string, PicoErrorCode>> = PicoErrorCode;
+  const explicitCode = codes[nativeCode] ?? PicoErrorCode.UNKNOWN;
+  const messageCode = codes[NATIVE_MESSAGE_CODE.exec(nativeMessage)?.[1] ?? ''];
   const code =
-    explicitCode === PicoErrorCode.UNKNOWN &&
-    /^(?:java\.lang\.IllegalStateException: )?NOT_IMPLEMENTED:/.test(nativeMessage)
-      ? PicoErrorCode.NOT_IMPLEMENTED
+    explicitCode === PicoErrorCode.UNKNOWN && messageCode !== undefined
+      ? messageCode
       : explicitCode;
   return new PicoServiceError({
     code,
