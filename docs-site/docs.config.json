@@ -198,6 +198,11 @@
           "nav": "ADR 0001: spatial shell"
         },
         {
+          "slug": "adr-0002-scene-selector",
+          "source": "docs/adr/0002-scene-selector-and-three-scenes.md",
+          "nav": "ADR 0002: scene selector"
+        },
+        {
           "slug": "contributing",
           "source": "CONTRIBUTING.md"
         }
