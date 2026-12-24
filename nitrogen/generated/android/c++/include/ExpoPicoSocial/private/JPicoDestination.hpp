@@ -11,6 +11,8 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::expopico::social {
 
@@ -20,9 +22,9 @@ namespace margelo::nitro::expopico::social {
   struct JPicoDestination final : public jni::JavaClass<JPicoDestination> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/social/PicoDestination;";
 
-    static jni::local_ref<JPicoDestination> create(jni::alias_ref<jni::JString> apiName, jni::alias_ref<jni::JString> displayName, jni::alias_ref<jni::JString> deepLinkMessage) {
+    static jni::local_ref<JPicoDestination> create(jni::alias_ref<jni::JString> apiName, jni::alias_ref<JOptional<jni::JString>> displayName, jni::alias_ref<JOptional<jni::JString>> deepLinkMessage) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JPicoDestination(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>)>("fromCpp");
+      static const auto create = clazz->getStaticMethod<JPicoDestination(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
       return create(clazz, apiName, displayName, deepLinkMessage);
     }
 
@@ -31,13 +33,13 @@ namespace margelo::nitro::expopico::social {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDisplayName() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("displayName");
+    jni::local_ref<JOptional<jni::JString>> getDisplayName() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("displayName");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDeepLinkMessage() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("deepLinkMessage");
+    jni::local_ref<JOptional<jni::JString>> getDeepLinkMessage() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("deepLinkMessage");
       return getFieldValue(field);
     }
   };

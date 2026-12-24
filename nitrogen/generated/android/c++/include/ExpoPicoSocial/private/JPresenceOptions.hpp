@@ -9,7 +9,8 @@
 
 #include <fbjni/fbjni.h>
 #include <NitroModules/JSIConverter.hpp>
-#include <ExpoPicoSocial/private/JPresenceStatus.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
@@ -23,24 +24,34 @@ namespace margelo::nitro::expopico::social {
   struct JPresenceOptions final : public jni::JavaClass<JPresenceOptions> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/social/PresenceOptions;";
 
-    static jni::local_ref<JPresenceOptions> create(jni::alias_ref<JPresenceStatus> status, jni::alias_ref<JOptional<jni::JString>> richText, jni::alias_ref<JOptional<jni::JString>> destinationApiName) {
+    static jni::local_ref<JPresenceOptions> create(jboolean isJoinable, jni::alias_ref<JOptional<jni::JString>> destinationApiName, jni::alias_ref<JOptional<jni::JString>> lobbySessionId, jni::alias_ref<JOptional<jni::JString>> matchSessionId, jni::alias_ref<JOptional<jni::JString>> extra) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JPresenceOptions(jni::alias_ref<JPresenceStatus>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
-      return create(clazz, status, richText, destinationApiName);
+      static const auto create = clazz->getStaticMethod<JPresenceOptions(jboolean, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, isJoinable, destinationApiName, lobbySessionId, matchSessionId, extra);
     }
 
-    jni::local_ref<JPresenceStatus> getStatus() const {
-      static const auto field = javaClassStatic()->getField<JPresenceStatus>("status");
-      return getFieldValue(field);
-    }
-
-    jni::local_ref<JOptional<jni::JString>> getRichText() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("richText");
+    jboolean getIsJoinable() const {
+      static const auto field = javaClassStatic()->getField<jboolean>("isJoinable");
       return getFieldValue(field);
     }
 
     jni::local_ref<JOptional<jni::JString>> getDestinationApiName() const {
       static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("destinationApiName");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getLobbySessionId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("lobbySessionId");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getMatchSessionId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("matchSessionId");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getExtra() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("extra");
       return getFieldValue(field);
     }
   };

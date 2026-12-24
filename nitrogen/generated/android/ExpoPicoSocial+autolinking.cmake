@@ -16,7 +16,6 @@ target_sources(ExpoPicoSocial PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_PicoLaunchDetails.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JDestinationListResult.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFriendListResult.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFriendRequest.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFriendshipStatus.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoSocialSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JInvitableUsersResult.cpp"
@@ -27,9 +26,9 @@ target_sources(ExpoPicoSocial PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoLaunchResult.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPicoLaunchType.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPresenceOptions.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPresenceStatus.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSentInvite.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSentInviteListResult.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSocialPageCursor.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSocialUser.cpp"
 )
 

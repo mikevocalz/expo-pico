@@ -22,23 +22,18 @@ data class InviteOptions(
   val destinationApiName: String,
   @DoNotStrip
   @Keep
-  val userIds: Array<String>,
-  @DoNotStrip
-  @Keep
-  val data: Map<String, String>?
+  val userIds: Array<String>
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is InviteOptions) return false
     return this.destinationApiName == other.destinationApiName
       && this.userIds.contentDeepEquals(other.userIds)
-      && (this.data == null && other.data == null || this.data != null && other.data != null && this.data == other.data)
   }
 
   override fun hashCode(): Int {
     var result = this.destinationApiName.hashCode()
     result = 31 * result + this.userIds.contentDeepHashCode()
-    result = 31 * result + (if (this.data != null) this.data.hashCode() else 0)
     return result
   }
 
@@ -50,8 +45,8 @@ data class InviteOptions(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(destinationApiName: String, userIds: Array<String>, data: Map<String, String>?): InviteOptions {
-      return InviteOptions(destinationApiName, userIds, data)
+    private fun fromCpp(destinationApiName: String, userIds: Array<String>): InviteOptions {
+      return InviteOptions(destinationApiName, userIds)
     }
   }
 }

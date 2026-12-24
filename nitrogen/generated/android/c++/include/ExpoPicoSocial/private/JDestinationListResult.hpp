@@ -12,8 +12,7 @@
 #include <ExpoPicoSocial/private/JPicoDestination.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
+#include <ExpoPicoSocial/private/JSocialPageCursor.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 
@@ -25,10 +24,10 @@ namespace margelo::nitro::expopico::social {
   struct JDestinationListResult final : public jni::JavaClass<JDestinationListResult> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/social/DestinationListResult;";
 
-    static jni::local_ref<JDestinationListResult> create(jni::alias_ref<jni::JArrayClass<JPicoDestination>> destinations, jni::alias_ref<JOptional<jni::JString>> nextPageToken) {
+    static jni::local_ref<JDestinationListResult> create(jni::alias_ref<jni::JArrayClass<JPicoDestination>> destinations, jni::alias_ref<JOptional<JSocialPageCursor>> nextCursor) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JDestinationListResult(jni::alias_ref<jni::JArrayClass<JPicoDestination>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
-      return create(clazz, destinations, nextPageToken);
+      static const auto create = clazz->getStaticMethod<JDestinationListResult(jni::alias_ref<jni::JArrayClass<JPicoDestination>>, jni::alias_ref<JOptional<JSocialPageCursor>>)>("fromCpp");
+      return create(clazz, destinations, nextCursor);
     }
 
     jni::local_ref<jni::JArrayClass<JPicoDestination>> getDestinations() const {
@@ -36,8 +35,8 @@ namespace margelo::nitro::expopico::social {
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<jni::JString>> getNextPageToken() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("nextPageToken");
+    jni::local_ref<JOptional<JSocialPageCursor>> getNextCursor() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JSocialPageCursor>>("nextCursor");
       return getFieldValue(field);
     }
   };

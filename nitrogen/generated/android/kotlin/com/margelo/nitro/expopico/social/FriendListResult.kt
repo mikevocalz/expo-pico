@@ -22,23 +22,18 @@ data class FriendListResult(
   val friends: Array<SocialUser>,
   @DoNotStrip
   @Keep
-  val nextPageToken: String?,
-  @DoNotStrip
-  @Keep
-  val totalCount: Double
+  val nextCursor: SocialPageCursor?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is FriendListResult) return false
     return this.friends.contentDeepEquals(other.friends)
-      && (this.nextPageToken == null && other.nextPageToken == null || this.nextPageToken != null && other.nextPageToken != null && this.nextPageToken == other.nextPageToken)
-      && this.totalCount.toBits() == other.totalCount.toBits()
+      && (this.nextCursor == null && other.nextCursor == null || this.nextCursor != null && other.nextCursor != null && this.nextCursor == other.nextCursor)
   }
 
   override fun hashCode(): Int {
     var result = this.friends.contentDeepHashCode()
-    result = 31 * result + (if (this.nextPageToken != null) this.nextPageToken.hashCode() else 0)
-    result = 31 * result + this.totalCount.hashCode()
+    result = 31 * result + (if (this.nextCursor != null) this.nextCursor.hashCode() else 0)
     return result
   }
 
@@ -50,8 +45,8 @@ data class FriendListResult(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(friends: Array<SocialUser>, nextPageToken: String?, totalCount: Double): FriendListResult {
-      return FriendListResult(friends, nextPageToken, totalCount)
+    private fun fromCpp(friends: Array<SocialUser>, nextCursor: SocialPageCursor?): FriendListResult {
+      return FriendListResult(friends, nextCursor)
     }
   }
 }

@@ -13,10 +13,6 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <NitroModules/JNIConverter+Map.hpp>
-#include <NitroModules/JSIConverter+JMap.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::expopico::social {
 
@@ -26,10 +22,10 @@ namespace margelo::nitro::expopico::social {
   struct JInviteOptions final : public jni::JavaClass<JInviteOptions> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/social/InviteOptions;";
 
-    static jni::local_ref<JInviteOptions> create(jni::alias_ref<jni::JString> destinationApiName, jni::alias_ref<jni::JArrayClass<jni::JString>> userIds, jni::alias_ref<JOptional<jni::JMap<jni::JString, jni::JString>>> data) {
+    static jni::local_ref<JInviteOptions> create(jni::alias_ref<jni::JString> destinationApiName, jni::alias_ref<jni::JArrayClass<jni::JString>> userIds) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JInviteOptions(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JArrayClass<jni::JString>>, jni::alias_ref<JOptional<jni::JMap<jni::JString, jni::JString>>>)>("fromCpp");
-      return create(clazz, destinationApiName, userIds, data);
+      static const auto create = clazz->getStaticMethod<JInviteOptions(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JArrayClass<jni::JString>>)>("fromCpp");
+      return create(clazz, destinationApiName, userIds);
     }
 
     jni::local_ref<jni::JString> getDestinationApiName() const {
@@ -39,11 +35,6 @@ namespace margelo::nitro::expopico::social {
 
     jni::local_ref<jni::JArrayClass<jni::JString>> getUserIds() const {
       static const auto field = javaClassStatic()->getField<jni::JArrayClass<jni::JString>>("userIds");
-      return getFieldValue(field);
-    }
-
-    jni::local_ref<JOptional<jni::JMap<jni::JString, jni::JString>>> getData() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JMap<jni::JString, jni::JString>>>("data");
       return getFieldValue(field);
     }
   };
