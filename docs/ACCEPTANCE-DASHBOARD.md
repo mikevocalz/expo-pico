@@ -23,7 +23,7 @@ lower status.
 
 | #   | Item                         | Status                                                | Evidence in one line                                                                                                                           |
 | --- | ---------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | PICO CLI 1.0 integration     | GREEN — implemented and verified                      | One pin, `@picoxr/pico-cli@1.0.0`; CI runs the real CLI's `--help` for every subcommand and flag the scripts pass                              |
+| 1   | PICO CLI 1.0 integration     | GREEN — implemented and verified                      | One pin, `@picoxr/pico-cli@1.0.1`; CI runs the real CLI's `--help` for every subcommand and flag the scripts pass                              |
 | 2   | Official agent skills        | GREEN — implemented and verified                      | CI installs the pack with `pico-cli setup` into an empty home and finds all 12 skills for three hosts                                          |
 | 3   | Device management            | YELLOW — implemented but awaiting external validation | `pico:devices` is unit-tested against a mocked device; the classification rule has not met a headset                                           |
 | 4   | Build/install/launch         | YELLOW — implemented but awaiting external validation | Split: CI builds the APK; install and launch are mocked-device tests only                                                                      |
@@ -34,7 +34,7 @@ lower status.
 | 9   | Accessibility                | RED — incomplete or failing                           | Split: the panel tree audit is implemented (mocked-device tests); contract mode is refused with exit 6 and nothing replaces it                 |
 | 10  | App Function                 | YELLOW — implemented but awaiting external validation | Plugin, JS API and CLI are unit-tested and the Kotlin compiles in CI; no function has been registered or called on a ROM                       |
 | 11  | Scene Inspector              | RED — incomplete or failing                           | No scene inspection exists for this app; `--mode scene` returns a typed refusal, exit 6                                                        |
-| 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.3`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                               |
+| 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.7`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                               |
 | 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                              |
 | 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | `@reactvision/react-viro@3.6.0` builds and its bridge has JVM tests; nothing has rendered on a headset at this version                         |
 | 15  | Native Android configuration | GREEN — implemented and verified                      | Plugin tests, Gradle guard tests and manifest checks on the built APKs all pass in CI                                                          |
@@ -74,7 +74,7 @@ All from run [51510521883](https://github.com/mikevocalz/expo-pico/actions/runs/
 
 GREEN — implemented and verified
 
-- Exists: the pin `PICO_CLI_PACKAGE = '@picoxr/pico-cli@1.0.0'` in `scripts/pico-cli.mjs`, shared
+- Exists: the pin `PICO_CLI_PACKAGE = '@picoxr/pico-cli@1.0.1'` in `scripts/pico-cli.mjs`, shared
   by `scripts/pico/core.mjs` and `scripts/pico/skills.mjs`; the `pico:*` scripts in `package.json`;
   the table of every subcommand and flag the layer passes, `scripts/pico/contract.mjs`.
 - Tests: `scripts/pico-cli.test.mjs` (one pin across the wrapper, root scripts and docs),
@@ -262,11 +262,14 @@ GREEN — implemented and verified
 GREEN covers install, prebuild, typecheck and the native build. Running on a headset is items 14
 and 18.
 
-- Exists: `expo@~59.0.3`, `react-native@0.89.1` and `react@19.3.0` in `example/package.json`, with
+- Exists: `expo@~59.0.7`, `react-native@0.89.1` and `react@19.3.0` in `example/package.json`, with
   every workspace that names one of them held to the same version by the pin check in
   `scripts/pico/env.mjs`; `expo-horizon-core@59.0.0`.
 - Tests: `scripts/pico/automation.test.mjs` ("framework pins in this checkout are consistent"),
   `scripts/android-patches.test.mjs`, the jest suites under `packages/*/`.
+- Also tested: `scripts/dependency-invariants.test.mjs` (in `yarn test:scripts`) fails when workspaces
+  sit on different Expo SDK majors or the example breaks a peer range of an `@expo-pico` package it
+  installs.
 - Evidence: [#55](https://github.com/mikevocalz/expo-pico/pull/55)
   [`a260ed8c`](https://github.com/mikevocalz/expo-pico/commit/a260ed8c); jobs [verify][verify],
   [example-android][android], [example-android-pico][pico],
@@ -286,6 +289,8 @@ GREEN covers code generation, peer ranges and the native compile and link. The p
 - Tests: `scripts/nitro-peers.test.mjs`,
   `packages/expo-pico-core/__tests__/withPicoNitroModules.test.ts`,
   `yarn audit:native-bridge:strict`.
+- Also tested: `scripts/dependency-invariants.test.mjs` fails when `yarn.lock` resolves more than one
+  version of a package that must be single, or workspaces disagree on an external dependency.
 - Evidence: [#53](https://github.com/mikevocalz/expo-pico/pull/53)
   [`28ed3063`](https://github.com/mikevocalz/expo-pico/commit/28ed3063); jobs [verify][verify],
   [example-android][android] and [example-android-pico][pico].
@@ -323,14 +328,16 @@ GREEN — implemented and verified
 - Tests: the `withPico*.test.ts` suites in `packages/expo-pico-core/__tests__/`, the Gradle guard
   tests (`packages/expo-pico-core/scripts/test-gradle-guards.sh`), the `aapt2` manifest checks in
   `.github/workflows/ci.yml`, and `pico:artifact` (`scripts/pico/artifact.mjs`).
+- Also tested: `scripts/dependency-invariants.test.mjs` holds the Gradle fallbacks to the React Native
+  version catalog, the CI NDK to the catalog's NDK, `compileSdk` to what the App Function service
+  needs, and each `compileOnly` SDK version to the one the config plugin adds.
 - Evidence: [#64](https://github.com/mikevocalz/expo-pico/pull/64)
   [`56dda824`](https://github.com/mikevocalz/expo-pico/commit/56dda824),
   [#66](https://github.com/mikevocalz/expo-pico/pull/66)
   [`37d32f6c`](https://github.com/mikevocalz/expo-pico/commit/37d32f6c); jobs [verify][verify],
   [example-android][android] and [example-android-pico][pico].
-- Missing: nothing that a build can show. Two PICO loader libraries
-  (`libpxrplatformloader.so`, `libpxrplatformloader4j.so`) are allowlisted in the 16 KB alignment
-  check; see [PPS-16KB-BLOCKER.md](./PPS-16KB-BLOCKER.md). CI builds the `pico-os5` XR mode only;
+- Missing: nothing that a build can show. One PICO loader library,
+  `libpxrplatformloader4j.so`, is 4 KB aligned and allowlisted in the 16 KB alignment check; see [PPS-16KB-BLOCKER.md](./PPS-16KB-BLOCKER.md). CI builds the `pico-os5` XR mode only;
   no job sets `PICO_XR_MODE=pico-swan`.
 
 ## 16. Automated tests

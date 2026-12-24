@@ -287,7 +287,7 @@ const tools = (command) =>
     : { status: 0, stdout: 'Android Debug Bridge version 1.0.41\n', stderr: '' };
 const envReplies = {
   doctor: recorded.doctorFailed,
-  '--version': 'pico-cli/1.0.0 (public) linux-x64 node-v22.18.0\n',
+  '--version': 'pico-cli/1.0.1 (public) linux-x64 node-v22.18.0\n',
 };
 
 function png() {

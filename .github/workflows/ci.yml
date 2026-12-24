@@ -131,7 +131,7 @@ jobs:
         run: |
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           command -v sdkmanager >/dev/null && SDKMANAGER=sdkmanager
-          yes | "$SDKMANAGER" "ndk;27.1.12297006" "cmake;3.22.1"
+          yes | "$SDKMANAGER" "ndk;28.2.13676358" "cmake;3.22.1"
       - name: Packaged app installs and survives clean prebuilds
         if: matrix.package-manager == 'npm'
         run: node scripts/smoke-release-consumer.mjs --releases "$RUNNER_TEMP/release-branches" --package-manager npm
@@ -161,7 +161,7 @@ jobs:
         run: node --test scripts/pico/skills.test.mjs
       - name: The pinned CLI still offers the non-interactive setup the installer uses
         run: |
-          npx --yes @picoxr/pico-cli@1.0.0 setup --help > "$RUNNER_TEMP/setup-help.txt"
+          npx --yes @picoxr/pico-cli@1.0.1 setup --help > "$RUNNER_TEMP/setup-help.txt"
           cat "$RUNNER_TEMP/setup-help.txt"
           for flag in '--agent-tool' '--region' '--yes' '--format'; do
             grep -q -- "$flag" "$RUNNER_TEMP/setup-help.txt"
@@ -242,7 +242,7 @@ jobs:
         run: |
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           command -v sdkmanager >/dev/null && SDKMANAGER=sdkmanager
-          yes | "$SDKMANAGER" "ndk;27.1.12297006" "cmake;3.22.1"
+          yes | "$SDKMANAGER" "ndk;28.2.13676358" "cmake;3.22.1"
       - run: yarn example:prebuild:android
       - run: yarn example:assemble:mobile
       # No PICO_APP_ID in this job. The pico flavor must still be generated
@@ -319,7 +319,7 @@ jobs:
         run: |
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           command -v sdkmanager >/dev/null && SDKMANAGER=sdkmanager
-          yes | "$SDKMANAGER" "ndk;27.1.12297006" "cmake;3.22.1"
+          yes | "$SDKMANAGER" "ndk;28.2.13676358" "cmake;3.22.1"
       - run: yarn example:prebuild:android
       # Builds with metaLayoutSdk on, which used to fail here with "Could not
       # find method questImplementation()" before the quest flavor moved above
@@ -337,5 +337,36 @@ jobs:
           if grep -iE '"(com\.oculus|oculus\.|horizonos|com\.meta\.)' pico.txt; then exit 1; fi
           grep -q 'expo.modules.pico.IMMERSIVE_ACTIVITY' pico.txt
           grep -q 'expo.modules.pico.PicoPanelActivity' pico.txt
+      # The config plugin excludes libpxrplatformloader.so (4 KB aligned, loaded
+      # by nothing; docs/PPS-16KB-BLOCKER.md). This fails if the library is
+      # packaged again, if the loader PicoJNI needs went with it, or if any
+      # dex file or library in the APK starts naming the excluded one.
+      - name: Excluded PPS loader is absent and nothing in the APK names it
+        run: |
+          out=$(mktemp -d)
+          unzip -q -o example/android/app/build/outputs/apk/pico/debug/app-pico-debug.apk \
+            'classes*.dex' 'lib/arm64-v8a/*' -d "$out"
+          test ! -e "$out/lib/arm64-v8a/libpxrplatformloader.so"
+          test -e "$out/lib/arm64-v8a/libpxrplatformloader4j.so"
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const root = process.argv[1];
+            const files = [
+              ...fs.readdirSync(root).filter((f) => f.endsWith(".dex")),
+              ...fs.readdirSync(path.join(root, "lib/arm64-v8a")).map((f) => "lib/arm64-v8a/" + f),
+            ];
+            // Dex and ELF strings are NUL-terminated, so neither needle matches the 4j name.
+            const needles = ["pxrplatformloader\0", "libpxrplatformloader.so"].map((s) => Buffer.from(s));
+            const hits = files.filter((f) => {
+              const data = fs.readFileSync(path.join(root, f));
+              return needles.some((n) => data.includes(n));
+            });
+            console.log(files.length + " files scanned");
+            if (hits.length) {
+              console.error("names the excluded loader: " + hits.join(", "));
+              process.exit(1);
+            }
+          ' "$out"
       # The same APK through the automation layer: ABI, manifest, OpenXR loader, 16 KB alignment.
       - run: yarn pico:artifact --json

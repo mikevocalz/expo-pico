@@ -36,7 +36,7 @@ cd my-pico-app
 Or start from the default template and install the plugin yourself (more flexibility if you're retrofitting an existing app):
 
 ```bash
-npx create-expo-app@latest my-pico-app --template default@59.0.3
+npx create-expo-app@latest my-pico-app --template default@59.0.7
 cd my-pico-app
 ```
 

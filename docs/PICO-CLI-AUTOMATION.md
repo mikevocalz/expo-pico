@@ -1,6 +1,6 @@
 # PICO CLI automation
 
-`scripts/pico/` wraps the pinned `@picoxr/pico-cli@1.0.0` in commands that validate their input, check what the CLI returned and exit with a code CI can act on.
+`scripts/pico/` wraps the pinned `@picoxr/pico-cli@1.0.1` in commands that validate their input, check what the CLI returned and exit with a code CI can act on.
 
 The entry point is `node scripts/pico/main.mjs <command>`; each command also has a root script,
 `yarn pico:<command>`. This page is the reference. Two guides walk through single tasks:
@@ -65,7 +65,7 @@ use the exit-code table below.
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
 | `pico:doctor`                                                   | `scripts/pico-cli.mjs doctor`: `pico-cli doctor --format json`. Exits 1 when the CLI exits non-zero or reports `tool_status: FAILED`                                                 | no             |
 | `pico:capture`                                                  | `scripts/pico-cli.mjs capture --device S --package ID --out DIR`: `device info`, `app logcat --lines 1000`, `capture screenshot` into `device.json`, `logcat.json`, `screenshot.png` | yes            |
-| `pico:cli`                                                      | `npx --yes @picoxr/pico-cli@1.0.0` with the arguments you pass                                                                                                                       | depends        |
+| `pico:cli`                                                      | `npx --yes @picoxr/pico-cli@1.0.1` with the arguments you pass                                                                                                                       | depends        |
 | `pico:setup`                                                    | `pico-cli setup`. Writes user-level configuration; see [PICO-AGENT-SKILLS.md](./PICO-AGENT-SKILLS.md#what-setup-writes)                                                              | no             |
 | `pico:plugins:update`                                           | `pico-cli plugin update`                                                                                                                                                             | no             |
 | `pico:knowledge:list`                                           | `pico-cli knowledge list`                                                                                                                                                            | no             |
@@ -127,9 +127,9 @@ pico:env: env-not-ready (exit 3)
   pass java: Java 17; the Android build needs 17 or later
   pass android-sdk: ANDROID_HOME=/Users/dev/Library/Android/sdk
   pass adb: Android Debug Bridge version 1.0.41
-  pass pico-cli-pin: @picoxr/pico-cli@1.0.0 resolves to pico-cli/1.0.0
+  pass pico-cli-pin: @picoxr/pico-cli@1.0.1 resolves to pico-cli/1.0.1
   fail pico-cli-doctor: pico-cli doctor exited 3: pico-cli user-level environment has blocking issues.; PICO_HOME is not configured.; Android SDK is installed, but Platform 35 or Sources for Android 35 is missing (often from an interrupted download).
-  pass framework-pins: expo@~59.0.3, react-native@0.89.1, react@19.3.0
+  pass framework-pins: expo@~59.0.7, react-native@0.89.1, react@19.3.0
   pass nitro-pins: scripts/nitro-peers.test.mjs passed
 ```
 
@@ -285,7 +285,7 @@ baseline by hand before trusting the direction rule.
 ```
 $ yarn pico:perf --device absent-1
 pico:perf: perf-tools-missing (exit 3)
-  trace_processor_shell is not installed (Doctor check failed). Install it once with: npx --yes @picoxr/pico-cli@1.0.0 perf doctor install --tool tps
+  trace_processor_shell is not installed (Doctor check failed). Install it once with: npx --yes @picoxr/pico-cli@1.0.1 perf doctor install --tool tps
 ```
 
 ### accessibility
@@ -355,7 +355,7 @@ options and exit codes are the same.
 - `config set quality` can restart the emulator. The CLI asks for confirmation and the layer passes
   `-y`, so run it only when a restart is acceptable.
 - Nothing is downloaded. With no bundle installed, `list` and `start` exit 3 `emulator-not-installed`
-  and print `npx --yes @picoxr/pico-cli@1.0.0 emulator install`; `start` with a missing AVD exits 3
+  and print `npx --yes @picoxr/pico-cli@1.0.1 emulator install`; `start` with a missing AVD exits 3
   `avd-not-found` with `emulator create --avd <name> -y`. An action that takes
   `--device` exits 4 when that serial is not online. PICO asks for at least 32 GB of free disk for the
   emulator and the CLI stores it under `~/.pico`. Run those two commands yourself.

@@ -1,6 +1,12 @@
 import type { AndroidConfig } from '@expo/config-plugins';
 
-import { MANIFEST_META, PICO_FEATURES, PICO_NATIVE_LIBRARIES, PICO_PERMISSIONS } from './constants';
+import {
+  MANIFEST_META,
+  PICO_FEATURES,
+  PICO_NATIVE_LIBRARIES,
+  PICO_PERMISSIONS,
+  PICO_RUNTIME_META,
+} from './constants';
 import type { ResolvedPicoOptions } from './types';
 
 /**
@@ -16,6 +22,10 @@ import type { ResolvedPicoOptions } from './types';
  *                          written by withPicoAndroidManifest)
  *   - Spatial data:        `com.picovr.permission.SPATIAL_DATA` for `spatialData`,
  *                          `sceneMesh` or `sceneUnderstanding`
+ *   - Runtime switches:    `handtracking` + `controller`, `picovr.software.eye_tracking`,
+ *                          `PICO.swift.feature`, `enable_spatial_anchor`,
+ *                          `enable_scene_anchor`, `enable_mesh_anchor`
+ *                          (see PICO_RUNTIME_META)
  *   - Spatial audio:       `pico.hardware.spatialaudio`
  *   - Foveated rendering:  `pico.hardware.foveation` + `com.pico.foveation.enabled` meta-data
  *   - High sampling rate:  `android.permission.HIGH_SAMPLING_RATE_SENSORS`
@@ -82,6 +92,19 @@ export function applyCapabilityContract(
     MANIFEST_META.REFRESH_RATES,
     options.refreshRates.length > 0 ? options.refreshRates.join(',') : null
   );
+
+  // The switches PICO's own SDKs write next to the permissions above.
+  // Hand tracking keeps `controller` so the app is not declared hands-only.
+  const runtimeMeta: [string, boolean][] = [
+    [PICO_RUNTIME_META.HAND_TRACKING, options.handTracking],
+    [PICO_RUNTIME_META.CONTROLLER, options.handTracking],
+    [PICO_RUNTIME_META.EYE_TRACKING, options.eyeTracking],
+    [PICO_RUNTIME_META.BODY_TRACKING, options.bodyTracking],
+    [PICO_RUNTIME_META.SPATIAL_ANCHOR, options.spatialData],
+    [PICO_RUNTIME_META.SCENE_ANCHOR, options.sceneUnderstanding],
+    [PICO_RUNTIME_META.MESH_ANCHOR, options.sceneMesh],
+  ];
+  for (const [name, enabled] of runtimeMeta) upsertMeta(metaData, name, enabled ? '1' : null);
 
   // ── <uses-native-library> ───────────────────────────────────────
   // Declared at <application> scope. Renderer-agnostic — works the same

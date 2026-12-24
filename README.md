@@ -11,7 +11,7 @@
 ![React Native 0.89.1](https://img.shields.io/badge/React%20Native-0.89.1-61dafb)
 ![Nitro Modules V1 nightly 145](https://img.shields.io/badge/Nitro%20Modules-V1%20nightly%20145-black)
 ![PICO Spatial SDK 6.3.4](https://img.shields.io/badge/PICO%20Spatial%20SDK-6.3.4-black)
-![PICO CLI 1.0.0](https://img.shields.io/badge/PICO%20CLI-1.0.0-black)
+![PICO CLI 1.0.1](https://img.shields.io/badge/PICO%20CLI-1.0.1-black)
 
 </div>
 
@@ -40,7 +40,7 @@ The automation tests that involve a device use recorded CLI payloads with invent
 
 This builds the example app's `pico` APK from a clean clone, with the commands the `example-android-pico` CI job runs. It needs no headset.
 
-You need Node 22.18.0 or newer, Yarn 1.22.22, JDK 17, Python 3, and an Android SDK with NDK 27.1.12297006 and CMake 3.22.1.
+You need Node 22.18.0 or newer, Yarn 1.22.22, JDK 17, Python 3, and an Android SDK with NDK 28.2.13676358 and CMake 3.22.1.
 
 ```bash
 git clone https://github.com/mikevocalz/expo-pico.git
@@ -80,7 +80,7 @@ PICO publishes no client for RTC, player cloud storage, room mutations or matchm
 
 ## Automation
 
-`yarn pico:*` wraps the pinned PICO CLI (`@picoxr/pico-cli@1.0.0`). Every command takes `--json` and exits with a fixed code: 0 ok, 1 check failed, 2 usage error, 3 environment not ready, 4 no device, 5 CLI failure, 6 unsupported for an Expo/Viro app, 70 internal error. [docs/PICO-CLI-AUTOMATION.md](docs/PICO-CLI-AUTOMATION.md) has the flags and the JSON shape of each.
+`yarn pico:*` wraps the pinned PICO CLI (`@picoxr/pico-cli@1.0.1`). Every command takes `--json` and exits with a fixed code: 0 ok, 1 check failed, 2 usage error, 3 environment not ready, 4 no device, 5 CLI failure, 6 unsupported for an Expo/Viro app, 70 internal error. [docs/PICO-CLI-AUTOMATION.md](docs/PICO-CLI-AUTOMATION.md) has the flags and the JSON shape of each.
 
 | Command                    | What it calls                                                               | Needs a device?                        |
 | -------------------------- | --------------------------------------------------------------------------- | -------------------------------------- |
@@ -133,14 +133,16 @@ Tracking, controller input, passthrough, real frame timing, thermal behaviour an
 
 ## Version constraints
 
-- Expo SDK 59 (`expo` ~59.0.3), React Native 0.89.1, React 19.3.0. New Architecture only. Android only.
+- Expo SDK 59 (`expo` ~59.0.7), React Native 0.89.1, React 19.3.0. New Architecture only. Android only.
 - `react-native-nitro-modules` 1.0.0-nightly.145.g8bde43445887, pinned exactly in every package.
 - `@reactvision/react-viro` 3.6.0. Its peer range is Expo 58 and React Native 0.88 (`expo >=58.0.0 <59.0.0`, `react-native >=0.88.0 <0.89.0`), so installing it beside Expo 59 raises a peer warning. CI builds the combination; it has not been run on a headset.
 - Published react-viro 3.6.0 has no haptics or foveation method. `capabilities.controllers.triggerHaptic()` and `capabilities.display.setFoveationLevel()` need the `mikevocalz/virocore` fork and reject with `NOT_SUPPORTED` without it.
 - App Functions need Android 16 (API 36), which means PICO OS 6. PICO OS 5 ignores the declaration.
 - PICO Spatial SDK 6.3.4, added by the `@expo-pico/spatial` plugin when `enableSpatialSdk` is true.
-- 16 KB page alignment: `@expo-pico/core` overlays the Khronos `libopenxr_loader.so` 1.1.65. Two PICO platform-loader libraries are not 16 KB aligned ([docs/PPS-16KB-BLOCKER.md](docs/PPS-16KB-BLOCKER.md)).
+- 16 KB page alignment: `@expo-pico/core` overlays the Khronos `libopenxr_loader.so` 1.1.65. One PICO library, `libpxrplatformloader4j.so`, is 4 KB aligned and allowlisted; achievements and leaderboards need it ([docs/PPS-16KB-BLOCKER.md](docs/PPS-16KB-BLOCKER.md)).
 - Node 22.18.0 or newer and Yarn 1.22.22 for this repository.
+
+[docs/DEPENDENCY-AUDIT.md](docs/DEPENDENCY-AUDIT.md) lists what each dependency is pinned to and why, with the native build settings.
 
 Major versions are pending. The changesets in `.changeset/` remove APIs from core, spatial, account, iap, subscription, social, rooms, leaderboards and app-kit, and every package is still at 2.0.0. The `Version Packages` workflow fails on each merge to `main` until the repository setting "Allow GitHub Actions to create and approve pull requests" is turned on, so the version pull request is not opened automatically. The `Release branches` workflow does run and updates the `release/<name>` branches.
 

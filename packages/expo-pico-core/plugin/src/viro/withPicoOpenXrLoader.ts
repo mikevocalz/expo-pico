@@ -78,6 +78,11 @@ const OPENXR_PERMISSIONS = [
 const OPENXR_BROKER_AUTHORITIES =
   'org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker';
 
+const OPENXR_SERVICE_ACTIONS = [
+  'org.khronos.openxr.OpenXRRuntimeService',
+  'org.khronos.openxr.OpenXRApiLayerService',
+];
+
 function applyOpenXrLoader(
   manifest: AndroidConfig.Manifest.AndroidManifest
 ): AndroidConfig.Manifest.AndroidManifest {
@@ -102,6 +107,17 @@ function applyOpenXrLoader(
     providers.push({
       $: { 'android:authorities': OPENXR_BROKER_AUTHORITIES },
     });
+  }
+
+  // The intents the loader's client side uses to reach the runtime and API
+  // layer services. Same entries as the OpenXR loader AAR's manifest
+  // (KhronosGroup/OpenXR-SDK-Source, src/tests/hello_xr/AndroidManifest.xml).
+  const intents = ((queries as any).intent ??= []) as Array<{
+    action?: Array<{ $: Record<string, string> }>;
+  }>;
+  for (const name of OPENXR_SERVICE_ACTIONS) {
+    const found = intents.some((i) => i.action?.some((a) => a.$?.['android:name'] === name));
+    if (!found) intents.push({ action: [{ $: { 'android:name': name } }] });
   }
 
   // 3. uses-native-library inside <application> — additive, deduped by name.

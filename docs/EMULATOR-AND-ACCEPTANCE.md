@@ -37,8 +37,8 @@ For the emulator:
   yourself, once:
 
   ```sh
-  npx --yes @picoxr/pico-cli@1.0.0 emulator install
-  npx --yes @picoxr/pico-cli@1.0.0 emulator create --avd <name> -y
+  npx --yes @picoxr/pico-cli@1.0.1 emulator install
+  npx --yes @picoxr/pico-cli@1.0.1 emulator create --avd <name> -y
   ```
 
 For a headset:

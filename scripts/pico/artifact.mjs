@@ -16,7 +16,7 @@ const FLAVORS = {
       'expo.modules.pico.PicoPanelActivity',
     ],
     forbidden: META_ENTRIES,
-    allow: ['libpxrplatformloader.so', 'libpxrplatformloader4j.so'],
+    allow: ['libpxrplatformloader4j.so'],
   },
   quest: { required: ['com.oculus.intent.category.2D'], forbidden: PICO_ENTRIES, allow: [] },
 };

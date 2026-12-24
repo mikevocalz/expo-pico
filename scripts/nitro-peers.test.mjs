@@ -4,17 +4,13 @@
 // app with an older Nitro gets a peer warning instead of a C++ build failure.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ROOT, readJson, workspaces } from './lib/workspaces.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const NITRO_PEERS = ['react-native-nitro-modules', 'nitro-core'];
 
-const generated = readJson(join(ROOT, 'package.json'))
-  .workspaces.filter((dir) => existsSync(join(ROOT, dir, 'nitrogen/generated')))
-  .map((dir) => ({ dir, manifest: readJson(join(ROOT, dir, 'package.json')) }));
+const generated = workspaces.filter(({ dir }) => existsSync(join(ROOT, dir, 'nitrogen/generated')));
 
 test('some workspaces ship Nitrogen output', () => {
   assert.ok(generated.length > 0, 'no workspace has nitrogen/generated; the check below is empty');

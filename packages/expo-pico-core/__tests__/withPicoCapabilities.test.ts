@@ -1,6 +1,11 @@
 import type { AndroidConfig } from '@expo/config-plugins';
 
-import { MANIFEST_META, PICO_FEATURES, PICO_PERMISSIONS } from '../plugin/src/constants';
+import {
+  MANIFEST_META,
+  PICO_FEATURES,
+  PICO_PERMISSIONS,
+  PICO_RUNTIME_META,
+} from '../plugin/src/constants';
 import { resolveOptions } from './support/picoOptions';
 import { applyCapabilityContract } from '../plugin/src/withPicoCapabilities';
 
@@ -472,5 +477,50 @@ describe('applyCapabilityContract — combined capability fan-out', () => {
     );
     expect(metaValue(m, MANIFEST_META.FOVEATION_ENABLED)).toBe('true');
     expect(metaValue(m, MANIFEST_META.REFRESH_RATES)).toBe('72,90,120');
+  });
+});
+
+// The names PICO's Unity OpenXR and Integration SDKs write, each with "1".
+describe('applyCapabilityContract: PICO runtime meta-data', () => {
+  const switches = Object.values(PICO_RUNTIME_META);
+  const written = (m: Manifest) => switches.filter((name) => metaValue(m, name) !== undefined);
+
+  it('pins the names PICO SDKs write', () => {
+    expect(PICO_RUNTIME_META).toEqual({
+      HAND_TRACKING: 'handtracking',
+      CONTROLLER: 'controller',
+      EYE_TRACKING: 'picovr.software.eye_tracking',
+      BODY_TRACKING: 'PICO.swift.feature',
+      SPATIAL_ANCHOR: 'enable_spatial_anchor',
+      SCENE_ANCHOR: 'enable_scene_anchor',
+      MESH_ANCHOR: 'enable_mesh_anchor',
+    });
+  });
+
+  it('writes none of them by default', () => {
+    const m = emptyManifest();
+    applyCapabilityContract(m, resolveOptions({}));
+    expect(written(m)).toEqual([]);
+  });
+
+  it.each([
+    [{ handTracking: true }, ['handtracking', 'controller']],
+    [{ eyeTracking: true }, ['picovr.software.eye_tracking']],
+    [{ bodyTracking: true }, ['PICO.swift.feature']],
+    [{ spatialData: true }, ['enable_spatial_anchor']],
+    [{ sceneUnderstanding: true }, ['enable_scene_anchor']],
+    [{ sceneMesh: true }, ['enable_mesh_anchor']],
+  ])('%o writes %j as "1"', (options, names) => {
+    const m = emptyManifest();
+    applyCapabilityContract(m, resolveOptions(options));
+    expect(written(m)).toEqual(names);
+    for (const name of names) expect(metaValue(m, name)).toBe('1');
+  });
+
+  it('removes a switch when its capability is turned off again', () => {
+    const m = emptyManifest();
+    applyCapabilityContract(m, resolveOptions({ handTracking: true, sceneMesh: true }));
+    applyCapabilityContract(m, resolveOptions({ sceneMesh: true }));
+    expect(written(m)).toEqual(['enable_mesh_anchor']);
   });
 });

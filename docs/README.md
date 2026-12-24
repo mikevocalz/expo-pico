@@ -65,13 +65,14 @@ Each package README is the reference for its API.
 
 ## Reference
 
-| Page                                                                  | What it covers                                             |
-| --------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [PPS API surface](PPS-API-SURFACE.md)                                 | Which PICO platform service calls each package reaches.    |
-| [PPS artifacts](PPS-ARTIFACTS.md)                                     | The Maven coordinates and versions the Gradle plugin adds. |
-| [PPS 16 KB blocker](PPS-16KB-BLOCKER.md)                              | The two PICO libraries that are not 16 KB aligned.         |
-| [ADR 0001: spatial shell](adr/0001-spatial-shell-rail-main-detail.md) | The rail, main panel and detail panel layout decision.     |
-| [Contributing](../CONTRIBUTING.md)                                    | Setup, checks and pull request rules.                      |
+| Page                                                                  | What it covers                                                             |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [PPS API surface](PPS-API-SURFACE.md)                                 | Which PICO platform service calls each package reaches.                    |
+| [PPS artifacts](PPS-ARTIFACTS.md)                                     | The Maven coordinates and versions the Gradle plugin adds.                 |
+| [PPS 16 KB blocker](PPS-16KB-BLOCKER.md)                              | The one PICO library that is still 4 KB aligned, and why.                  |
+| [Dependency audit](DEPENDENCY-AUDIT.md)                               | What each dependency is pinned to and why, with the native build settings. |
+| [ADR 0001: spatial shell](adr/0001-spatial-shell-rail-main-detail.md) | The rail, main panel and detail panel layout decision.                     |
+| [Contributing](../CONTRIBUTING.md)                                    | Setup, checks and pull request rules.                                      |
 
 ## Migration
 

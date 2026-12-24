@@ -5,7 +5,7 @@
 PICO publishes agent skills for its CLI: task guidance a coding agent loads when it does PICO work. This repository does not copy them. The pinned PICO CLI installs them per user, a project file registers them for Claude Code, and `scripts/pico/skills-manifest.json` records which ones apply here: 12 do, and 21 native Spatial SDK skills are refused.
 
 - Pack: [PICO Intelligence Plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins), Apache-2.0, checked here at version 1.0.1.
-- CLI: `@picoxr/pico-cli@1.0.0`, the same pin as `scripts/pico-cli.mjs`.
+- CLI: `@picoxr/pico-cli@1.0.1`, the same pin as `scripts/pico-cli.mjs`.
 - Skill reference: https://developer.picoxr.com/document/pico-cli/skill-ref/
 
 ## Quick start
@@ -47,15 +47,17 @@ FAILED
 
 ## How the install works
 
-`pico-cli setup` is the supported install path. Its help on 1.0.0:
+`pico-cli setup` is the supported install path. Its help on 1.0.1:
 
 ```text
 $ pico-cli setup [options]
-  --agent-tool <tools...>  Complete Agent Host set to configure (space- or comma-separated).
-                           Recorded Hosts omitted from the list are removed. [...]
-                           (all | claude-code | codex | cursor | copilot | traecli | opencode2 |
-                           codebuddy | qoder | qwen-code | antigravity | deepseek-harness |
-                           kimi-code | grok | traex | claude | dsh | kimi | qwen)
+  --agent-tool <tools...>  Agent Hosts to install or update (space- or comma-separated). Other
+                           recorded Hosts are preserved unless --prune-hosts is set. [...]
+                           (all | claude-code | codex | cursor | copilot | traecli
+                           | opencode2 | codebuddy | qoder | qwen-code | antigravity |
+                           deepseek-harness | kimi-code | grok | traex | claude | dsh | kimi | qwen)
+  --prune-hosts            Remove recorded global Hosts omitted from the explicit --agent-tool
+                           selection after successful setup
   --region <region>        Target region; required if non-interactive setup has no saved region (cn
                            | row | us)
   -y, --yes                Accept the generated setup plan, including managed CLI PATH changes,
@@ -66,7 +68,7 @@ $ pico-cli setup [options]
 `yarn pico:skills:install` runs exactly this, non-interactively:
 
 ```sh
-npx --yes @picoxr/pico-cli@1.0.0 setup --agent-tool <hosts> --region <region> --yes --format json
+npx --yes @picoxr/pico-cli@1.0.1 setup --agent-tool <hosts> --region <region> --yes --format json
 ```
 
 Two details of that command shape the script:

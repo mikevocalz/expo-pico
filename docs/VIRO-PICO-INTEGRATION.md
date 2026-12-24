@@ -17,7 +17,7 @@ In the `mikevocalz` forks, PICO is a native Viro platform, alongside Quest and v
 
 ## SDK 59 integration
 
-The example uses Expo 59.0.3, React Native 0.89.1, React 19.3, published ViroReact 3.6.0 and expo-horizon-core 59.0.0. Both example overlays are off. The optional legacy renderer supports only public 3.0.2. Disable it before upgrading and run prebuild again to clean up previous overrides.
+The example uses Expo 59.0.7, React Native 0.89.1, React 19.3, published ViroReact 3.6.0 and expo-horizon-core 59.0.0. Both example overlays are off. The optional legacy renderer supports only public 3.0.2. Disable it before upgrading and run prebuild again to clean up previous overrides.
 
 Set `PICO_APP_ID` to the PICO Developer Console ID registered for the app package to launch on hardware. The PICO, mobile and Quest flavors can all build without it. See [PICO launch requirements](PICO-ENTITLEMENT-BLOCKS-LAUNCH.md).
 
@@ -37,7 +37,7 @@ The React bridge, native renderer, OpenXR loader, controller profile and world-m
 "engines": { "react-native": ">=0.88.0 <0.89.0" }
 ```
 
-The example runs Expo 59.0.3 and React Native 0.89.1, which is outside both ranges. ReactVision has not published a release that declares Expo 59, so this pairing is unsupported upstream and is held together by what this repository checks:
+The example runs Expo 59.0.7 and React Native 0.89.1, which is outside both ranges. ReactVision has not published a release that declares Expo 59, so this pairing is unsupported upstream and is held together by what this repository checks:
 
 - Yarn 1, the package manager this repository pins, installs it and prints `has incorrect peer dependency "react-native@>=0.88.0 <0.89.0"` and `The engine "react-native" appears to be invalid`. Neither stops the install. Other package managers were not tried here; one that enforces peer ranges will need its own override.
 - No patch under `scripts/patches` touches Viro, and no `resolutions` entry overrides it. The one source difference this repository corrects is in the `VRActivity.kt` that Viro's config plugin generates: it still passes `fabricEnabled` to `DefaultReactActivityDelegate`. `withPicoMainApplication` rewrites that call to the two-argument form during prebuild (`updateViroDelegate`).
@@ -123,9 +123,9 @@ zipalign -v -c -P 16 4 /absolute/app-pico-debug.apk
 
 The Python gate rejects missing arm64 libraries, malformed ELF headers and any under-aligned load segment. ZIP alignment is a separate check. [Android's 16KB guidance](https://developer.android.com/guide/practices/page-sizes) concerns devices using 16KB pages; Android/PICO OS version alone does not establish the page size.
 
-## PICO CLI 1.0.0 and agent skills
+## PICO CLI 1.0.1 and agent skills
 
-The project wrapper pins the official npm CLI at `@picoxr/pico-cli@1.0.0`,
+The project wrapper pins the official npm CLI at `@picoxr/pico-cli@1.0.1`,
 which needs Node 20 or later. The [PICO CLI documentation](https://developer.picoxr.com/document/pico-cli/)
 and [command reference](https://developer.picoxr.com/document/pico-cli/command-reference/)
 are authoritative; the [agent skill reference](https://developer.picoxr.com/document/pico-cli/skill-ref/)
@@ -140,7 +140,7 @@ for the Agent Host (coding agent) and region; `--agent-tool`, `--region` and
 `--yes` answer those prompts for a non-interactive run:
 
 ```sh
-npm install -g @picoxr/pico-cli@1.0.0
+npm install -g @picoxr/pico-cli@1.0.1
 pico-cli --version
 pico-cli setup
 pico-cli doctor
@@ -203,7 +203,7 @@ selected package's APK. Capture writes device JSON, up to 1,000 package log
 lines and a screenshot beneath the project; review logs and images before
 sharing. A failed or timed-out capture does not leave a partial evidence file.
 
-PICO CLI 1.0.0 `doctor --format json` exits 3 and reports
+PICO CLI 1.0.1 `doctor --format json` exits 3 and reports
 `tool_status: FAILED` when a blocking check fails. The wrapper fails on a
 non-zero exit and on a `FAILED` payload that arrives with exit 0, and prints
 the CLI's summary and error messages. Before `pico-cli setup` has run, doctor

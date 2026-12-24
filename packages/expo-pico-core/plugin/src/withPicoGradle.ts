@@ -2,6 +2,7 @@ import { ConfigPlugin, withAppBuildGradle, withProjectBuildGradle } from '@expo/
 
 import { DEAD_PICO_MAVEN_REPO, PICO_FLAVOR_ABI_FILTERS, PICO_MAVEN_REPO } from './constants';
 import {
+  PPS_UNUSED_NATIVE_LIBRARIES,
   createPackageResolver,
   renderLocalAarBlock,
   renderPpsDependenciesBlock,
@@ -228,6 +229,43 @@ androidComponents {
   );
 }
 
+/**
+ * Keeps the PPS native libraries that nothing loads out of the APK
+ * (`PPS_UNUSED_NATIVE_LIBRARIES`). Scoped like the PPS dependencies: the
+ * pico and dual variants, or every variant of a `buildVariant: 'mobile'`
+ * app, which has no device flavors. Rewritten on every prebuild.
+ */
+export function updatePpsNativeLibraryExcludes(
+  contents: string,
+  options: ResolvedPicoOptions
+): string {
+  contents = contents.replace(
+    /\n\/\/ expo-pico-core: begin unused PPS native libraries[\s\S]*?\/\/ expo-pico-core: end unused PPS native libraries\n?/g,
+    ''
+  );
+  if (options.xrMode === 'mobile') return contents;
+  const excludes = JSON.stringify(PPS_UNUSED_NATIVE_LIBRARIES.map((name) => `**/${name}`));
+  const exclude = `variant.packaging.jniLibs.excludes.addAll(${excludes})`;
+  const body =
+    options.buildVariant === 'mobile'
+      ? `        ${exclude}`
+      : `        if (variant.productFlavors.any { it.first == "device" && it.second in ["pico", "dual"] }) {
+            ${exclude}
+        }`;
+  return (
+    contents +
+    `
+// expo-pico-core: begin unused PPS native libraries
+androidComponents {
+    onVariants(selector().all()) { variant ->
+${body}
+    }
+}
+// expo-pico-core: end unused PPS native libraries
+`
+  );
+}
+
 export const withPicoAppBuildGradle: ConfigPlugin<ResolvedPicoOptions> = (config, options) => {
   return withAppBuildGradle(config, (config) => {
     let contents = config.modResults.contents;
@@ -316,6 +354,7 @@ export const withPicoAppBuildGradle: ConfigPlugin<ResolvedPicoOptions> = (config
     // Upgrade the old generated global pickFirst block, including when users
     // turn an overlay off without a clean prebuild. Other packaging stays intact.
     contents = updateOverlayPackaging(contents, options);
+    contents = updatePpsNativeLibraryExcludes(contents, options);
     contents = removeIdentityGate(contents);
 
     // Also repair already-generated flavor blocks during incremental prebuild.
