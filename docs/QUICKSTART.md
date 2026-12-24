@@ -205,7 +205,7 @@ The pico flavor (`picoDebug`) on a PICO headset:
 - `xrMode`: `'pico-os5'`, or `'pico-swan'` if you set that.
 - `appType`: `'2d'` for the panel starter.
 - `platformSdkPresent`: whether PPS SDK classes are in the APK. A core-only app has no PPS service clients. When you add service packages, the plugin selects their Maven dependencies and Gradle downloads them during the Android build. Class presence does not show that a service is initialized, has credentials or implements every call.
-- Diagnostics: the `2d` starter gets no identity finding at runtime. An immersive build with no app ID gets `identity.missing` with severity `error`. A 2D panel does not appear in the immersive section of the launcher.
+- Diagnostics: the `2d` starter gets no identity finding at runtime. An immersive build with no app ID gets `identity.missing` with severity `info`, the same as the doctor. A 2D panel does not appear in the immersive section of the launcher.
 
 The mobile flavor (`mobileDebug`) on a phone or emulator:
 

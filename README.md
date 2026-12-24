@@ -25,12 +25,12 @@ Nothing in the current build has been run on a PICO headset or on the PICO emula
 
 ## What is verified and how
 
-| Check                    | What it covers                                                                                                                                                                                        | Where                                                                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Built in CI              | The example app compiles and links for the `mobile`, `quest` and `pico` flavors. The `pico` APK is checked for ABI, manifest entries, the OpenXR loader and 16 KB alignment.                          | `example-android` and `example-android-pico` jobs in [ci.yml](.github/workflows/ci.yml) |
-| Unit-tested              | Jest tests for the plugins and bridges, Node tests for the scripts and the automation layer, JVM tests for the Viro view bridge, pack-content tests, and a contract test against the pinned PICO CLI. | `verify`, `pico-cli-contract` and `example-android-pico` jobs                           |
-| Installed for real       | The official PICO agent skills, installed into an empty `HOME` and verified.                                                                                                                          | `pico-agent-skills` job                                                                 |
-| Not yet run on a headset | Install, launch and every runtime call: passthrough, hand tracking, platform services, Spatial SDK windows, App Functions. The same holds for the PICO OS 6 emulator.                                 | [docs/ACCEPTANCE-DASHBOARD.md](docs/ACCEPTANCE-DASHBOARD.md)                            |
+| Check                    | What it covers                                                                                                                                                                                                                       | Where                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Built in CI              | The example app compiles and links for the `mobile`, `quest` and `pico` flavors. The `pico` APK is checked for ABI, manifest entries, the OpenXR loader and 16 KB alignment.                                                         | `example-android` and `example-android-pico` jobs in [ci.yml](.github/workflows/ci.yml) |
+| Unit-tested              | Jest tests for the plugins and bridges, Node tests for the scripts and the automation layer, JVM tests for the Viro view bridge and App Function call handling, pack-content tests, and a contract test against the pinned PICO CLI. | `verify`, `pico-cli-contract` and `example-android-pico` jobs                           |
+| Installed for real       | The official PICO agent skills, installed into an empty `HOME` and verified.                                                                                                                                                         | `pico-agent-skills` job                                                                 |
+| Not yet run on a headset | Install, launch and every runtime call: passthrough, hand tracking, platform services, Spatial SDK windows, App Functions. The same holds for the PICO OS 6 emulator.                                                                | [docs/ACCEPTANCE-DASHBOARD.md](docs/ACCEPTANCE-DASHBOARD.md)                            |
 
 The automation tests that involve a device use recorded CLI payloads with invented device content, and say "mocked device" or "mocked emulator" in their titles. A passing mocked test is not a device result.
 
@@ -92,7 +92,7 @@ PICO publishes no client for RTC, player cloud storage, room mutations or matchm
 | `pico:compare`             | none; compares two PNG files                                                | no                                     |
 | `pico:install`             | `app install`                                                               | yes                                    |
 | `pico:launch`              | `app launch`, `app info`                                                    | yes                                    |
-| `pico:run`                 | target check, build, install, launch, log scan                              | yes                                    |
+| `pico:run`                 | target check, build, `aapt2` XR-mode check, install, launch, log scan       | yes                                    |
 | `pico:logs`                | `app logcat`, `log --buffer crash`                                          | yes, or `--from-file`                  |
 | `pico:screenshot`          | `capture screenshot`                                                        | yes                                    |
 | `pico:perf`                | `perf doctor check`, `perf trace record`, `perf trace analysis`             | yes, or `--metrics`                    |
@@ -119,11 +119,11 @@ yarn pico:skills:list
 
 ## Targets
 
-| Target                                                  | `xrMode`    | Status                                                                 |
-| ------------------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
-| PICO OS 5 headset (PICO 4, 4 Ultra, 4 Ultra Enterprise) | `pico-os5`  | CI builds the APK. `yarn pico:acceptance:device` has not been run.     |
-| PICO OS 6 emulator                                      | `pico-swan` | `yarn pico:acceptance:emulator` has not been run. No CI job starts it. |
-| PICO OS 6 headset (Project Swan)                        | `pico-swan` | Not run.                                                               |
+| Target                                                  | `xrMode`    | Status                                                                                             |
+| ------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| PICO OS 5 headset (PICO 4, 4 Ultra, 4 Ultra Enterprise) | `pico-os5`  | CI builds the APK. `yarn pico:acceptance:device` has not been run.                                 |
+| PICO OS 6 emulator                                      | `pico-swan` | CI builds the APK. `yarn pico:acceptance:emulator` has not been run. No CI job starts an emulator. |
+| PICO OS 6 headset (Project Swan)                        | `pico-swan` | CI builds the APK. Not run on a headset.                                                           |
 
 PICO OS 5 hardware and the PICO OS 6 emulator are separate targets, and an emulator result is never hardware evidence. `yarn pico:devices` refuses to pair an OS 5 headset with `pico-swan` or an emulator with `pico-os5`.
 

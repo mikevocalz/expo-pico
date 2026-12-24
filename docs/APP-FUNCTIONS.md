@@ -13,17 +13,20 @@ Spatial SDK involved.
 Nothing on this page has been run on a PICO headset or on the PICO emulator. No App Function has
 been registered or invoked on a ROM.
 
-| Part                                             | Evidence                                                                                             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Plugin option, manifest entry and metadata asset | unit-tested: `packages/expo-pico-core/__tests__/withPicoAppFunctions.test.ts`                        |
-| JS handlers and failure codes                    | unit-tested: `packages/expo-pico-core/src/__tests__/app-function-handlers.test.ts`                   |
-| `yarn pico:app-function`                         | unit-tested against a mocked device: `scripts/pico/app-function.test.mjs`                            |
-| The CLI subcommands and flags the script passes  | `scripts/pico/contract.test.mjs` runs the real pinned CLI in the `pico-cli-contract` CI job          |
-| Kotlin service and Nitro object                  | CI builds it: the `example-android` and `example-android-pico` jobs compile and link it into the APK |
-| Registration, indexing and a real call           | not verified; needs a PICO OS 6 target                                                               |
+| Part                                             | Evidence                                                                                                                                                           |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plugin option, manifest entry and metadata asset | unit-tested: `packages/expo-pico-core/__tests__/withPicoAppFunctions.test.ts`                                                                                      |
+| JS handlers and failure codes                    | unit-tested: `packages/expo-pico-core/src/__tests__/app-function-handlers.test.ts`                                                                                 |
+| `yarn pico:app-function`                         | unit-tested against a mocked device: `scripts/pico/app-function.test.mjs`                                                                                          |
+| The CLI subcommands and flags the script passes  | `scripts/pico/contract.test.mjs` runs the real pinned CLI in the `pico-cli-contract` CI job                                                                        |
+| Kotlin service and Nitro object                  | CI builds it: the `example-android` and `example-android-pico` jobs compile and link it into the APK                                                               |
+| Kotlin call settling and listener queue          | unit-tested on the JVM: `PicoAppFunctionCallTest` and `PicoAppFunctionDispatcherTest` in `packages/expo-pico-core/android/src/test`, run by `example-android-pico` |
+| Registration, indexing and a real call           | not verified; needs a PICO OS 6 target                                                                                                                             |
 
-There is no JVM unit test for the Kotlin under `packages/expo-pico-core/android/src/appfunctions`.
-The metadata asset format, the indexer picking it up and the `cmd app_function` shell output are
+The JVM tests cover `PicoAppFunctionCall` (a call settles once) and `PicoAppFunctionDispatcher`
+(a call queued before any listener is delivered once, a settled call is skipped, a removed listener
+stops receiving). `PicoAppFunctionService` and the Nitro object need the Android runtime and have
+no unit test. The metadata asset format, the indexer picking it up and the `cmd app_function` shell output are
 all untested against a real platform.
 
 ## Requirements

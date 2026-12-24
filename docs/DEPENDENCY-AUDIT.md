@@ -77,7 +77,7 @@ are changelog history and the README migration table. Their published branches
 place.
 
 Kept on purpose although no JavaScript imports them: the example's
-`@fishjam-cloud/react-native-client`, `react-freeze`, `react-native-permissions`,
+`@fishjam-cloud/react-native-client`, `react-native-permissions`,
 `expo-asset` and `expo-file-system` (autolinking, config and Metro coverage),
 and the `nitro-core` devDependencies (`scripts/nitro-peers.test.mjs` requires
 them).

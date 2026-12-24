@@ -21,7 +21,7 @@ import { getLeaderboardsSdkVersion, isLeaderboardsAvailable } from '@expo-pico/l
 
 import type { ValidationEnvironment } from './catalog';
 
-export type EvidenceStatus = 'pass' | 'block' | 'deferred';
+export type EvidenceStatus = 'pass' | 'block';
 
 export type ActionState = {
   status: 'idle' | 'running' | EvidenceStatus;

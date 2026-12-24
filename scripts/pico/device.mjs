@@ -13,6 +13,7 @@ import {
   packageId,
   usageError,
 } from './core.mjs';
+import { apkXrMode } from './artifact.mjs';
 import { scanDevice } from './logs.mjs';
 
 const XR_MODES = {
@@ -222,6 +223,27 @@ export function requireTarget(ctx, serial, wanted, { sole = false } = {}) {
 
 const apkPath = (value) => path.resolve(ROOT, value ?? DEFAULT_APK);
 
+// --xr-mode says which target class the run is for. It does not say what the
+// APK is: that was fixed at prebuild, by PICO_XR_MODE. So read the mode out of
+// the APK about to be installed and refuse one built for the other OS.
+function checkApkXrMode(ctx, apk, xrMode) {
+  if (!ctx.dryRun && !existsSync(apk))
+    throw usageError(`APK not found: ${apk}. Build it with: yarn pico:build`);
+  const built = apkXrMode(ctx, apk);
+  if (ctx.dryRun) return ok([]);
+  const name = path.basename(apk);
+  if (built !== xrMode)
+    return failed(
+      'apk-xr-mode-mismatch',
+      [
+        `${name} was built for ${built ?? 'no XR mode (its manifest has no com.pico.xrMode)'}, and this run targets ${xrMode}. ` +
+          `Rebuild it with: PICO_XR_MODE=${xrMode} yarn pico:build --prebuild`,
+      ],
+      { apk, built, expected: xrMode }
+    );
+  return ok([`${name} was built for ${built}`], { apk, built });
+}
+
 export const build = {
   summary: 'Build the pico flavor debug APK through the existing yarn scripts',
   options: { prebuild: { type: 'boolean' } },
@@ -301,7 +323,8 @@ export const launch = {
 };
 
 export const run = {
-  summary: 'Check the target, build, install, launch, verify the process and scan the logs',
+  summary:
+    'Check the target, build, check the APK was built for that target, install, launch, verify the process and scan the logs',
   options: {
     ...targetOptions,
     ...launch.options,
@@ -313,6 +336,9 @@ export const run = {
   --skip-build      Install the existing APK
   --prebuild, --apk, --package, --activity, --settle-ms, --xr-mode, --min-sdk
                     Same meaning as in build, install, launch and devices
+Steps: target, build, apk-xr-mode, install, launch, logs. apk-xr-mode reads com.pico.xrMode from
+the APK's manifest and exits 1 with apk-xr-mode-mismatch when it is not --xr-mode, so an APK
+built for one OS is never installed and reported as a run of the other. It needs aapt2.
 Stops at the first failing step and reports which one.`,
   run(args, ctx) {
     const serial = deviceSerial(args.device);
@@ -326,7 +352,8 @@ Stops at the first failing step and reports which one.`,
       summary: steps.flatMap((s) => s.summary.map((line) => `[${s.step}] ${line}`)),
       data: { steps },
     });
-    const target = checkTarget(ctx, serial, targetArgs(args, ctx));
+    const mode = targetArgs(args, ctx);
+    const target = checkTarget(ctx, serial, mode);
     if (!target.dry && !target.compatible)
       return finish(
         step('target', failed('incompatible-target', checkLines(target.checks))) ||
@@ -335,6 +362,7 @@ Stops at the first failing step and reports which one.`,
     if (!target.dry) step('target', ok([`${serial} is ${target.target.profile}`]));
     const sequence = [
       ...(args['skip-build'] ? [] : [['build', () => build.run(args, ctx)]]),
+      ['apk-xr-mode', () => checkApkXrMode(ctx, apkPath(args.apk), mode.xrMode)],
       ['install', () => install.run(args, ctx)],
       ['launch', () => launch.run(args, ctx)],
       [

@@ -32,9 +32,10 @@ of each package and the peers it needs.
 - `getPicoCapabilities()`. Synchronous snapshot of every
   capability, for dimming UI for an absent SDK without an async call.
   `refreshPicoCapabilities()` rebuilds it and `logPicoCapabilities()`
-  prints it. `spatialAudio`, `handTracking`, `passthrough` and
-  `controllers` are constants set to `true`, not probes; for the live
-  answer ask `capabilities.isAvailable()` in `@expo-pico/core`.
+  prints it. `handTracking` and `passthrough` hold
+  `isCapabilityAvailable()` from `@expo-pico/core`, which is asynchronous:
+  both are `false` until `bootPico()` resolves. `loadPicoCapabilities()`
+  resolves with the snapshot once those two answers are in.
 - `haptics.{tap,confirm,warn,grab,drop}(hand)`. Named haptic pulses, each
   with a fixed amplitude and duration.
   `haptics.pulse(hand, amplitude, durationMs)` takes its own. They call
@@ -136,9 +137,9 @@ export default function RootLayout() {
 }
 ```
 
-In dev (`__DEV__`) the boot logs the capability table. The log marks each
-row with a check or a cross; `yes` and `no` stand in for them in this
-example, which is illustrative. The package has not been run on a headset.
+In dev (`__DEV__`) the boot logs the capability table, one `yes` or `no`
+per row. This example is illustrative. The package has not been run on a
+headset.
 
 ```
 [pico] runtime capabilities:
@@ -155,10 +156,8 @@ example, which is illustrative. The package has not been run on a headset.
   no  windowContainer
   no  eyeGaze
   no  bodyTracking
-  yes spatialAudio
   yes handTracking
   yes passthrough
-  yes controllers
 ```
 
 ## No AAR needed
@@ -172,6 +171,11 @@ PICO's public Maven repository and declares the matching
 
 The `haptics` row is read once at boot, on the 2D panel, where it is `no`.
 Haptics need no AAR; use `haptics.isAvailable()` inside the immersive scene.
+
+`handTracking` and `passthrough` need no AAR either. Each is `yes` when
+the app declares the capability in the `@expo-pico/core` plugin options,
+the headset reports the system feature, and the linked Viro renderer has
+the call.
 
 `windowContainer`, `eyeGaze` and `bodyTracking` need no drop-in either:
 set `enableSpatialSdk: true` on the `@expo-pico/spatial` plugin and it
@@ -204,22 +208,25 @@ availability check. No JS change is needed.
 3.0 is the pending major version; see
 [Migrating to 3.0](../../docs/MIGRATING-TO-3.0.md).
 
-| Removed API                                                                                            | Why                                                                                                             | Use instead                                                                |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `rtc` and `storage` service wrappers                                                                   | `@expo-pico/rtc` and `@expo-pico/storage` were deleted. PICO publishes no RTC or player cloud-storage artifact. | `picoRtc` (Fishjam) and `picoStorage` (MMKV).                              |
-| `getStringFresh()`, `syncToCloud()`, `hydrateFromCloud()`, the `hydrateStorage` option of `bootPico()` | They sat behind a capability that was never true.                                                               | `getString()` is the read. There is nothing to sync.                       |
-| `PicoCapabilities.storage`                                                                             | Removed with the storage package.                                                                               | `PicoCapabilities.rtc` stays and reports whether the Fishjam client loads. |
-| `getSceneMesh`, `onSceneMeshUpdate`, `SceneMesh`                                                       | PICO Spatial SDK 6.3.4 has no scene mesh API.                                                                   | Nothing in this package.                                                   |
-| `onFace`, `FaceBlendShapes`                                                                            | PICO Spatial SDK 6.3.4 has no face tracking API.                                                                | Nothing in this package.                                                   |
-| `createAnchor`, `AnchorPose`, `SpatialAnchor`                                                          | PICO Spatial SDK 6.3.4 has no anchor API.                                                                       | Nothing in this package.                                                   |
-| `sceneMesh` and `faceTracking` capability flags                                                        | Removed with the calls they gated.                                                                              | Nothing.                                                                   |
-| `WindowProperties.width`, `height` (and so the same `bootPico()` options)                              | `@expo-pico/spatial` now takes `widthDp` and `heightDp`.                                                        | `{ widthDp?, heightDp?, minimized? }`.                                     |
-| `@expo-pico/rtc` and `@expo-pico/storage` as peer dependencies                                         | The packages were deleted.                                                                                      | Remove both from `package.json`.                                           |
+| Removed API                                                                                            | Why                                                                                                             | Use instead                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `rtc` and `storage` service wrappers                                                                   | `@expo-pico/rtc` and `@expo-pico/storage` were deleted. PICO publishes no RTC or player cloud-storage artifact. | `picoRtc` (Fishjam) and `picoStorage` (MMKV).                                                                                     |
+| `getStringFresh()`, `syncToCloud()`, `hydrateFromCloud()`, the `hydrateStorage` option of `bootPico()` | They sat behind a capability that was never true.                                                               | `getString()` is the read. There is nothing to sync.                                                                              |
+| `PicoCapabilities.storage`                                                                             | Removed with the storage package.                                                                               | `PicoCapabilities.rtc` stays and reports whether the Fishjam client loads.                                                        |
+| `PicoCapabilities.spatialAudio`, `PicoCapabilities.controllers`                                        | Both were the constant `true` on every build. `@expo-pico/core` has no probe for either.                        | `haptics`, or `haptics.isAvailable()` in the immersive scene. react-viro's `ViroSpatialSound` and controller events need no flag. |
+| `getSceneMesh`, `onSceneMeshUpdate`, `SceneMesh`                                                       | PICO Spatial SDK 6.3.4 has no scene mesh API.                                                                   | Nothing in this package.                                                                                                          |
+| `onFace`, `FaceBlendShapes`                                                                            | PICO Spatial SDK 6.3.4 has no face tracking API.                                                                | Nothing in this package.                                                                                                          |
+| `createAnchor`, `AnchorPose`, `SpatialAnchor`                                                          | PICO Spatial SDK 6.3.4 has no anchor API.                                                                       | Nothing in this package.                                                                                                          |
+| `sceneMesh` and `faceTracking` capability flags                                                        | Removed with the calls they gated.                                                                              | Nothing.                                                                                                                          |
+| `WindowProperties.width`, `height` (and so the same `bootPico()` options)                              | `@expo-pico/spatial` now takes `widthDp` and `heightDp`.                                                        | `{ widthDp?, heightDp?, minimized? }`.                                                                                            |
+| `@expo-pico/rtc` and `@expo-pico/storage` as peer dependencies                                         | The packages were deleted.                                                                                      | Remove both from `package.json`.                                                                                                  |
 
 Changed in the same release: `getGazeSnapshot()` returns a Promise,
 `GazePose` is `{ position, rotation, direction, timestamp }`, and `onGaze`
 / `onBody` no longer return a no-op subscription when the cached snapshot
 says unsupported. `haptics.*` ask `@expo-pico/core` on every call.
+`PicoCapabilities.handTracking` and `passthrough` were the constant `true`
+and are now probes, `false` until `bootPico()` resolves.
 
 ## Native artifacts
 

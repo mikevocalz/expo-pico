@@ -1,15 +1,15 @@
 /**
  * Finds platform-service and spatial surface that cannot do what its name says: a method
  * that rejects with `NOT_IMPLEMENTED` / `NOT_IN_PPS_1_0`, or a listener that
- * hands back `NULL_SUBSCRIPTION` without ever subscribing.
+ * hands back `NULL_SUBSCRIPTION` (`NULL_SUB` in app-kit) without ever subscribing.
  *
  * Issue #52: a feature either performs a real operation or stays off the
  * public surface. `audit-native-bridge.mjs --strict` fails on any finding.
  */
 
 /**
- * Packages held to the rule: `core`, the platform-service packages and
- * `spatial`. Add a package here once its surface is clean.
+ * Packages held to the rule: `core`, the platform-service packages, `spatial`
+ * and `app-kit`. Add a package here once its surface is clean.
  */
 export const GUARDED_PACKAGES = [
   'core',
@@ -22,9 +22,11 @@ export const GUARDED_PACKAGES = [
   'notifications',
   'rooms',
   'spatial',
+  'app-kit',
 ];
 
 const REJECTION = /\b(NOT_IMPLEMENTED|NOT_IN_PPS_1_0)\b/;
+const NULL_SUBSCRIPTION = /\bNULL_SUB(?:SCRIPTION)?\b/;
 const SCOPED_FILE = new RegExp(
   `^packages/expo-pico-(${GUARDED_PACKAGES.join('|')})/` +
     String.raw`(android/src/nitro/.+\.(kt|java)|src/.+\.tsx?)$`
@@ -59,14 +61,14 @@ export function findUnbackedSurface(rel, text) {
   // A listener may return NULL_SUBSCRIPTION when the native module is absent,
   // as long as the same function also returns a real subscription.
   for (const body of code.split(/\bexport\s+(?:async\s+)?function\b/).slice(1)) {
-    if (!/\bNULL_SUBSCRIPTION\b/.test(body)) continue;
+    if (!NULL_SUBSCRIPTION.test(body)) continue;
     const name = body.match(/^\s*(\w+)/)?.[1] ?? 'listener';
-    const returns = body.match(/\breturn\b(?!\s+NULL_SUBSCRIPTION\b)/g) ?? [];
+    const returns = body.match(/\breturn\b(?!\s+NULL_SUB(?:SCRIPTION)?\b)/g) ?? [];
     if (returns.length === 0) {
       findings.push(`${rel}: ${name}() only ever returns NULL_SUBSCRIPTION (it never fires)`);
     }
   }
-  if (/=>\s*NULL_SUBSCRIPTION\b/.test(code)) {
+  if (/=>\s*NULL_SUB(?:SCRIPTION)?\b/.test(code)) {
     findings.push(`${rel}: arrow listener returns NULL_SUBSCRIPTION (it never fires)`);
   }
   return findings;

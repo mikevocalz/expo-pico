@@ -195,10 +195,15 @@ export function isPlatformSdkPresent(): boolean {
 }
 
 /**
- * PICO Platform SDK version string read from
- * `com.pvr.platform.sdk.BuildConfig.VERSION_NAME` (and a few fallback
- * candidates). Returns `null` when the SDK is absent or the version
- * constant can't be read.
+ * Version string of the PICO platform SDK linked into the build. Native
+ * code looks for a `BuildConfig` class in this order: the legacy
+ * `com.pvr.platform.sdk` and `com.pvr.platform`, then the PICO Platform
+ * Service modules `com.pico.pps.sdk.{auth,iap,achievement,leaderboard,friend,push,social}`.
+ * It returns the first `VERSION_NAME`, `VERSION` or `SDK_VERSION` string it
+ * finds: "1.1.2" with PICO Platform Service 1.1.2 linked. Returns `null`
+ * when none of those classes is present or none has such a field, which is
+ * the case for a build that links only the vendored loginpay SDK, so
+ * `isPlatformSdkPresent()` can be true while this is `null`.
  */
 export function getPlatformSdkVersion(): string | null {
   return ExpoPicoModule.platformSdkVersion ?? null;

@@ -45,7 +45,7 @@ target and exits 4 when there are none or several.
 | `pico:build`               | `yarn example:assemble:pico` (`--prebuild` adds `yarn example:prebuild:android`)                                                                                           | no                                     |
 | `pico:install`             | `app install <apk> --device S --replace`                                                                                                                                   | yes                                    |
 | `pico:launch`              | `app launch`, then `app info` to confirm a pid                                                                                                                             | yes                                    |
-| `pico:run`                 | target check, build, install, launch, log scan                                                                                                                             | yes                                    |
+| `pico:run`                 | target check, build, `aapt2` XR-mode check, install, launch, log scan                                                                                                      | yes                                    |
 | `pico:logs`                | `app logcat --package`, `log --buffer crash`; `log` alone with `--all-packages`                                                                                            | yes, or `--from-file`                  |
 | `pico:screenshot`          | `capture screenshot`                                                                                                                                                       | yes                                    |
 | `pico:compare`             | none; decodes two PNG files                                                                                                                                                | no                                     |
@@ -191,7 +191,7 @@ pico:project: unsupported-for-expo-viro (exit 6)
 yarn pico:build                      # yarn example:assemble:pico
 yarn pico:install --device SERIAL    # app install --replace, requires data.installed
 yarn pico:launch --device SERIAL     # app launch, wait --settle-ms, then app info must show a pid
-yarn pico:run --device SERIAL        # all of the above plus the target check and a log scan
+yarn pico:run --device SERIAL        # all of the above plus the target check, the APK XR-mode check and a log scan
 ```
 
 The CLI's `app launch` says "Activity launch request completed; application readiness is not
@@ -437,10 +437,11 @@ report's `steps` array:
 3. `target`: the serial must classify as `os6-emulator`, or as `os5-hardware` or `os6-hardware` for
    the device script.
 4. `run`: `pico:run`, with `pico-swan` on the emulator and `pico-os5` on a device unless `--xr-mode`
-   says otherwise. Its own steps (`target`, `build`, `install`, `launch`, `logs`) are in the entry's
-   `data.steps`. The app process must be alive and the log clean. `--skip-build` installs the
-   existing APK. `--xr-mode` only selects which targets the step accepts: the script does not check
-   which XR mode the APK was built with.
+   says otherwise. Its own steps (`target`, `build`, `apk-xr-mode`, `install`, `launch`, `logs`)
+   are in the entry's `data.steps`. The app process must be alive and the log clean.
+   `--skip-build` installs the existing APK. `apk-xr-mode` reads the `com.pico.xrMode` meta-data
+   from that APK with `aapt2` and fails with `apk-xr-mode-mismatch` when it is not the XR mode of
+   the run, so an APK built for the other mode is never installed.
 5. `screenshot`: `capture screenshot`, rejected when blank.
 6. `interact`: `scripts/pico/acceptance-interact.json` asserts that "Enter the XR scene" is on the
    home panel, taps it, waits 3 seconds and saves `interact/after-enter-xr.png`. Then `app info`
@@ -495,10 +496,13 @@ To use those families, work in a separate checkout of a native Spatial SDK proje
 - `pico-cli-contract` fetches the pinned CLI in one step and runs `scripts/pico/contract.test.mjs` in
   the next. A red fetch step is the npm registry; a red test step means a subcommand or flag this
   layer uses is gone from the pinned release.
-- `example-android-pico` runs `yarn pico:artifact --json` on the APK it builds.
+- `example-android-pico` is a matrix over `pico-os5` and `pico-swan`. Each entry builds the APK,
+  checks that its manifest names that XR mode, and runs `yarn pico:artifact --json` on it.
 - The App Function Kotlin sits in the core module's `main` source set
   (`packages/expo-pico-core/android/src/appfunctions`), so `example-android` compiles it for the
-  mobile, quest and pico flavors and `example-android-pico` compiles it again for pico.
+  mobile, quest and pico flavors and `example-android-pico` compiles it again for pico. The same
+  job runs its JVM tests, `PicoAppFunctionCallTest` and `PicoAppFunctionDispatcherTest`, with
+  `:expo-pico_core:testPicoDebugUnitTest`.
 - `pico-agent-skills` installs the agent skills with the pinned CLI and verifies them; see
   [PICO-AGENT-SKILLS.md](./PICO-AGENT-SKILLS.md#tests).
 - There is no emulator job. The pinned CLI's emulator module reports `unsupported` on Linux and PICO

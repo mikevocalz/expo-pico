@@ -106,11 +106,12 @@ class HybridPicoCore : HybridPicoCoreSpec() {
     get() = PicoDevice.platformSdkPresent
 
   /**
-   * There is no version string on the vendored Platform SDK AAR, so this
-   * reports presence rather than inventing a number.
+   * `VERSION_NAME` of the first PICO SDK `BuildConfig` on the classpath, such
+   * as "1.1.2" from a PICO Platform Service module. Null when no linked SDK
+   * carries one: the vendored loginpay AAR has no version constant.
    */
   override val platformSdkVersion: String?
-    get() = if (PicoDevice.platformSdkPresent) "present" else null
+    get() = expo.modules.pico.PicoPlatformSdkDetector.readVersion()
 
   override val declaredCapabilities: PicoDeclaredCapabilities
     get() = PicoDeclaredCapabilities(

@@ -29,6 +29,17 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # The guard fixture below resolves AGP from Google Maven and Maven
+      # Central. Without this cache every run downloaded all of it, and a 429
+      # from Maven Central failed main twice (1ba478aa, 37d32f6c).
+      - name: Gradle guard dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-guards-${{ runner.os }}-${{ hashFiles('packages/expo-pico-core/__tests__/gradle-fixture/*.gradle', 'packages/expo-pico-core/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-guards-${{ runner.os }}-
       # Runs the merged-manifest Gradle guards (window positions, one
       # launcher tile) against an AGP fixture app.
       - run: yarn workspace @expo-pico/core test:gradle
@@ -299,10 +310,19 @@ jobs:
   # app ID, prebuild, assemble. The ID here is registered for no package, so
   # the APK compiles and links but PICO OS would close it at launch
   # (docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md); device runs need a real ID.
+  #
+  # Built once per XR mode. example/app.config.ts reads PICO_XR_MODE at
+  # prebuild: pico-os5 is the PICO 4 / 4 Ultra build, pico-swan the PICO OS 6
+  # one (minSdk 33, com.pico.xrMode and the Swan container meta-data).
   example-android-pico:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        xr-mode: [pico-os5, pico-swan]
     env:
       PICO_APP_ID: expo-pico-ci-unregistered
+      PICO_XR_MODE: ${{ matrix.xr-mode }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -337,6 +357,11 @@ jobs:
           if grep -iE '"(com\.oculus|oculus\.|horizonos|com\.meta\.)' pico.txt; then exit 1; fi
           grep -q 'expo.modules.pico.IMMERSIVE_ACTIVITY' pico.txt
           grep -q 'expo.modules.pico.PicoPanelActivity' pico.txt
+      # The same value `yarn pico:run` reads before it installs an APK.
+      - name: APK manifest names the XR mode it was built for
+        run: |
+          grep -A2 '"com.pico.xrMode"' pico.txt | tee xr-mode.txt
+          grep -Fq "\"$PICO_XR_MODE\"" xr-mode.txt
       # The config plugin excludes libpxrplatformloader.so (4 KB aligned, loaded
       # by nothing; docs/PPS-16KB-BLOCKER.md). This fails if the library is
       # packaged again, if the loader PicoJNI needs went with it, or if any

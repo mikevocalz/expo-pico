@@ -111,7 +111,7 @@ test('Spatial-only accessibility modes return unsupported-for-expo-viro', () => 
     });
     assert.equal(exitCode, EXIT.UNSUPPORTED);
     assert.equal(result.error.code, 'unsupported-for-expo-viro');
-    assert.equal(result.error.details.profile, 'spatial');
+    assert.equal(result.error.details.profile, 'native-spatial-sdk');
   }
 });
 

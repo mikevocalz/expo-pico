@@ -38,7 +38,6 @@ export interface PicoSpatialLayoutReadiness {
    * as soon as the SDK is linked.
    */
   modernSpatialUiRuntimePresent: boolean;
-  legacySpatialRuntimePresent: boolean;
   attachmentPanelRuntimePresent: boolean;
   spatialNavigatorRuntimePresent: boolean;
   /** `SpatialBuild.isSpatialPlatform()` returned true on this device. */
@@ -87,7 +86,6 @@ export function layoutReadinessFromProbe(
   const spatialPlatform = bridge?.spatialPlatform === true;
   return {
     modernSpatialUiRuntimePresent: spatialPlatform && probe.spatialUiScope === true,
-    legacySpatialRuntimePresent: probe.legacySpatialAnchors === true,
     attachmentPanelRuntimePresent: spatialPlatform && probe.attachmentPanel === true,
     spatialNavigatorRuntimePresent: spatialPlatform && probe.spatialNavigator === true,
     spatialPlatform,
