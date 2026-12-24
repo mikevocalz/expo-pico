@@ -7,8 +7,8 @@ buildscript {
         google()
     }
     dependencies {
-        classpath "com.android.tools.build:gradle:${safeExtGet('agpVersion', '8.9.1')}"
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${safeExtGet('kotlinVersion', '2.1.20')}"
+        classpath "com.android.tools.build:gradle:${safeExtGet('agpVersion', '9.2.1')}"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${safeExtGet('kotlinVersion', '2.3.21')}"
     }
 }
 
@@ -32,8 +32,8 @@ def reactNativeArchitectures() {
 
 android {
     namespace "expo.modules.pico.leaderboards"
-    compileSdk safeExtGet('compileSdkVersion', 36)
-    ndkVersion safeExtGet('ndkVersion', '27.1.12297006')
+    compileSdk safeExtGet('compileSdkVersion', 37)
+    ndkVersion safeExtGet('ndkVersion', '28.2.13676358')
 
     defaultConfig {
         minSdk safeExtGet('minSdkVersion', 24)
@@ -47,11 +47,10 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags "-fexceptions", "-frtti", "-std=c++20"
-                // NDK r27 still defaults to 4KB page alignment; r28 flips it.
-                // PICO OS 5 / Android 14+ refuses to load a 4KB-aligned .so,
-                // which is the same failure the bundled OpenXR loader overlay
-                // exists to work around — these libraries had it too.
-                // Verify with scripts/verify-16kb-alignment.py on the APK.
+                // NDK r28 aligns to 16KB by default. The flag stays for an app
+                // whose root project pins r27, which defaults to 4KB: PICO OS 5
+                // refuses to load a 4KB-aligned .so. Verify with
+                // scripts/verify-16kb-alignment.py on the APK.
                 arguments "-DANDROID_STL=c++_shared", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 abiFilters(*reactNativeArchitectures())
             }
