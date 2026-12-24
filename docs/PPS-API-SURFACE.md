@@ -17,12 +17,13 @@ wraps. The additions:
 - `iap`: a `purchaseProduct(Product, Map<String, String>, IapDialogLifecycleListener)`
   overload, plus `IapDialogLifecycleListener` and `IapDialogLifecycleEvent`.
 - `push`: an `IPPSPushClient.register(String, IRegisterPPSPushCallback)`
-  overload. The one-argument `register` is unchanged.
+  overload, which `registerForPushNotifications()` calls. The three-argument
+  `register` is still there, now `@Deprecated`.
 - `pps_sdk_base`: `LoaderManager` lost only synthetic `access$` accessors and
   gained an `ILoaderBridge` setter; `NativeHttpClient` is new.
 
-`achievement`, `friend`, `leaderboard` and `social` are identical. None of
-the additions is wired yet.
+`achievement`, `friend`, `leaderboard` and `social` are identical. Of the
+additions, only the `push` overload is wired.
 
 Reproduce with:
 
@@ -50,8 +51,9 @@ public final class com.pico.pps.sdk.base.Task<Result> {
 Consequences for every Kotlin HybridObject:
 
 - Each call wires **three** listeners, not one. Cancel is a distinct outcome
-  from failure and needs its own mapping — today the family has no error code
-  for it.
+  from failure and needs its own mapping: the bridge rejects with a
+  `CANCELLED:` message (`PURCHASE_CANCELLED:` for `purchaseProduct`), which JS
+  reports as `PicoErrorCode.CANCELLED` or `PURCHASE_CANCELLED`.
 - `runTask` takes an RxJava `Maybe`, so **RxJava is on the classpath** whether
   or not the app wants it.
 - Payloads are Square **Wire** protobuf messages (`extends com.squareup.wire.Message`),
@@ -154,11 +156,24 @@ Task<Boolean>                    shareVideo(String, String) / shareImages(List<S
 Not `Task`-based; plain callbacks.
 
 ```java
-void register(String appId, String fcmToken, IRegisterPPSPushCallback)
+void register(String appId, IRegisterPPSPushCallback)                  // 1.1.3
+void register(String appId, String appSec, IRegisterPPSPushCallback)   // @Deprecated in 1.1.3
 void unRegister(IUnregisterPPSPushCallback)
 void setPushMsgReceiver(IPPSPushMsgReceiver)
 void removePushMsgReceiver()
 ```
+
+Parameter names are from the `LocalVariableTable` of `PPSPushClientImpl` in
+`platform-service-push:1.1.3`. There is no FCM token parameter. In that class
+the three-argument overload null-checks `appSec`, discards it and calls
+`register(appId, callback)`, which answers an empty `appId` with
+`callback.onFailed("101", "appId is empty!")`. The push client does not read
+the app ID from the manifest, so `HybridPicoNotifications` reads `pvr.app.id`
+itself and passes it in. With no such meta-data the call rejects with
+`PICO_APP_ID_MISSING` (`PicoErrorCode.INITIALIZATION_FAILED`).
+
+This is from bytecode. Registration and token delivery have not been run on a
+headset.
 
 ### entitlement — `PicoEntitlementClient.getEntitlementClient(Context)`
 
