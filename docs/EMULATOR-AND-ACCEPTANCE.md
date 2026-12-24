@@ -65,7 +65,7 @@ For a headset:
    Exit 3 `emulator-not-installed` means no bundle; run the `emulator install` command above.
    Otherwise `data.avds` lists the AVD names.
 
-3. Build the Swan flavor of the example. The XR mode is fixed at prebuild by `PICO_XR_MODE`
+3. Build the example in `pico-swan` mode. The XR mode is fixed at prebuild by `PICO_XR_MODE`
    (`example/app.config.ts`), and it defaults to `pico-os5`.
 
    ```sh

@@ -14,8 +14,10 @@ here](#what-the-cli-does-not-support-here) lists them with the CLI's own help te
 ## What has been run, and what has not
 
 - The pinned CLI itself: `--help` for every subcommand and flag this layer passes, plus `device list`,
-  `doctor`, `project detect` and `project compat` with no device attached. `yarn test:pico-contract`
-  repeats this, and CI runs it on every pull request.
+  `doctor`, `project detect` and `project compat` with no device attached. The recorded output is in
+  `scripts/pico/fixtures/recorded.json` (taken with CLI 1.0.0). `yarn test:pico-contract` repeats the
+  `--help`, `device list` and `doctor` checks against the pinned release, and CI runs it on every
+  pull request.
 - The CLI's payload shapes for a connected target were recorded by pointing the real CLI at a scripted
   fake `adb`. Those recordings are in `scripts/pico/fixtures/mocked-device.json`, and every test that
   uses them has "mocked device" or "mocked emulator" in its title. The device content in them is
@@ -23,8 +25,8 @@ here](#what-the-cli-does-not-support-here) lists them with the CLI's own help te
 - Nothing in this layer has been run against a PICO headset or the PICO emulator. Device
   classification, `interact`, `capture screenshot` on hardware, and `perf` metric names are unverified
   until someone runs them on a device. A passing mocked-device test is not device acceptance.
-- The emulator commands were run against the real CLI on a Mac with no emulator installed, which is
-  the exit 3 path. Starting an emulator, the Test Server commands (`config`, `input`), both acceptance
+- The emulator commands were run against the real CLI on a host with no emulator installed, which is
+  the exit 3 path (the `emulator*` entries in `scripts/pico/fixtures/recorded.json`). Starting an emulator, the Test Server commands (`config`, `input`), both acceptance
   scripts and every `app-function` call on a device are covered by mocked-device tests only. No App
   Function has been registered or invoked on a ROM.
 
@@ -353,12 +355,12 @@ options and exit codes are the same.
   exits 4 `ambiguous-device`. When the Test Server does not answer the exit is 6
   `emulator-test-server-unavailable`.
 - `config set quality` can restart the emulator. The CLI asks for confirmation and the layer passes
-  `-y`, so run it only when a restart is acceptable.
+  `--yes`, so run it only when a restart is acceptable.
 - Nothing is downloaded. With no bundle installed, `list` and `start` exit 3 `emulator-not-installed`
   and print `npx --yes @picoxr/pico-cli@1.0.1 emulator install`; `start` with a missing AVD exits 3
-  `avd-not-found` with `emulator create --avd <name> -y`. An action that takes
-  `--device` exits 4 when that serial is not online. PICO asks for at least 32 GB of free disk for the
-  emulator and the CLI stores it under `~/.pico`. Run those two commands yourself.
+  `avd-not-found` with `emulator create --avd <name> -y`. Run those two commands yourself. PICO asks
+  for 32 GB of free disk for the emulator, and the CLI stores it under `~/.pico`.
+- An action that takes `--device` exits 4 when that serial is not online.
 - The CLI's emulator module supports Apple Silicon macOS and Windows. Any other host, Linux and
   Intel Macs included, exits 6 `unsupported-host` before the CLI is started.
 
@@ -404,11 +406,11 @@ yarn pico:app-function invoke --device SERIAL --function getRuntimeInfo --params
   `nothing-declared`.
 - `invoke` checks the id is registered (exit 1 `function-not-registered` when it is not), then runs
   `cmd app_function execute-app-function` with `--package`, `--function`, `--parameters` and
-  `--timeout-duration` on the device through `shell --command-file`, with every value
-  single-quoted. `--timeout-s` sets the duration (1 to 600, default 30). The pinned CLI has no
+  `--timeout-duration` on the device through `shell --command-file`, with the package, id and
+  parameters single-quoted. `--timeout-s` sets the duration (1 to 600, default 30). The pinned CLI has no
   subcommand that invokes an arbitrary function. The function's own failure exits 1
   `app-function-error`, a timeout exits 1 `app-function-timeout`.
-- A target below API 36 exits 6 `unsupported-on-this-rom` before anything is called. That includes
+- A target below API 36 exits 6 `unsupported-on-this-rom` before anything is listed or invoked. That includes
   every PICO OS 5 headset. A ROM at API 36 without the `app_function` shell service exits 6 the same
   way.
 - `agent` and `system` exit 6 `unsupported-for-expo-viro`. Calling other apps' functions as an agent,
@@ -416,7 +418,7 @@ yarn pico:app-function invoke --device SERIAL --function getRuntimeInfo --params
   are not functions of this app. Use `yarn pico:cli app-function --help` for those; they need a
   physical headset.
 
-[App Functions](./APP-FUNCTIONS.md) covers the plugin option, the JS API and the tests.
+[App Functions](./APP-FUNCTIONS.md) covers the config plugin option, the JS API and the tests.
 
 ### Acceptance scripts
 
@@ -437,7 +439,8 @@ report's `steps` array:
 4. `run`: `pico:run`, with `pico-swan` on the emulator and `pico-os5` on a device unless `--xr-mode`
    says otherwise. Its own steps (`target`, `build`, `install`, `launch`, `logs`) are in the entry's
    `data.steps`. The app process must be alive and the log clean. `--skip-build` installs the
-   existing APK.
+   existing APK. `--xr-mode` only selects which targets the step accepts: the script does not check
+   which XR mode the APK was built with.
 5. `screenshot`: `capture screenshot`, rejected when blank.
 6. `interact`: `scripts/pico/acceptance-interact.json` asserts that "Enter the XR scene" is on the
    home panel, taps it, waits 3 seconds and saves `interact/after-enter-xr.png`. Then `app info`
@@ -466,13 +469,13 @@ What each class of evidence can show:
 | Evidence                        | Script                     | Shows                                                                                                                  |
 | ------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | PICO OS 5 hardware (`hardware`) | `pico:acceptance:device`   | the shipping OpenXR build installs, starts, stays up, renders a frame, has a usable panel                              |
-| PICO OS 6 emulator (`emulator`) | `pico:acceptance:emulator` | the Swan build does the same on the OS 6 image                                                                         |
+| PICO OS 6 emulator (`emulator`) | `pico:acceptance:emulator` | the Swan build does the same on the PICO OS 6 image                                                                    |
 | Physical headset only           | none of the above          | tracking, controllers, passthrough, real frame timing, thermals, the entitlement check, `com.pico.assistant` functions |
 
 An emulator run says nothing about a headset. Tracking, controller input, passthrough, the PICO
 OpenXR runtime's real frame timing, thermal behaviour and the entitlement check
-(`docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md`) need a physical headset. `pico:devices` refuses to pair an
-OS 5 headset with `pico-swan` or an emulator with `pico-os5`, so one cannot stand in for the other.
+(`docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md`) need a physical headset. `pico:devices` refuses to pair a
+PICO OS 5 headset with `pico-swan` or an emulator with `pico-os5`, so one cannot stand in for the other.
 
 ## What the CLI does not support here
 
@@ -527,7 +530,7 @@ keeps the CLI's home directory in a temporary folder.
 | `pico:artifact` exits 3 `tool-missing`   | no `aapt2` under `$ANDROID_HOME/build-tools`                                                                                                                                  |
 | `pico:perf` exits 3 `perf-tools-missing` | install `trace_processor_shell` with the command in the message                                                                                                               |
 | exit 6 `unsupported-on-this-rom`         | the ROM has no `uiautomator spatial` service; `interact` cannot run on it. From `pico:app-function`: the ROM is older than Android 16, or has no `app_function` shell service |
-| exit 3 `emulator-not-installed`          | no emulator bundle under `~/.pico`; run the `emulator install` command in the message (32 to 40 GB free disk)                                                                 |
+| exit 3 `emulator-not-installed`          | no emulator bundle under `~/.pico`; run the `emulator install` command in the message (32 GB free disk)                                                                       |
 | exit 3 `avd-not-found`                   | the bundle is installed but the AVD is not; run the `emulator create --avd` command in the message                                                                            |
 | `pico:app-function validate` exits 1     | the platform has not indexed the function: rebuild after prebuild, reinstall, and give the indexer a few seconds after install                                                |
 | exit 5 `cli-failed`                      | the PICO CLI's own message is in the summary; rerun with `--json` for its error code                                                                                          |

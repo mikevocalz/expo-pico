@@ -25,8 +25,8 @@ The package has a runtime probe for these classes and a JavaScript layout contra
 
 `getSpatialLayoutReadiness()` separates two questions:
 
-1. Is the modern PICO Spatial SDK runtime present on the classpath/device?
-2. Has `expo-pico` implemented the corresponding native bridge?
+1. Is the PICO Spatial SDK 6 runtime present on the classpath and the headset?
+2. Has `@expo-pico/spatial` bound the corresponding native call?
 
 `nativeLayoutBridgeBound` is `true` only when all three hold:
 
@@ -69,4 +69,4 @@ The contract mirrors the portable Viro workspace:
 3. Stage lifecycle mapped to the existing Viro/OpenXR launcher.
 4. A device or emulator run of the bound calls above.
 
-The existing OS5/OpenXR path must remain available for PICO 4-class devices.
+The existing PICO OS 5 OpenXR path must remain available for PICO 4-class headsets.

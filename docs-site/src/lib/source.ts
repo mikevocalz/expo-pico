@@ -7,9 +7,14 @@ import { z } from 'zod';
 const docs = defineDocs({
   dir: 'content/docs',
   docs: {
-    // `source` is the repository file a page is built from; `showLead` is false when the
-    // lead paragraph stays in the body. Both are written by scripts/sync-docs.mjs.
-    schema: pageSchema.extend({ source: z.string(), showLead: z.boolean().default(true) }),
+    // Written by scripts/sync-docs.mjs. `source` is the repository file a page is built from,
+    // `heading` is the page's own title (`title` may be a shorter sidebar name), and `showLead`
+    // is false when the lead paragraph stays in the body.
+    schema: pageSchema.extend({
+      source: z.string(),
+      heading: z.string(),
+      showLead: z.boolean().default(true),
+    }),
     postprocess: {
       includeProcessedMarkdown: true,
     },
@@ -27,7 +32,7 @@ export const source = loader({
 });
 
 export const docsLlms = llms(source, {
-  renderPage: async (page) => `# ${page.data.title} (${withBase(page.url)})
+  renderPage: async (page) => `# ${page.data.heading} (${withBase(page.url)})
 
 ${await page.data.getText('processed')}`,
   // link to the files under `/llms.mdx`

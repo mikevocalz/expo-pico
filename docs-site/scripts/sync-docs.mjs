@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Builds the site's pages from the repository's own Markdown, so the site has no second copy
 // to keep in step. docs.config.json maps each source file (docs/*.md, packages/*/README.md,
-// CONTRIBUTING.md) to a page.
+// CONTRIBUTING.md) to a page. A page's `title` replaces the file's H1 as the page heading; `nav`
+// is a shorter name for the sidebar and leaves the heading alone.
 //
 //   node scripts/sync-docs.mjs          write content/docs, public/synced and src/generated
 //   node scripts/sync-docs.mjs --check  write nothing; fail on an unmapped doc, a missing
@@ -38,7 +39,7 @@ const isDir = (rel) => existsSync(join(repo, rel)) && statSync(join(repo, rel)).
 
 // ---- page map ------------------------------------------------------------------------------
 
-/** source path -> { url, section, slug, title } */
+/** source path -> { url, section, slug, title, nav } */
 const pages = new Map();
 pages.set(config.index, { url: '/docs', section: null, slug: 'index' });
 for (const section of config.sections) {
@@ -53,6 +54,7 @@ for (const section of config.sections) {
       section,
       slug: page.slug,
       title: page.title,
+      nav: page.nav,
     });
   }
 }
@@ -311,7 +313,9 @@ for (const [source, page] of pages) {
   if (!parts) continue;
   const mdx =
     frontMatter({
-      title: page.title ?? parts.title,
+      // `title` names the page in the sidebar and in search; `heading` is what the page shows.
+      title: page.nav ?? page.title ?? parts.title,
+      heading: page.title ?? parts.title,
       description: parts.description,
       source,
       showLead: parts.showLead,

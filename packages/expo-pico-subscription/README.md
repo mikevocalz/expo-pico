@@ -1,17 +1,18 @@
 # expo-pico-subscription
 
-[![live](https://img.shields.io/badge/PPS_1.x-live-1F6F3F?style=flat-square)](../../README.md#packages)
+[![PPS 1.x bridged](https://img.shields.io/badge/PPS_1.x-bridged-1F6F3F?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
-PICO platform subscription billing and entitlement for Expo apps.
+PICO subscriptions for Expo apps. Reads renewing products, opens the purchase
+dialog for one, and reads the subscription state PPS reports for a SKU. PPS
+serves all three through its IAP client.
 
 > Part of the [`expo-pico`](https://github.com/mikevocalz/expo-pico) package family.
 
 ## Requires a signed-in PICO account
 
-`@expo-pico/account` is a runtime prerequisite for this package — entitlements are per-account. It is
-**not** a code-level import, so nothing here fails to compile without it; calls
-simply return no data or `SERVICE_UNAVAILABLE` until a PICO account is connected.
+Entitlements are per-account, so sign in with `@expo-pico/account`
+first. This package does not import it. What PPS answers without a signed-in account has not been checked on a headset. A call PPS fails rejects with the PPS error.
 
 ```bash
 yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/account" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
@@ -28,36 +29,32 @@ if (isAccountAvailable()) {
 ## Status
 
 - Maturity: alpha
-- PICO Platform Service SDK (PPS) linkage: live on `picoDebug` builds. `IapClient` from `com.pico.pps:platform-service-iap:1.1.2` is pulled automatically from the public Bytedance Maven repo by `expo-pico-core`'s plugin, so no AAR drop is needed. Bridge methods only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time.
+- PICO Platform Service SDK (PPS) linkage: `IapClient` from `com.pico.pps:platform-service-iap:1.1.2` resolves from PICO's public Maven repository during the Gradle build of the `pico` and `dual` variants, through the `@expo-pico/core` config plugin. No local AAR is needed. Calls reject with `SERVICE_UNAVAILABLE` on the `mobile` flavor and on non-PICO hardware.
 - Platform: Android only.
-- Runtime target: PICO OS 6 (PICO 4, 4 Ultra, Swan), New Architecture.
+- Runtime target: PICO headsets, New Architecture. Not yet run on one.
 
 ## Runtime diagnostics
 
-To check whether the `subscription` SDK surface is live at runtime:
+To check whether the `subscription` SDK class is on the classpath at runtime:
 
 ```ts
 import { getPlatformSdkProbe, isPlatformSdkPresent } from '@expo-pico/core';
 
 if (isPlatformSdkPresent()) {
   const probe = await getPlatformSdkProbe();
-  console.log('subscription SDK live:', probe.subscription);
+  console.log('subscription SDK present:', probe.subscription);
 }
 ```
 
 Or run `npx expo-pico-doctor --fail-on-warning` before prebuild to catch misconfigs early.
 
-Reads renewing products, opens the purchase dialog for one, and reads the
-subscription state PPS reports for a SKU. PPS serves all three through its IAP
-client; this package is the subscription-shaped view of it.
-
-## Installation
+## Install
 
 ```sh
 yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/subscription" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
 ```
 
-Add to `app.config.ts` after `expo-pico-core`:
+Add the plugin to `app.config.ts`:
 
 ```ts
 plugins: [
@@ -66,8 +63,8 @@ plugins: [
 ]
 ```
 
-If you also use `expo-pico-iap`, both plugins are safe to use together.
-The PICO billing permission is injected idempotently.
+The plugin declares the `com.picovr.payment.BILLING` permission. `@expo-pico/iap`
+declares the same one, and with both installed it is written once.
 
 ## API
 
@@ -81,14 +78,14 @@ import {
 } from '@expo-pico/subscription';
 ```
 
-| Function                          | PPS call                                                                                           | Result                                                              |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `isSubscriptionAvailable()`       | `PicoIapClient.getIapClient(context)`                                                              | `true` when the client resolves.                                    |
-| `getSubscriptionSdkVersion()`     | none                                                                                               | The pinned artifact version, or `'unavailable'`.                    |
-| `getSubscriptionProducts(skus)`   | `IapClient.getProductList(skus, bodyParams)`, every page                                           | The products with `isContinuous` set, as `SubscriptionProduct[]`.   |
-| `subscribe({ sku })`              | `getProductList`, then `IapClient.purchaseProduct(Product, Map)`                                   | `void`. Rejects with `PRODUCT_NOT_FOUND` or `PURCHASE_CANCELLED`.   |
-| `getSubscriptionEntitlement(sku)` | `IapClient.queryProductSubscriptionStatus(sku)`                                                    | `SubscriptionEntitlement`.                                          |
-| `getSubscriptions()`              | `IapClient.getPurchasedProductList(bodyParams)`, every page, then one status call per distinct SKU | `SubscriptionEntitlement[]`, without SKUs PPS reports no state for. |
+| Function                          | PPS call                                                                                           | Result                                                                                                                                       |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isSubscriptionAvailable()`       | `PicoIapClient.getIapClient(context)`                                                              | `true` when the client resolves.                                                                                                             |
+| `getSubscriptionSdkVersion()`     | none                                                                                               | The pinned artifact version. `''` when the PPS classes are not on the classpath, `'unavailable'` when the native module is not in the build. |
+| `getSubscriptionProducts(skus)`   | `IapClient.getProductList(skus, bodyParams)`, every page                                           | The products with `isContinuous` set, as `SubscriptionProduct[]`.                                                                            |
+| `subscribe({ sku })`              | `getProductList`, then `IapClient.purchaseProduct(Product, Map)`                                   | `void`. Rejects with `PRODUCT_NOT_FOUND` or `PURCHASE_CANCELLED`.                                                                            |
+| `getSubscriptionEntitlement(sku)` | `IapClient.queryProductSubscriptionStatus(sku)`                                                    | `SubscriptionEntitlement`.                                                                                                                   |
+| `getSubscriptions()`              | `IapClient.getPurchasedProductList(bodyParams)`, every page, then one status call per distinct SKU | `SubscriptionEntitlement[]`, without SKUs PPS reports no state for.                                                                          |
 
 ### Check entitlement
 
@@ -183,7 +180,8 @@ Types: `SubscriptionProduct`, `SubscriptionEntitlement`, `SubscriptionStatus`,
 
 ## Limitations
 
-- The app cannot cancel, pause or change a subscription. See above.
+- The app cannot cancel, pause or change a subscription. See
+  [Manage or cancel](#manage-or-cancel).
 - `getSubscriptions()` makes one status call per purchased SKU, because PPS
   has no call that lists subscriptions.
 - PICO publishes no description of what each `status` means for access. Decide
@@ -208,15 +206,13 @@ Types: `SubscriptionProduct`, `SubscriptionEntitlement`, `SubscriptionStatus`,
 
 ## Native artifacts
 
-This package needs `com.pico.pps:platform-service-iap` on the Android classpath.
+This package needs `com.pico.pps:platform-service-iap` on the Android classpath and compiles against
+it as `compileOnly`. `@expo-pico/core` declares every `com.pico.pps`
+coordinate once, in the app module, so installing this package next to other
+`@expo-pico/*` packages never produces a second declaration of the same
+artifact.
 
-**It does not declare it.** `@expo-pico/core` declares every
-`com.pico.pps` coordinate once, in the app module, and this package
-reaches it through `implementation project(':expo-pico-core')`. So
-installing it next to other `@expo-pico/*` packages never produces a
-second declaration of the same artifact.
-
-`platform-service-iap` is shared with `@expo-pico/iap`. Installing both emits one line, not two.
+`platform-service-iap` is shared with `@expo-pico/iap`. Installing both emits one line.
 
 See [docs/PPS-ARTIFACTS.md](https://github.com/mikevocalz/expo-pico/blob/main/docs/PPS-ARTIFACTS.md)
 for the full artifact list and the two cases that can still duplicate
@@ -225,7 +221,3 @@ for the full artifact list and the two cases that can still duplicate
 ## Links
 
 - Top-level [README](https://github.com/mikevocalz/expo-pico#readme)
-
-## License
-
-MIT

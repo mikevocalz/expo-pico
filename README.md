@@ -17,7 +17,7 @@
 
 ## What it is
 
-expo-pico is a set of Expo config plugins and Nitro Modules (V1) that make an Expo SDK 59 Android app build for PICO headsets without leaving the managed workflow. `@expo-pico/core` writes the manifest, the `pico` product flavor and the launcher contract at prebuild. The other packages bridge PICO platform services and the PICO Spatial SDK. The example app renders with `@reactvision/react-viro` 3.6.0 through OpenXR.
+expo-pico is a set of Expo config plugins and Nitro Modules (V1) that build an Expo SDK 59 Android app for PICO headsets from `app.config.ts`. `@expo-pico/core` writes the manifest, the `pico` product flavor and the launcher contract at prebuild, so the Android project is generated and not edited by hand. The other packages bridge PICO platform services and the PICO Spatial SDK. The example app renders with `@reactvision/react-viro` 3.6.0 through OpenXR.
 
 The packages are not on npm. They install from GitHub release branches ([docs/INSTALL-FROM-GITHUB.md](docs/INSTALL-FROM-GITHUB.md)).
 
@@ -47,13 +47,13 @@ git clone https://github.com/mikevocalz/expo-pico.git
 cd expo-pico
 yarn install --frozen-lockfile
 bash scripts/install-eskiuc.sh       # pinned eskiuc into ~/.local, checksum verified
-export PICO_APP_ID=your-pico-app-id
+export PICO_APP_ID=<your registered app ID>   # optional; leave unset to build without one
 yarn example:prebuild:android
 yarn example:assemble:pico           # builds the APK, then checks 16 KB alignment
 yarn pico:artifact --json            # ABI, manifest, OpenXR loader, alignment
 ```
 
-The APK is `example/android/app/build/outputs/apk/pico/debug/app-pico-debug.apk`. The build works with any `PICO_APP_ID`, or none. PICO OS 5 closes an immersive app whose ID is not registered for its package ([docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md](docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md)), so a device run needs a real one.
+The APK is `example/android/app/build/outputs/apk/pico/debug/app-pico-debug.apk`. The build works without `PICO_APP_ID`. A placeholder such as `your-pico-app-id` or `1234567` stops prebuild with an error that names the option. PICO OS 5 closes an immersive app whose ID is not registered for its package ([docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md](docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md)), so a device run needs the ID from the PICO Developer Console.
 
 With a headset connected over ADB, `yarn pico:run --device SERIAL` builds, installs, launches and scans the log. That path has not been run on hardware yet.
 
@@ -139,7 +139,8 @@ Tracking, controller input, passthrough, real frame timing, thermal behaviour an
 - Published react-viro 3.6.0 has no haptics or foveation method. `capabilities.controllers.triggerHaptic()` and `capabilities.display.setFoveationLevel()` need the `mikevocalz/virocore` fork and reject with `NOT_SUPPORTED` without it.
 - App Functions need Android 16 (API 36), which means PICO OS 6. PICO OS 5 ignores the declaration.
 - PICO Spatial SDK 6.3.4, added by the `@expo-pico/spatial` plugin when `enableSpatialSdk` is true.
-- 16 KB page alignment: `@expo-pico/core` overlays the Khronos `libopenxr_loader.so` 1.1.65. One PICO library, `libpxrplatformloader4j.so`, is 4 KB aligned and allowlisted; achievements and leaderboards need it ([docs/PPS-16KB-BLOCKER.md](docs/PPS-16KB-BLOCKER.md)).
+- 16 KB page alignment: `@expo-pico/core` overlays the Khronos `libopenxr_loader.so` 1.1.65. One PICO library, `libpxrplatformloader4j.so`, is 4 KB aligned and allowlisted; achievements and leaderboards need it. The other 4 KB loader, `libpxrplatformloader.so`, is left out of the `pico` and `dual` APKs because nothing loads it ([docs/PPS-16KB-BLOCKER.md](docs/PPS-16KB-BLOCKER.md)).
+- Capability options (`handTracking`, `eyeTracking`, `bodyTracking`, `spatialData`, `sceneUnderstanding`, `sceneMesh`) write the PICO runtime `<application>` meta-data next to their permissions. The [core README](packages/expo-pico-core/README.md#hardware-capability-declarations) has the names.
 - Node 22.18.0 or newer and Yarn 1.22.22 for this repository.
 
 [docs/DEPENDENCY-AUDIT.md](docs/DEPENDENCY-AUDIT.md) lists what each dependency is pinned to and why, with the native build settings.

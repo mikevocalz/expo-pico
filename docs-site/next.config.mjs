@@ -17,7 +17,7 @@ const config = {
   reactStrictMode: true,
   // A static export has no image optimizer, so next/image would point at /_next/image and 404.
   images: { unoptimized: true },
-  // The repository root has its own pnpm lockfile; pin Turbopack to this app.
+  // The repository root has its own Yarn lockfile; pin Turbopack to this app.
   turbopack: { root: dirname(fileURLToPath(import.meta.url)) },
 };
 

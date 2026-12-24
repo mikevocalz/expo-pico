@@ -167,7 +167,7 @@ Both gates now pass. A PICO APK exists and is traceable to the sources that prod
 ### Packaging (G1.3)
 
 `npm pack` was blocked by an exit code, not by missing output. `tsc` writes complete JS and `.d.ts`
-for every file — the project does not set `noEmitOnError` — so the only consequence of its 48 errors
+for every file (the project does not set `noEmitOnError`), so the only consequence of its 48 errors
 was that `prepare` short-circuited `tsc && copy-files` before `copy-files` ran, which meant
 `dist/components/Resources` had been shipping whatever was last committed rather than the current
 copy.
@@ -176,7 +176,7 @@ copy.
 two diagnostic shapes: one naming an absent module, and `TS7006` in a file that reaches an absent
 module through the repo's own relative imports. That reachable set is computed from the import graph
 rather than listed, so a new file inherits the right treatment without editing the gate. Everything
-else fails, as does output that is not a parseable file diagnostic — a `tsc` crash or a config error
+else fails, as does output that is not a parseable file diagnostic: a `tsc` crash or a config error
 is never waved through.
 
 Three controls establish that it is not a rubber stamp:
@@ -211,7 +211,7 @@ so a staged older `.so` could not mask the new one.
 | ---------------------------- | -------------------------------------------------------------------- |
 | APK                          | `app-pico-debug.apk`, 175 MB                                         |
 | SHA-256                      | `0dd44afdbc3906c0a54092a5d0d19d921f4ed2ec91c40968ba63504e8552b9f8`   |
-| `libviro_renderer.so` in APK | `2a5c0221…a997` — identical to the copy inside the step-1 AAR        |
+| `libviro_renderer.so` in APK | `2a5c0221…a997`, identical to the copy inside the step-1 AAR         |
 | JNI symbol                   | `Java_com_viro_core_Renderer_nativeGetPlaneDetectionStatus` exported |
 | `libopenxr_loader.so`        | `50d69917…da1e`                                                      |
 | `zipalign -v -c -P 16 4`     | Verification successful                                              |
@@ -227,7 +227,7 @@ risks.
 
 Each of these would have consumed a device session before anyone reached a real test case.
 
-**1. `MainApplication.kt:38` — `Unresolved reference 'PICO'`.** `expo install expo-gl` ran yarn as a
+**1. `MainApplication.kt:38`: `Unresolved reference 'PICO'`.** `expo install expo-gl` ran yarn as a
 side effect, which reverted `@reactvision/react-viro` to the historical published `2.58.1`. That version's
 `ReactViroPackage.ViroPlatform` enum has no `PICO` constant; the fork's bridge AAR does. This is the
 G5 PRE-2 precondition surfacing as a hard compile error rather than an ambiguous runtime `null`.
@@ -240,11 +240,11 @@ blocker for publishing.
 
 **3. `expo-gl`, pulled transitively.** `nitro-canvas-in-Vision` sets `"react-native": "src/index"`,
 so Metro resolves its `src/` while `tsc` and Node use the built `lib/`. `expo-gl` therefore never
-appeared in any typecheck — `tsc` stops at the first unresolvable module and does not follow into
+appeared in any typecheck: `tsc` stops at the first unresolvable module and does not follow into
 its imports. Only a bundler walks that far.
 
-**4. `expo prebuild` aborted outright** (expo-pico `84ff76d`). Four packages — achievements,
-leaderboards, social, storage — had `app.plugin.js` requiring `./plugin/build/index` while `tsc`
+**4. `expo prebuild` aborted outright** (expo-pico `84ff76d`). Four packages (achievements,
+leaderboards, social, storage) had `app.plugin.js` requiring `./plugin/build/index` while `tsc`
 emits `plugin/build/src/index.js`; the other eleven spell the `src/` segment out. It stayed hidden
 because the path resolves only when Expo loads the plugin during prebuild, and the build outputs are
 gitignored, so a fresh checkout fails earlier for an unrelated reason.
@@ -252,8 +252,8 @@ gitignored, so a fresh checkout fails earlier for an unrelated reason.
 ### G5 PRE-1 cleared
 
 expo-pico `2063e9c`. `example/index.js` no longer overrides Viro's `VRQuestScene` registration. That
-override was a workaround for the historical published `2.58.1` gating the navigator's intent path on `isQuest` —
-and its `ViroPlatform` contains no `isPico` at all, zero occurrences — so on PICO nothing ever set
+override was a workaround for the historical published `2.58.1` gating the navigator's intent path on `isQuest`,
+and its `ViroPlatform` contains no `isPico` at all (zero occurrences), so on PICO nothing ever set
 the intent and VRActivity mounted with nothing to read. The fork gates on `isQuest || isPico`, which
 makes the workaround obsolete and actively harmful: keeping it removed `ViroQuestEntryPoint`, and
 with it scene push/pop, `onExitViro`, and the view tag that `getCapabilities` resolves against. The
@@ -377,7 +377,7 @@ case K07, which needs hardware. Landed in viro `f0a51bd`.
    support-matrix decision and sits outside this work's non-goals.
 
    The CCA refresh taken from #377 does not change that list, and a commit
-   message on virocore 9abdd83a claims otherwise — it says taking those archives
+   message on virocore 9abdd83a claims otherwise: it says taking those archives
    "removes one of the vendored archives with no arm64-simulator coverage". That
    is wrong. develop's `reactvisioncca/arm64_simulator/libreactvisioncca.a`
    already carried both `x86_64` and `arm64`, at minos 13.0 and 14.0; what #377
@@ -410,7 +410,7 @@ byte-identical to develop, so that pull request's refresh is takeable without lo
 7. **`nitro-canvas-in-Vision` makes the package unpublishable as it stands.** It is 404 on npm,
    declared in no dependency section, and eagerly required from the package entry through
    `ViroGpuPanel`, `ViroThreeJSPanel` and `ViroRivePanel`. Metro cannot resolve it, so any app
-   importing anything from `@reactvision/react-viro` fails to bundle — the APK above only builds
+   importing anything from `@reactvision/react-viro` fails to bundle; the APK above only builds
    because a local checkout was copied into `node_modules`. It also pulls `expo-gl` transitively via
    its `"react-native": "src/index"` field, so a consumer inherits that too without it appearing in
    any manifest. Declaring it (optional peer plus local dev dependency, matching how

@@ -24,7 +24,7 @@ const capabilities: { title: string; text: string; href: string }[] = [
   },
   {
     title: 'Render with Viro on OpenXR',
-    text: 'Passthrough, hand tracking, foveation and haptics go through the Viro OpenXR view.',
+    text: 'Passthrough and hand tracking go through the Viro OpenXR view. Foveation and haptics need the virocore fork.',
     href: '/docs/guides/viro-on-pico',
   },
   {
@@ -33,7 +33,7 @@ const capabilities: { title: string; text: string; href: string }[] = [
     href: '/docs/reference/pps-api-surface',
   },
   {
-    title: 'Drive a headset from the command line',
+    title: 'Script the PICO CLI',
     text: 'yarn pico:* wraps the pinned PICO CLI with JSON output and fixed exit codes.',
     href: '/docs/automation/pico-cli',
   },
@@ -68,10 +68,9 @@ export default function HomePage() {
               <h1 id="home-title">Expo on&nbsp;PICO</h1>
               <p className="lede">Config plugins, Nitro Modules and Viro on&nbsp;OpenXR.</p>
               <p className="what">
-                A package family that builds an Expo SDK {v.expoSdk} app for PICO headsets without
-                leaving the managed workflow. Config plugins write the Android project, Nitro
-                Modules bridge PICO platform services and the Spatial SDK, and Viro renders through
-                OpenXR.
+                A set of packages that builds an Expo SDK {v.expoSdk} app for PICO headsets from
+                app.config.ts. Config plugins write the Android project at prebuild, Nitro Modules
+                bridge PICO platform services and the Spatial SDK, and Viro renders through OpenXR.
               </p>
               <div className="go">
                 <Link className="btn solid" href="/docs/getting-started/quickstart">
@@ -83,8 +82,11 @@ export default function HomePage() {
                 </Link>
               </div>
               <p className="truth">
-                <strong>CI builds it. No PICO headset or emulator has run this build.</strong> The
-                packages are not on npm; they install from GitHub release branches.
+                <strong>
+                  CI builds the app and runs the tests. Nothing has been run on a PICO headset or
+                  emulator.
+                </strong>{' '}
+                The packages are not on npm; they install from GitHub release branches.
               </p>
             </div>
 
@@ -160,7 +162,7 @@ export default function HomePage() {
                   </b>
                   <span>
                     <i className="sw y" aria-hidden="true" />
-                    yellow <small>implemented, awaiting external validation</small>
+                    yellow <small>implemented but awaiting external validation</small>
                   </span>
                 </li>
                 <li>

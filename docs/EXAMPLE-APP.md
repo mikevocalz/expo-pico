@@ -2,7 +2,7 @@
 
 The app in `example/` exercises every package and builds for three flavors: `pico`, `quest` and `mobile`.
 
-CI builds all three flavors (the `example-android` and `example-android-pico` jobs in `.github/workflows/ci.yml`). The current build has not been run on a PICO headset, so the behaviour described on this page for a headset is what the code does, not a recorded run.
+CI builds all three flavors (the `example-android` and `example-android-pico` jobs in `.github/workflows/ci.yml`). The current build has not been run on a PICO headset, so this page describes what the code does on a headset. No run is recorded.
 
 ## Run it
 
@@ -12,11 +12,11 @@ npx expo prebuild --clean
 npx expo run:android --variant picoDebug
 ```
 
-The home screen shows an isometric cube mark, live `getPicoRuntimeInfo()` status chips and an **Enter XR Scene** button. The button opens the immersive `SpatialWorkspaceScene` in a headset build (PICO or Meta Horizon) and an interactive cube in a flat preview on a phone. Targets carry a resting outline that brightens on hover or eye gaze, so they read as pressable on devices that send no hover. A live position caption above the cube confirms the drag is real. `DiagnosticsPanel` (build-time and runtime diagnostics plus the SDK probe) and `ValidationHarness` (exercises every sibling module's public API) are reachable from the home screen.
+The home screen shows an isometric cube mark, live `getPicoRuntimeInfo()` status chips and an **Enter XR Scene** button. The button opens the immersive `SpatialWorkspaceScene` in a headset build (PICO or Meta Horizon) and an interactive cube in a flat preview on a phone. Targets carry a resting outline that brightens on hover or eye gaze, so they read as pressable on devices that send no hover. A caption above the cube shows its live position during a drag. `DiagnosticsPanel` (build-time and runtime diagnostics plus the SDK probe) and `ValidationHarness` (exercises every sibling module's public API) are reachable from the home screen.
 
-Layout follows breakpoints, not a phone shape: PICO renders the 2D activity into a WindowContainer panel roughly 1000-1600dp wide, so the home screen goes two-column above 700dp and caps content width so line length stays readable. Every route stays mounted behind `<Freeze>`. Unmounting the Viro navigator while its native session is live crashes the app, so inactive routes suspend instead of tearing down.
+Layout follows breakpoints (`example/src/ui/useLayout.ts`). The code expects PICO to render the 2D activity into a WindowContainer panel roughly 1000-1600dp wide, so the 2D screens change layout at 700dp and 1100dp and cap content width to keep lines readable. Routes are an expo-router `Stack` in `example/app/_layout.tsx`.
 
-Viro's OpenXR binding composes with `expo-pico-core`'s launcher contract and the `libopenxr_loader.so` `<uses-native-library>` declaration. A `pico` build enters the immersive scene through that binding; on a non-XR device the same scene renders through the flat navigator.
+Viro's OpenXR binding relies on the launcher contract and the `libopenxr_loader.so` `<uses-native-library>` declaration that `@expo-pico/core` writes. A `pico` build enters the immersive scene through that binding. On a phone, the `xr` route renders `XrScreen` as the fallback.
 
 ## Meta Horizon and Meta VR Glasses
 

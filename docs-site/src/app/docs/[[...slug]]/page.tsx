@@ -25,11 +25,11 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   // "edit" and "view source" go to that file.
   const sourcePath = encodeURI(page.data.source);
   const editUrl = `${repoUrl}/edit/${gitConfig.branch}/${sourcePath}`;
-  const issueUrl = `${repoUrl}/issues/new?title=${encodeURIComponent(`docs: ${page.data.title}`)}&body=${encodeURIComponent(`Page: ${page.url}\nSource: ${page.data.source}\n\nWhat is wrong:\n`)}`;
+  const issueUrl = `${repoUrl}/issues/new?title=${encodeURIComponent(`docs: ${page.data.heading}`)}&body=${encodeURIComponent(`Page: ${page.url}\nSource: ${page.data.source}\n\nWhat is wrong:\n`)}`;
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
-      <DocsTitle>{page.data.title}</DocsTitle>
+      <DocsTitle>{page.data.heading}</DocsTitle>
       {page.data.showLead ? (
         <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
       ) : null}
@@ -80,7 +80,7 @@ export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): P
   if (!page) notFound();
 
   return {
-    title: page.data.title,
+    title: page.data.heading,
     description: page.data.description,
     openGraph: {
       images: getPageImageUrl(page).url,

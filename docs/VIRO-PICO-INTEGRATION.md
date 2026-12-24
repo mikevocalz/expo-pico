@@ -13,7 +13,7 @@ In the `mikevocalz` forks, PICO is a native Viro platform, alongside Quest and v
 | Expo platform    | [mikevocalz/expo-pico](https://github.com/mikevocalz/expo-pico)                                        | `pico` flavor, PICO activity metadata, native package registration, platform services and diagnostics |
 | Quest comparison | [expo-horizon-core](https://github.com/software-mansion-labs/expo-horizon/tree/main/expo-horizon-core) | `quest` flavor and Horizon platform configuration                                                     |
 
-`PICO` and `QUEST` use Viro's existing OpenXR renderer and shared `VRActivity` / `VRQuestScene` entry. That component name remains for compatibility. visionOS retains its native immersive-space path and a plain `ViroScene` root. PICO CLI operates around this stack; it does not replace Viro with a Spatial SDK or Unity project.
+`PICO` and `QUEST` use Viro's existing OpenXR renderer and shared `VRActivity` / `VRQuestScene` entry. Viro keeps that component name for compatibility. visionOS retains its native immersive-space path and a plain `ViroScene` root. PICO CLI operates around this stack; it does not replace Viro with a Spatial SDK or Unity project.
 
 ## SDK 59 integration
 
@@ -163,8 +163,8 @@ developer tools, and it can change `PATH` for the managed CLIs. Package
 installation, CI, prebuild and the repository's doctor never run it, because
 it changes the developer's machine. `plugin update --dry-run` reports the
 update plan without applying it. `knowledge list` fails until setup has run.
-The project wrapper uses the same pinned 1.0.0 CLI through `npx`, so its
-commands need no global install.
+The project wrapper runs the pinned CLI through `npx`, so its commands need
+no global install.
 
 ### Expo-PICO project boundary
 

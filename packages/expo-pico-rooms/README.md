@@ -1,6 +1,6 @@
 # expo-pico-rooms
 
-[![live](https://img.shields.io/badge/PPS_1.x-live-1F6F3F?style=flat-square)](../../README.md#packages)
+[![PPS 1.x bridged](https://img.shields.io/badge/PPS_1.x-bridged-1F6F3F?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
 Reads the PICO friends-and-rooms feed: the signed-in user's friends, each with
@@ -10,16 +10,16 @@ the room that friend is in.
 
 PICO publishes no room service for Android. The Volcengine Maven repo has no
 room, matchmaking or RTC artifact under `com.pico.pps`, and no Kotlin client
-for them. The room data PPS does have sits on the friend service, so this
-package wraps those two calls and exports nothing else.
+for them. The room data PPS does have sits on the friend service, in two
+calls, and this package wraps those.
 
-## Installation
+## Install
 
 ```sh
 yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/rooms" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
 ```
 
-Add to `app.config.ts` after `expo-pico-core`:
+Add the plugin to `app.config.ts`:
 
 ```ts
 plugins: [
@@ -33,13 +33,13 @@ permission `@expo-pico/social` declares.
 
 ## API
 
-| Export                           | PPS call (`platform-service-friend` 1.1.2)                             |
-| -------------------------------- | ---------------------------------------------------------------------- |
-| `isRoomsAvailable()`             | `PicoFriendClient.getFriendClient(context)` returned a client          |
-| `getRoomsSdkVersion()`           | The pinned friend-service version, `'unavailable'` without the library |
-| `getFriendsAndRooms()`           | `IFriendClient.getFriendsAndRooms()`                                   |
-| `getNextFriendsAndRooms(cursor)` | `IFriendClient.getNextFriendsAndRooms(NextInfo)`                       |
-| `getRoomInfo(roomId)`            | Both calls above, page by page, until a room id matches                |
+| Export                           | PPS call (`platform-service-friend` 1.1.2)                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isRoomsAvailable()`             | `PicoFriendClient.getFriendClient(context)` returned a client                                                                               |
+| `getRoomsSdkVersion()`           | The pinned artifact version. `''` when the PPS classes are not on the classpath, `'unavailable'` when the native module is not in the build |
+| `getFriendsAndRooms()`           | `IFriendClient.getFriendsAndRooms()`                                                                                                        |
+| `getNextFriendsAndRooms(cursor)` | `IFriendClient.getNextFriendsAndRooms(NextInfo)`                                                                                            |
+| `getRoomInfo(roomId)`            | Both calls above, page by page, until a room id matches                                                                                     |
 
 ### Reading the feed
 
@@ -104,7 +104,7 @@ the signed-in user is in it. Otherwise it rejects with `NOT_FOUND`.
 
 ### Errors
 
-Every call rejects with a `PicoServiceError`. `SERVICE_UNAVAILABLE` means the
+A failed call rejects with a `PicoServiceError`. `SERVICE_UNAVAILABLE` means the
 friend service is not in this build (mobile flavor, non-PICO hardware).
 `CANCELLED` means PPS cancelled the request.
 
@@ -160,7 +160,3 @@ for the full artifact list and the two cases that can still duplicate
 ## Links
 
 - Top-level [README](https://github.com/mikevocalz/expo-pico#readme)
-
-## License
-
-MIT

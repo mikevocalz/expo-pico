@@ -1,6 +1,6 @@
 # EAS Build and Submit: PICO integration
 
-This guide covers building and submitting PICO-targeted Expo apps through [EAS Build](https://docs.expo.dev/build/introduction/) and the PICO Developer Platform. It is opinionated toward the `expo-pico-*` plugin family, but the EAS setup itself is standard. Nothing here overrides Expo's own recommendations.
+How to build a PICO Expo app with [EAS Build](https://docs.expo.dev/build/introduction/) and submit it through the PICO Developer Platform. The EAS setup is standard; the build profiles and environment variables are the parts specific to `@expo-pico/*`.
 
 Try a build profile locally with `eas build --local` before running it on the hosted build service. This repo's CI builds the example with Gradle and does not run EAS, and no build from it has been submitted to the PICO Store, so treat the profiles and the submission steps as a starting point.
 
@@ -8,11 +8,11 @@ Try a build profile locally with `eas build --local` before running it on the ho
 
 - `eas-cli` installed (`yarn global add eas-cli` or `npx eas-cli`).
 - An Expo / EAS account. PICO Developer Platform credentials are separate (see §4).
-- Your project already builds via `npx expo prebuild --clean` + the `expo-pico-core` plugin (run `npx expo-pico-doctor --fail-on-warning` first).
+- A project that already builds with `npx expo prebuild --clean` and the `@expo-pico/core` plugin. Run `npx expo-pico-doctor --fail-on-warning` first.
 
 ## 1. `eas.json` profiles
 
-PICO apps want at least two build variants per environment: a `mobile` variant for development-on-phone and a `pico` variant for headset. Most consumers end up with four profiles: dev-mobile, dev-pico, prod-mobile, prod-pico. An example config (also shipped at [`example/eas.json`](../example/eas.json)):
+A PICO app needs a `mobile` variant for development on a phone and a `pico` variant for the headset. [`example/eas.json`](../example/eas.json) has two development profiles, one preview profile and two production profiles:
 
 ```json
 {
@@ -64,15 +64,17 @@ PICO apps want at least two build variants per environment: a `mobile` variant f
 
 Key points:
 
-- The `gradleCommand` entries pin EAS to the exact flavor-qualified task. `:app:assembleDebug` would build both `mobileDebug` and `picoDebug` in the same job, which is wasteful and confusing in logs.
+- Each `gradleCommand` names one flavor's task. `:app:assembleDebug` would build every flavor in the same job.
 - `bundlePicoRelease` produces an AAB and `assemblePicoRelease` (the `preview-pico` profile) produces an APK. Confirm in the PICO Developer Console which format it accepts for your app.
-- `distribution: "store"` is correct even though the "store" is PICO's, not Google's. It tells EAS this build is intended for production distribution.
+- `distribution: "store"` tells EAS the build is for production distribution. Use it for the PICO Store as you would for Google Play.
 
 ## 2. Secrets
 
-Plugin options that come from env vars (`PICO_APP_ID`, `PICO_PLATFORM_APP_ID`, `PICO_PLATFORM_APP_KEY`, IAP merchant/pay keys, their `_FOREIGN` siblings) need to be available at prebuild + Gradle time. Two ways:
+Plugin options that come from environment variables (`PICO_APP_ID`, `PICO_PLATFORM_APP_ID`, `PICO_PLATFORM_APP_KEY`, the IAP merchant and pay keys, and their `_FOREIGN` siblings) must be set when prebuild and Gradle run.
 
-EAS environment variables (recommended).
+### EAS environment variables
+
+Use these for hosted builds.
 
 ```bash
 eas env:set --name PICO_PLATFORM_APP_ID --value xxxxxx --environment production --visibility secret
@@ -81,13 +83,13 @@ eas env:set --name PICO_MERCHANT_ID --value xxxxxx --environment production --vi
 eas env:set --name PICO_PAY_KEY --value xxxxxx --environment production --visibility secret
 ```
 
-EAS injects these as env vars into builds for that environment. Your `app.config.ts` reads them via `process.env.PICO_PLATFORM_APP_ID` etc. (see the example app's `app.config.ts` for the exact pattern).
+EAS sets these in builds for that environment. Your `app.config.ts` reads them from `process.env`, as [`example/app.config.ts`](../example/app.config.ts) does.
 
-`.env` files (local / bare-EAS).
+### `.env` files
 
-Keep a `.env.production` that the build reads. Never commit this file. Use EAS environment variables for hosted builds. `.env` files are only practical for `eas build --local`.
+For `eas build --local`, keep a `.env.production` that the build reads. Never commit this file.
 
-If the app ID is missing at build time, the build still succeeds and `expo-pico-core`'s diagnostics report `identity.missing`. That finding has severity `info`, so `--fail-on-warning` does not fail on it. Read the doctor output, or check for the id in its JSON:
+If the app ID is missing at build time, the build still succeeds and the `@expo-pico/core` doctor reports `identity.missing`. That finding has severity `info`, so `--fail-on-warning` does not fail on it. Read the doctor output, or check for the id in its JSON:
 
 ```bash
 npx expo-pico-doctor --json
@@ -97,21 +99,21 @@ Without the ID, Platform Service calls fail at runtime, and an immersive PICO OS
 
 ## 3. Signing
 
-PICO accepts standard Android signing keystores. EAS handles credential generation on first build:
+The build is signed with a standard Android keystore. EAS generates one on the first build, or you can manage it yourself:
 
 ```bash
 eas credentials
 ```
 
 - Generate a new Android Keystore.
-- Choose different credentials per profile only if you need separate keystores for mobile vs pico (rare; typically one keystore is enough).
-- Back up the keystore. Losing it means you can't update already-published apps on the PICO Store.
+- One keystore is enough for both flavors. Set credentials per profile only if `mobile` and `pico` need separate keystores.
+- Back up the keystore. Android accepts an update only when it is signed with the same key as the installed app.
 
-For a production app shared across multiple developers, store the keystore + keystore password in a shared secret manager (1Password, AWS Secrets Manager) and import into EAS via `eas credentials --platform android`.
+For an app with several developers, store the keystore and its password in a shared secret manager and import them into EAS with `eas credentials --platform android`.
 
 ## 4. PICO Developer Platform
 
-EAS builds the APK / AAB; PICO distributes it. You need separate PICO developer credentials:
+EAS builds the APK or AAB and PICO distributes it. You need separate PICO developer credentials:
 
 1. Register at [developer.picoxr.com](https://developer.picoxr.com/).
 2. Create an app to get `PICO_PLATFORM_APP_ID` + `PICO_PLATFORM_APP_KEY`. Add both as EAS environment variables (§2).
@@ -120,7 +122,7 @@ EAS builds the APK / AAB; PICO distributes it. You need separate PICO developer 
 
 ### Submission
 
-There is no `eas submit` integration with the PICO Store today (this may change; track the EAS docs). Submit manually:
+`eas submit` has no PICO Store target. Upload the build by hand:
 
 1. Build: `eas build --profile production-pico`.
 2. Download the resulting AAB from EAS.
@@ -130,7 +132,7 @@ There is no `eas submit` integration with the PICO Store today (this may change;
 
 ## 5. Verifying the build
 
-After EAS produces the APK / AAB, confirm the merged manifest carries the expected PICO plumbing before submission:
+After EAS produces the APK or AAB, check that the merged manifest has the PICO entries before you submit:
 
 ```bash
 # Inspect the merged manifest
@@ -147,7 +149,7 @@ grep libopenxr_loader.so /tmp/merged-manifest.xml
 aapt dump badging path/to/app.apk | grep native-code
 ```
 
-If any of these are missing and you expected them, rerun `npx expo prebuild --clean` + `npx expo-pico-doctor` before rebuilding.
+If an entry you expected is missing, rerun `npx expo prebuild --clean` + `npx expo-pico-doctor` before rebuilding.
 
 ## 6. CI recipes
 
@@ -186,21 +188,21 @@ Same as above with the trigger changed to `push: branches: [main]` and `--profil
 
 ## 7. Troubleshooting
 
-| Symptom                                                                                                                                               | Likely cause                                                                                                                                                                   | Fix                                                                                                                                                                                                                           |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eas build` fails with `Task :app:assemblePicoDebug not found`                                                                                        | `expo-pico-core` plugin not listed, or `buildVariant` is `'mobile'`.                                                                                                           | Add the plugin, set `buildVariant: 'pico'` or `'dual'`.                                                                                                                                                                       |
-| PPS Platform SDK calls (account, IAP, social, leaderboards, achievements, notifications, subscription, rooms) return `SERVICE_UNAVAILABLE` at runtime | `picoDebug` was built with Gradle unable to reach `https://artifact.bytedance.com/repository/Volcengine/`, or the active flavor is `mobile`, or the host is not PICO hardware. | PPS deps (`com.pico.pps:platform-service-*`) resolve from public Maven automatically — confirm network access during the Gradle build, that you're on the `picoDebug` variant, and that you're running on a real PICO device. |
-| An import of `createSpatialAnchor`, `getSceneMesh` or `addFaceListener` from `@expo-pico/spatial` fails                                               | These exports were removed. PICO Spatial SDK 6.3.4 has no anchor, scene mesh or face tracking API.                                                                             | See [Migrating to 3.0](./MIGRATING-TO-3.0.md).                                                                                                                                                                                |
-| Programmatic `setPassthrough()` or `pulseHaptic()` rejects with `SERVICE_UNAVAILABLE`                                                                 | The call ran outside the immersive scene, or the app has no Viro OpenXR renderer. These calls go to the renderer's view and need no AAR.                                       | Call them from the scene registered with `registerImmersiveScene()`, after `enterImmersiveScene()`.                                                                                                                           |
-| `pulseHaptic()` rejects with `NOT_SUPPORTED`                                                                                                          | The linked Viro renderer has no `ViroViewOpenXR.triggerHaptic`. The `@reactvision/react-viro` 3.6.0 renderer has none, and no `setFoveationLevel` either.                      | Build with a renderer that has it, such as the `mikevocalz/virocore` fork.                                                                                                                                                    |
-| `pvr.app.type` missing from merged manifest                                                                                                           | `appType: '2d'` or `buildVariant: 'mobile'` is set.                                                                                                                            | Set `appType: 'vr'` and `buildVariant: 'pico'`.                                                                                                                                                                               |
-| APK installs but PICO launcher doesn't enumerate it as immersive                                                                                      | Missing launcher contract.                                                                                                                                                     | Run `expo-pico-doctor`; confirm OpenXR `IMMERSIVE_HMD` category lands in merged manifest (§5).                                                                                                                                |
-| 32-bit ABI slice included in the AAB                                                                                                                  | `ndkAbiFilters: false` (explicit opt-out).                                                                                                                                     | Flip to `true` unless you have a specific reason to ship armeabi-v7a.                                                                                                                                                         |
-| `System.loadLibrary("openxr_loader")` fails at runtime                                                                                                | `<uses-native-library>` not emitted.                                                                                                                                           | Confirm `openXrLoaderDeclaration: true`; `targetSdkVersion >= 31` requires the declaration.                                                                                                                                   |
+| Problem                                                                                                                                               | Cause                                                                                                                                                                           | Fix                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eas build` fails with `Task :app:assemblePicoDebug not found`                                                                                        | `@expo-pico/core` plugin not listed, or `buildVariant` is `'mobile'`.                                                                                                           | Add the plugin, set `buildVariant: 'pico'` or `'dual'`.                                                                                                                                 |
+| PPS Platform SDK calls (account, IAP, social, leaderboards, achievements, notifications, subscription, rooms) return `SERVICE_UNAVAILABLE` at runtime | `picoDebug` was built with Gradle unable to reach `https://artifact.bytedance.com/repository/Volcengine/`, or the active flavor is `mobile`, or the host is not a PICO headset. | PPS dependencies (`com.pico.pps:platform-service-*`) resolve from public Maven. Confirm network access during the Gradle build, the `picoDebug` variant and a PICO headset as the host. |
+| An import of `createSpatialAnchor`, `getSceneMesh` or `addFaceListener` from `@expo-pico/spatial` fails                                               | These exports were removed. PICO Spatial SDK 6.3.4 has no anchor, scene mesh or face tracking API.                                                                              | See [Migrating to 3.0](./MIGRATING-TO-3.0.md).                                                                                                                                          |
+| Programmatic `setPassthrough()` or `pulseHaptic()` rejects with `SERVICE_UNAVAILABLE`                                                                 | The call ran outside the immersive scene, or the app has no Viro OpenXR renderer. These calls go to the renderer's view and need no AAR.                                        | Call them from the scene registered with `registerImmersiveScene()`, after `enterImmersiveScene()`.                                                                                     |
+| `pulseHaptic()` rejects with `NOT_SUPPORTED`                                                                                                          | The linked Viro renderer has no `ViroViewOpenXR.triggerHaptic`. The `@reactvision/react-viro` 3.6.0 renderer has none, and no `setFoveationLevel` either.                       | Build with a renderer that has it, such as the `mikevocalz/virocore` fork.                                                                                                              |
+| `pvr.app.type` missing from merged manifest                                                                                                           | `appType: '2d'` or `buildVariant: 'mobile'` is set.                                                                                                                             | Set `appType: 'vr'` and `buildVariant: 'pico'`.                                                                                                                                         |
+| APK installs but PICO launcher doesn't enumerate it as immersive                                                                                      | Missing launcher contract.                                                                                                                                                      | Run `expo-pico-doctor`; confirm OpenXR `IMMERSIVE_HMD` category lands in merged manifest (§5).                                                                                          |
+| 32-bit ABI slice included in the AAB                                                                                                                  | `ndkAbiFilters: false` (explicit opt-out).                                                                                                                                      | Flip to `true` unless you have a specific reason to ship armeabi-v7a.                                                                                                                   |
+| `System.loadLibrary("openxr_loader")` fails at runtime                                                                                                | `<uses-native-library>` not emitted.                                                                                                                                            | Confirm `openXrLoaderDeclaration: true`; `targetSdkVersion >= 31` requires the declaration.                                                                                             |
 
 ## Links
 
-- [QUICKSTART.md](./QUICKSTART.md): bootstrap guide for first-time setup
-- Top-level [README](../README.md)
+- [Quickstart](./QUICKSTART.md): first-time setup
+- [README](../README.md): package overview
 - [EAS Build docs](https://docs.expo.dev/build/introduction/)
 - [PICO Developer Platform](https://developer.picoxr.com/)

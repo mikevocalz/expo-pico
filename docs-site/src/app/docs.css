@@ -77,6 +77,11 @@ a[href='#nd-page'].sr-only:focus-visible {
   outline-offset: -2px;
 }
 
+/* A long path in inline code breaks instead of running past a phone-width column. */
+.prose :not(pre, td, th) > code {
+  overflow-wrap: anywhere;
+}
+
 /* Docs code blocks use the same navy terminal as the home page, in both themes. */
 figure.shiki {
   --color-fd-muted-foreground: var(--ep-on-navy-2);

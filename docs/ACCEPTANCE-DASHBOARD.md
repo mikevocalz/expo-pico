@@ -4,14 +4,13 @@ The 20 acceptance items for expo-pico, each with one status, the code behind it,
 
 > GREEN means code exists AND its relevant tests pass. Hardware-dependent items must remain YELLOW until actual device testing succeeds.
 
-That is the owner's rule, and every status below follows it. Each item has exactly one of three
-statuses:
+Every status below follows that rule, which is the owner's. Each item has one of three statuses:
 
 - GREEN — implemented and verified
 - YELLOW — implemented but awaiting external validation
 - RED — incomplete or failing
 
-CI evidence: run [51510521883](https://github.com/mikevocalz/expo-pico/actions/runs/51510521883) on [`e3f0b30f`](https://github.com/mikevocalz/expo-pico/commit/e3f0b30f), 2026-12-24 (UTC). All eight jobs passed.
+CI evidence: run [51514810298](https://github.com/mikevocalz/expo-pico/actions/runs/51514810298) on [`dd12fb56`](https://github.com/mikevocalz/expo-pico/commit/dd12fb56), 2026-12-24 (UTC), the latest `CI` run on `main` when this page was written. All eight jobs passed.
 
 Nothing in this work has been run on a PICO headset or on the PICO emulator. CI compiles and links
 the Android app for the mobile, quest and pico flavors, runs the unit, script, contract and pack
@@ -19,36 +18,41 @@ tests, and installs the agent skills with the real PICO CLI. Every test that inv
 a mocked device, and says so in its title. Where an item is split, the row says so and takes the
 lower status.
 
+Two official PICO CLI features, contract accessibility and the scene inspector, work only on a
+native PICO Spatial SDK app. The brief for this work says: "If an official feature requires a
+native Spatial SDK artifact, build a separate adapter/profile rather than pretending it works
+against the Viro runtime." Items 9 and 11 are judged against that sentence, the same way.
+
 ## Summary
 
-| #   | Item                         | Status                                                | Evidence in one line                                                                                                                           |
-| --- | ---------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | PICO CLI 1.0 integration     | GREEN — implemented and verified                      | One pin, `@picoxr/pico-cli@1.0.1`; CI runs the real CLI's `--help` for every subcommand and flag the scripts pass                              |
-| 2   | Official agent skills        | GREEN — implemented and verified                      | CI installs the pack with `pico-cli setup` into an empty home and finds all 12 skills for three hosts                                          |
-| 3   | Device management            | YELLOW — implemented but awaiting external validation | `pico:devices` is unit-tested against a mocked device; the classification rule has not met a headset                                           |
-| 4   | Build/install/launch         | YELLOW — implemented but awaiting external validation | Split: CI builds the APK; install and launch are mocked-device tests only                                                                      |
-| 5   | Emulator workflows           | YELLOW — implemented but awaiting external validation | `pico:emulator` is unit-tested against a mocked emulator; no emulator has been started                                                         |
-| 6   | Screenshot and capture       | YELLOW — implemented but awaiting external validation | Split: `pico:compare` is fully tested without a device; `pico:screenshot` is mocked-device only                                                |
-| 7   | Logs and debugging           | YELLOW — implemented but awaiting external validation | Split: the log scanner is tested on a saved file; collecting from a device is mocked-device only                                               |
-| 8   | Performance tooling          | YELLOW — implemented but awaiting external validation | Baseline comparison is tested; no trace has been recorded, so the metric names are unknown                                                     |
-| 9   | Accessibility                | RED — incomplete or failing                           | Split: the panel tree audit is implemented (mocked-device tests); contract mode is refused with exit 6 and nothing replaces it                 |
-| 10  | App Function                 | YELLOW — implemented but awaiting external validation | Plugin, JS API and CLI are unit-tested and the Kotlin compiles in CI; no function has been registered or called on a ROM                       |
-| 11  | Scene Inspector              | RED — incomplete or failing                           | No scene inspection exists for this app; `--mode scene` returns a typed refusal, exit 6                                                        |
-| 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.7`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                               |
-| 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                              |
-| 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | `@reactvision/react-viro@3.6.0` builds and its bridge has JVM tests; nothing has rendered on a headset at this version                         |
-| 15  | Native Android configuration | GREEN — implemented and verified                      | Plugin tests, Gradle guard tests and manifest checks on the built APKs all pass in CI                                                          |
-| 16  | Automated tests              | GREEN — implemented and verified                      | Every suite passes in run 51510521883; none of them touches a device                                                                           |
-| 17  | CI workflows                 | RED — incomplete or failing                           | `CI` and `Release branches` are green on `e3f0b30f`; `Version Packages` fails on every merge to `main`                                         |
-| 18  | OS 5 hardware acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:device` exists and is tested against mocks; it has not been run on a headset                                                  |
-| 19  | OS 6 emulator acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:emulator` exists and is tested against mocks; it has not been run on an emulator                                              |
-| 20  | Documentation                | YELLOW — implemented but awaiting external validation | The README, the docs and the docs site are checked and built in CI; GitHub Pages is not enabled on the repository, so the site is not deployed |
+| #   | Item                         | Status                                                | Evidence in one line                                                                                                                                      |
+| --- | ---------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | PICO CLI 1.0 integration     | GREEN — implemented and verified                      | One pin, `@picoxr/pico-cli@1.0.1`; CI runs the real CLI's `--help` for every subcommand and flag the scripts pass                                         |
+| 2   | Official agent skills        | GREEN — implemented and verified                      | CI installs the pack with `pico-cli setup` into an empty home and finds all 12 skills for three hosts                                                     |
+| 3   | Device management            | YELLOW — implemented but awaiting external validation | `pico:devices` is unit-tested against a mocked device; the classification rule has not met a headset                                                      |
+| 4   | Build/install/launch         | YELLOW — implemented but awaiting external validation | Split: CI builds the APK; install and launch are mocked-device tests only                                                                                 |
+| 5   | Emulator workflows           | YELLOW — implemented but awaiting external validation | `pico:emulator` is unit-tested against a mocked emulator; no emulator has been started                                                                    |
+| 6   | Screenshot and capture       | YELLOW — implemented but awaiting external validation | Split: `pico:compare` is fully tested without a device; `pico:screenshot` is mocked-device only                                                           |
+| 7   | Logs and debugging           | YELLOW — implemented but awaiting external validation | Split: the log scanner is tested on a saved file; collecting from a device is mocked-device only                                                          |
+| 8   | Performance tooling          | YELLOW — implemented but awaiting external validation | Baseline comparison is tested; no trace has been recorded, so the metric names are unknown                                                                |
+| 9   | Accessibility                | RED — incomplete or failing                           | Split: the panel tree audit is implemented (mocked-device tests); contract mode is refused with exit 6 and the separate Spatial SDK profile was not built |
+| 10  | App Function                 | YELLOW — implemented but awaiting external validation | Plugin, JS API and CLI are unit-tested and the Kotlin compiles in CI; no function has been registered or called on a ROM                                  |
+| 11  | Scene Inspector              | RED — incomplete or failing                           | `--mode scene` returns a typed refusal, exit 6; the separate Spatial SDK profile was not built, and nothing inspects Viro's scene                         |
+| 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.7`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                                          |
+| 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                                         |
+| 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | `@reactvision/react-viro@3.6.0` builds and its bridge has JVM tests; nothing has rendered on a headset at this version                                    |
+| 15  | Native Android configuration | GREEN — implemented and verified                      | Plugin tests, Gradle guard tests and manifest and library checks on the built APKs all pass in CI                                                         |
+| 16  | Automated tests              | GREEN — implemented and verified                      | Every suite passes in run 51514810298; none of them touches a device                                                                                      |
+| 17  | CI workflows                 | RED — incomplete or failing                           | `CI` and `Release branches` are green on `dd12fb56`; `Version Packages` fails on every merge to `main` because a repository setting is off                |
+| 18  | OS 5 hardware acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:device` exists and is tested against mocks; it has not been run on a headset                                                             |
+| 19  | OS 6 emulator acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:emulator` exists and is tested against mocks; it has not been run on an emulator                                                         |
+| 20  | Documentation                | YELLOW — implemented but awaiting external validation | The README, the docs and the docs site are checked and built in CI; GitHub Pages is not enabled on the repository, so the site is not deployed            |
 
 Six items are GREEN, eleven are YELLOW and three are RED.
 
 ## CI jobs used as evidence
 
-All from run [51510521883](https://github.com/mikevocalz/expo-pico/actions/runs/51510521883) on `e3f0b30f`.
+All from run [51514810298](https://github.com/mikevocalz/expo-pico/actions/runs/51514810298) on `dd12fb56`.
 
 | Job                                | What it proves                                                                                                                                                           | Result  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
@@ -61,14 +65,14 @@ All from run [51510521883](https://github.com/mikevocalz/expo-pico/actions/runs/
 | [release-consumer (npm)][rc-npm]   | a fresh app installs the packed packages with npm and survives clean prebuilds                                                                                           | success |
 | [release-consumer (pnpm)][rc-pnpm] | a fresh app installs the packed packages with pnpm and assembles                                                                                                         | success |
 
-[verify]: https://github.com/mikevocalz/expo-pico/actions/runs/51510521883/job/159190563343
-[android]: https://github.com/mikevocalz/expo-pico/actions/runs/51510521883/job/159190563415
-[pico]: https://github.com/mikevocalz/expo-pico/actions/runs/51510521883/job/159190563327
-[contract]: https://github.com/mikevocalz/expo-pico/actions/runs/51510521883/job/159190563002
-[skills]: https://github.com/mikevocalz/expo-pico/actions/runs/51510521883/job/159190563446
-[eskiu]: https://github.com/mikevocalz/expo-pico/actions/runs/51510521883/job/159190563398
-[rc-npm]: https://github.com/mikevocalz/expo-pico/actions/runs/51510521883/job/159195738483
-[rc-pnpm]: https://github.com/mikevocalz/expo-pico/actions/runs/51510521883/job/159195738413
+[verify]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204512006
+[android]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204511991
+[pico]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204512124
+[contract]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204512047
+[skills]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204512191
+[eskiu]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159204511637
+[rc-npm]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159207210983
+[rc-pnpm]: https://github.com/mikevocalz/expo-pico/actions/runs/51514810298/job/159207211035
 
 ## 1. PICO CLI 1.0 integration
 
@@ -83,7 +87,9 @@ GREEN — implemented and verified
 - Evidence: [#54](https://github.com/mikevocalz/expo-pico/pull/54)
   [`d4736e3d`](https://github.com/mikevocalz/expo-pico/commit/d4736e3d),
   [#60](https://github.com/mikevocalz/expo-pico/pull/60)
-  [`3f9cf17f`](https://github.com/mikevocalz/expo-pico/commit/3f9cf17f); jobs
+  [`3f9cf17f`](https://github.com/mikevocalz/expo-pico/commit/3f9cf17f),
+  [#70](https://github.com/mikevocalz/expo-pico/pull/70)
+  [`dd12fb56`](https://github.com/mikevocalz/expo-pico/commit/dd12fb56) (the move to 1.0.1); jobs
   [pico-cli-contract][contract] and [verify][verify].
 - Missing: nothing for the integration itself. What each command does on a device is items 3 to 10.
 
@@ -204,19 +210,28 @@ YELLOW — implemented but awaiting external validation
 
 RED — incomplete or failing
 
-Split item. Tree mode on its own would be YELLOW. Contract mode cannot be implemented for this app,
-and nothing audits the Viro scene, so the item is incomplete and takes RED.
+Split item. Tree mode is implemented and its tests pass against a mocked device, so on its own it
+would be YELLOW until a headset run. Contract mode needs a native Spatial SDK app. The brief asks
+for a separate adapter or profile in that case, and none was built, so the item is incomplete and
+takes RED.
 
 - Exists: `scripts/pico/interact.mjs`. `pico:accessibility` (tree mode) runs `interact query` and
   flags `unlabeled-interactive`, `no-accessible-controls` and `partial-tree`. `--mode contract`
-  returns `unsupported-for-expo-viro`, exit 6.
-- Tests: `scripts/pico/extended.test.mjs` (the audit against a mocked device; the exit 6 refusal).
+  returns `unsupported-for-expo-viro`, exit 6, so the feature is not presented as working against
+  the Viro runtime.
+- Tests: `scripts/pico/extended.test.mjs` (the audit against a mocked device; "Spatial-only
+  accessibility modes return unsupported-for-expo-viro").
 - Evidence: [#65](https://github.com/mikevocalz/expo-pico/pull/65)
   [`ee0c3934`](https://github.com/mikevocalz/expo-pico/commit/ee0c3934); job [verify][verify].
-- Missing: `pico-cli accessibility contract|inventory|project-audit|runtime-audit` verifies a
-  Contract for PICO Spatial SDK Entities, which an Expo/Viro app does not have. Tree mode reads
-  the React Native panel only: objects in Viro's GL scene publish no accessibility nodes. Tree mode
-  has also not been run on a ROM.
+- Missing: the separate adapter or profile.
+  `pico-cli accessibility contract|inventory|project-audit|runtime-audit` verifies a Contract for PICO Spatial SDK
+  Entities, which an Expo/Viro app does not have. No command here runs it against a native Spatial
+  SDK project, and the repository holds no such project. The refusal message points to a "spatial"
+  profile that is not implemented; the only profile by that description is `native-spatial-sdk` in
+  `scripts/pico/skills-manifest.json`, which classifies agent skills and marks them not for this
+  repository.
+- Also missing: tree mode reads the React Native panel only, because objects in Viro's GL scene
+  publish no accessibility nodes, and it has not been run on a ROM.
 
 ## 10. App Function
 
@@ -243,7 +258,10 @@ YELLOW — implemented but awaiting external validation
 
 RED — incomplete or failing
 
-There is no implementation to validate, so YELLOW does not apply: the only code is a refusal.
+Judged like item 9. The refusal is implemented and tested, so nothing pretends to work against the
+Viro runtime. The separate adapter or profile the brief asks for was not built, and unlike item 9
+there is no other mode, so no part of this item is implemented. A device run cannot change that,
+which is why YELLOW does not apply.
 
 - Exists: `scripts/pico/interact.mjs`. `yarn pico:accessibility --mode scene` returns
   `unsupported-for-expo-viro`, exit 6, with the reason.
@@ -251,9 +269,10 @@ There is no implementation to validate, so YELLOW does not apply: the only code 
   unsupported-for-expo-viro").
 - Evidence: [#65](https://github.com/mikevocalz/expo-pico/pull/65)
   [`ee0c3934`](https://github.com/mikevocalz/expo-pico/commit/ee0c3934); job [verify][verify].
-- Missing: `pico-cli scene-inspector` attaches to a debuggable Spatial SDK app and reads its Entity
-  and Component data. This app renders through Viro/OpenXR and has neither. Nothing in this
-  repository inspects Viro's scene graph on a device.
+- Missing: the separate adapter or profile. `pico-cli scene-inspector` attaches to a debuggable
+  Spatial SDK app and reads its Entity and Component data. This app renders through Viro/OpenXR and
+  has neither. No command here runs the inspector against a native Spatial SDK project, the
+  repository holds no such project, and nothing inspects Viro's scene graph on a device.
 
 ## 12. Expo SDK 59 compatibility
 
@@ -271,8 +290,10 @@ and 18.
   sit on different Expo SDK majors or the example breaks a peer range of an `@expo-pico` package it
   installs.
 - Evidence: [#55](https://github.com/mikevocalz/expo-pico/pull/55)
-  [`a260ed8c`](https://github.com/mikevocalz/expo-pico/commit/a260ed8c); jobs [verify][verify],
-  [example-android][android], [example-android-pico][pico],
+  [`a260ed8c`](https://github.com/mikevocalz/expo-pico/commit/a260ed8c),
+  [#70](https://github.com/mikevocalz/expo-pico/pull/70)
+  [`dd12fb56`](https://github.com/mikevocalz/expo-pico/commit/dd12fb56) (the Expo 59 patch set);
+  jobs [verify][verify], [example-android][android], [example-android-pico][pico],
   [release-consumer (npm)][rc-npm] and [release-consumer (pnpm)][rc-pnpm].
 - Missing: the app has not been launched on any device or emulator at this SDK version in this
   work.
@@ -323,28 +344,45 @@ YELLOW — implemented but awaiting external validation
 
 GREEN — implemented and verified
 
+GREEN covers what a build can show: the generated manifest, Gradle files and APK contents. Whether
+PICO OS acts on a manifest entry is a device question and belongs to items 14 and 18.
+
 - Exists: the config plugin, `packages/expo-pico-core/plugin/src/` (manifest, Gradle, flavors,
-  permissions, window positions, launcher tile).
-- Tests: the `withPico*.test.ts` suites in `packages/expo-pico-core/__tests__/`, the Gradle guard
-  tests (`packages/expo-pico-core/scripts/test-gradle-guards.sh`), the `aapt2` manifest checks in
-  `.github/workflows/ci.yml`, and `pico:artifact` (`scripts/pico/artifact.mjs`).
+  permissions, window positions, launcher tile). Since
+  [#70](https://github.com/mikevocalz/expo-pico/pull/70) it also writes the PICO runtime
+  `<application>` meta-data next to the tracking permissions (`handtracking` and `controller`,
+  `picovr.software.eye_tracking`, `PICO.swift.feature`, `enable_spatial_anchor`,
+  `enable_scene_anchor`, `enable_mesh_anchor`), `withPicoOpenXrLoader` adds the two Khronos
+  `<queries>` service intents, and the `pico` and `dual` variants leave `libpxrplatformloader.so`
+  out of the APK.
+- Tests: the `withPico*.test.ts` suites in `packages/expo-pico-core/__tests__/`, including
+  `withPicoCapabilities.test.ts` (the meta-data names and the option behind each),
+  `withPicoFlavorEntries.test.ts` (the `<queries>` intents) and `ppsVariantScope.test.ts` (the
+  library exclude); the Gradle guard tests
+  (`packages/expo-pico-core/scripts/test-gradle-guards.sh`); the `aapt2` manifest checks and the
+  "Excluded PPS loader is absent and nothing in the APK names it" step in
+  `.github/workflows/ci.yml`; and `pico:artifact` (`scripts/pico/artifact.mjs`).
 - Also tested: `scripts/dependency-invariants.test.mjs` holds the Gradle fallbacks to the React Native
   version catalog, the CI NDK to the catalog's NDK, `compileSdk` to what the App Function service
   needs, and each `compileOnly` SDK version to the one the config plugin adds.
 - Evidence: [#64](https://github.com/mikevocalz/expo-pico/pull/64)
   [`56dda824`](https://github.com/mikevocalz/expo-pico/commit/56dda824),
   [#66](https://github.com/mikevocalz/expo-pico/pull/66)
-  [`37d32f6c`](https://github.com/mikevocalz/expo-pico/commit/37d32f6c); jobs [verify][verify],
+  [`37d32f6c`](https://github.com/mikevocalz/expo-pico/commit/37d32f6c),
+  [#70](https://github.com/mikevocalz/expo-pico/pull/70)
+  [`dd12fb56`](https://github.com/mikevocalz/expo-pico/commit/dd12fb56); jobs [verify][verify],
   [example-android][android] and [example-android-pico][pico].
 - Missing: nothing that a build can show. One PICO loader library,
-  `libpxrplatformloader4j.so`, is 4 KB aligned and allowlisted in the 16 KB alignment check; see [PPS-16KB-BLOCKER.md](./PPS-16KB-BLOCKER.md). CI builds the `pico-os5` XR mode only;
-  no job sets `PICO_XR_MODE=pico-swan`.
+  `libpxrplatformloader4j.so`, is 4 KB aligned and allowlisted in the 16 KB alignment check; see
+  [PPS-16KB-BLOCKER.md](./PPS-16KB-BLOCKER.md). CI builds the `pico-os5` XR mode only; no job sets
+  `PICO_XR_MODE=pico-swan`. The runtime meta-data names come from PICO's Unity SDKs and have not
+  been read by a headset from this app.
 
 ## 16. Automated tests
 
 GREEN — implemented and verified
 
-- Exists: the jest suites under `packages/` (`yarn test`); 14 Node test files
+- Exists: the jest suites under `packages/` (`yarn test`); 15 Node test files
   behind `yarn test:scripts`; the Gradle guard tests; two JVM test classes; the CLI contract test;
   the pack-contents check.
 - Tests: these are the tests. `scripts/pico/skills.install.test.mjs` and
@@ -360,26 +398,33 @@ GREEN — implemented and verified
 
 RED — incomplete or failing
 
-One of the three workflows that run on a merge to `main` fails every time.
+`Version Packages` fails on every merge to `main`. The cause is a repository setting: "Allow GitHub Actions to
+create and approve pull requests" is off. A workflow that
+fails is failing whatever the cause, so the rule gives RED until a run on `main` is green.
 
 - Exists: `.github/workflows/ci.yml`, `release-branches.yml`, `version-pr.yml`, plus `release.yml`,
-  `prerelease.yml` and the lockfile refresh workflows.
-- Evidence, from the last 30 runs on `main`:
-  - `CI`: 8 of 10 runs succeeded, the latest on `e3f0b30f`
-    ([51510521883](https://github.com/mikevocalz/expo-pico/actions/runs/51510521883)). It failed
+  `prerelease.yml` and the lockfile refresh workflow.
+- Evidence, from the last 40 workflow runs on `main` up to `dd12fb56`:
+  - `CI`: 12 of 14 runs succeeded, the latest on `dd12fb56`
+    ([51514810298](https://github.com/mikevocalz/expo-pico/actions/runs/51514810298)). It failed
     on `1ba478aa`
     ([51502891781](https://github.com/mikevocalz/expo-pico/actions/runs/51502891781)) and
     `37d32f6c` ([51499305162](https://github.com/mikevocalz/expo-pico/actions/runs/51499305162)):
     in both, the Gradle guard tests in `verify` could not download from Maven Central, which
     answered `429 Too Many Requests`.
-  - `Release branches`: success on `e3f0b30f`
-    ([51510521838](https://github.com/mikevocalz/expo-pico/actions/runs/51510521838)).
-  - `Version Packages`: 7 failures, 3 runs cancelled by a newer push, no success. The latest is
-    [51510521836](https://github.com/mikevocalz/expo-pico/actions/runs/51510521836) on `e3f0b30f`:
+  - `Release branches`: 10 of 13 succeeded and 3 were cancelled by a newer push. The latest is a
+    success on `dd12fb56`
+    ([51514810317](https://github.com/mikevocalz/expo-pico/actions/runs/51514810317)).
+  - `Version Packages`: 10 failures, 3 runs cancelled by a newer push, no success. The latest is
+    [51514810276](https://github.com/mikevocalz/expo-pico/actions/runs/51514810276) on `dd12fb56`:
     `GitHub Actions is not permitted to create or approve pull requests.`
-- Missing: the repository setting "Allow GitHub Actions to create and approve pull requests" is
-  off, so `changesets/action` cannot open the Version Packages pull request. The Gradle guard
-  tests have no dependency cache, so a Maven Central rate limit turns `CI` red.
+- Missing: the repository setting is off
+  (`gh api repos/mikevocalz/expo-pico/actions/permissions/workflow` returns
+  `"can_approve_pull_request_reviews": false`), so `changesets/action` cannot open the Version
+  Packages pull request. The Gradle guard tests have no dependency cache, so a Maven Central rate
+  limit turns `CI` red.
+- Also missing: `Documentation site (GitHub Pages)` (`docs-pages.yml`) runs on a push to `main`
+  that touches the docs, and stops at its first step until GitHub Pages is enabled; see item 20.
 
 ## 18. OS 5 hardware acceptance
 
@@ -444,11 +489,11 @@ item for its own class of target.
 | 6   | `yarn pico:screenshot --device SERIAL --out EVIDENCE/home.png --json > EVIDENCE/screenshot.json`                                                                                                                          | the image and `EVIDENCE/screenshot.json`                                              |
 | 7   | `yarn pico:logs --device SERIAL --fail-on-error --out EVIDENCE/logcat.txt --json > EVIDENCE/logs.json`                                                                                                                    | `EVIDENCE/logcat.txt`, `EVIDENCE/logs.json`                                           |
 | 8   | `yarn pico:cli perf doctor install --tool tps`, then `yarn pico:perf --device SERIAL --duration 30 --save-baseline EVIDENCE/perf-baseline.json`; read the metric names by hand                                            | `EVIDENCE/perf-baseline.json` and a note of which names the direction rule matched    |
-| 9   | `yarn pico:accessibility --device SERIAL --json > EVIDENCE/accessibility.json` covers tree mode. The item stays RED until the owner rescopes it to the 2D panel or strikes contract mode                                  | `EVIDENCE/accessibility.json` and the rescoped wording here                           |
+| 9   | `yarn pico:accessibility --device SERIAL --json > EVIDENCE/accessibility.json` covers tree mode. The item stays RED until contract mode has a separate Spatial SDK adapter or profile, or the owner strikes contract mode | `EVIDENCE/accessibility.json`, plus the adapter and its tests or the owner's decision |
 | 10  | On a PICO OS 6 target: `yarn pico:app-function validate --device SERIAL --json > EVIDENCE/app-function-validate.json`, then `invoke --device SERIAL --function getRuntimeInfo --json > EVIDENCE/app-function-invoke.json` | both JSON files                                                                       |
-| 11  | No command moves it. Either build an inspector for Viro's scene graph, or strike the item as not applicable to an Expo/Viro app                                                                                           | the owner's decision, recorded here                                                   |
+| 11  | No command moves it. Build the separate Spatial SDK adapter or profile, build an inspector for Viro's scene graph, or strike the item as not applicable to an Expo/Viro app                                               | the adapter and its tests, or the owner's decision, recorded here                     |
 | 14  | A passing item 18 run, plus a headset pass of the device runbook for passthrough, haptics, hand tracking and foveation at react-viro 3.6.0                                                                                | the item 18 files and the runbook results                                             |
-| 17  | Turn on Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests", then `gh run rerun 51510521836 -R mikevocalz/expo-pico`                                                                | the URL of a green `Version Packages` run on `main`, in item 17                       |
+| 17  | Turn on Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests", then `gh run rerun 51514810276 -R mikevocalz/expo-pico`                                                                | the URL of a green `Version Packages` run on `main`, in item 17                       |
 | 18  | `PICO_APP_ID=<id> yarn pico:build --prebuild`, then `yarn pico:acceptance:device --device SERIAL --skip-build --json` on a PICO OS 5 headset                                                                              | `EVIDENCE/device-report.json`, `device-launch.png`, `interact/after-enter-xr.png`     |
 | 19  | `PICO_XR_MODE=pico-swan yarn pico:build --prebuild`, then `yarn pico:acceptance:emulator --avd NAME --skip-build --json`                                                                                                  | `EVIDENCE/emulator-report.json`, `emulator-launch.png`, `interact/after-enter-xr.png` |
 | 20  | Settings > Pages > Source: GitHub Actions, then run the `docs-pages.yml` workflow                                                                                                                                         | the deployed URL and the green run, in item 20                                        |

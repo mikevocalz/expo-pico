@@ -46,13 +46,13 @@ As of 2026-12-23:
 - Core links the Eskiu runtime into `libExpoPicoCore.so` next to its Nitro sources and exposes
   icon meshes through `PicoRuntime.getIconMesh`.
 - `yarn audit:native-bridge:strict` fails on any native bridge that is not Nitro V1.
-- CI's `eskiu` job runs the host tests (`yarn test:eskiu`, `yarn test:eskiu:pin`). The runtime has
-  not been run on a headset.
+- CI's `eskiu` job runs the host tests, the scripts behind `yarn test:eskiu` and
+  `yarn test:eskiu:pin`. The runtime has not been run on a headset.
 
 ## Guardrails
 
 - Preserve the public TypeScript API while internals move.
 - Never redistribute PICO SDK AARs.
-- Non-PICO/mobile builds do not require Eskiu.
-- PICO production is arm64-first.
+- Mobile and other non-PICO builds do not require Eskiu.
+- PICO builds target arm64.
 - Require size and native-heap comparisons before removing the old path for each slice.

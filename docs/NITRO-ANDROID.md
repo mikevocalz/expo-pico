@@ -27,7 +27,7 @@ Status as of 2026-12-23: the migration this page first described is finished. Al
 
 No package applies `expo-module-gradle-plugin`, and the Expo Modules Kotlin that used to sit in `src/main/java/` is gone.
 
-### The source set is an assignment, not an append
+### The source set replaces AGP's default
 
 ```gradle
 sourceSets {
@@ -37,7 +37,7 @@ sourceSets {
 }
 ```
 
-`=` rather than `+=` drops AGP's default `src/main/java`, so only `src/nitro` and the generated Kotlin compile. Core's set is `["src/nitro", "src/appfunctions"]`.
+Assigning with `=` (and not `+=`) drops AGP's default `src/main/java`, so only `src/nitro` and the generated Kotlin compile. Core's set is `["src/nitro", "src/appfunctions"]`.
 
 The nitrogen script applied at the bottom of `build.gradle` appends
 `../nitrogen/generated/android/kotlin` to that same source set.

@@ -4,7 +4,7 @@
 
 PICO publishes agent skills for its CLI: task guidance a coding agent loads when it does PICO work. This repository does not copy them. The pinned PICO CLI installs them per user, a project file registers them for Claude Code, and `scripts/pico/skills-manifest.json` records which ones apply here: 12 do, and 21 native Spatial SDK skills are refused.
 
-- Pack: [PICO Intelligence Plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins), Apache-2.0, checked here at version 1.0.1.
+- Pack: [PICO Intelligence Plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins), checked here at version 1.0.1.
 - CLI: `@picoxr/pico-cli@1.0.1`, the same pin as `scripts/pico-cli.mjs`.
 - Skill reference: https://developer.picoxr.com/document/pico-cli/skill-ref/
 
@@ -127,7 +127,7 @@ Codex and Cursor have no project-level plugin reference that PICO's setup uses. 
 
 ### Why the skills are not vendored
 
-The pack's license (Apache-2.0) allows copying the skill files into this repository. They stay out anyway. A project-level copy of a skill replaces the user-level skill of the same name, so a vendored copy would shadow the version the CLI keeps current with `pico-cli plugin update`. The skills also call managed tools and MCP servers that only setup installs, and PICO's installation guide tells agents not to hand-edit files setup manages.
+The skill files are not copied into this repository. A project-level copy of a skill replaces the user-level skill of the same name, so a vendored copy would shadow the version the CLI keeps current with `pico-cli plugin update`. The skills also call managed tools and MCP servers that only setup installs, and PICO's installation guide tells agents not to hand-edit files setup manages.
 
 ## The expo-viro profile: skills for this repository
 
@@ -213,7 +213,7 @@ The Unity plugin (`pico-unity-agentic-tools`, through `project configure --platf
 | Test                                   | What it proves                                                                                                                                                                                                                                                                            | Where it runs                                                                                                          |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `scripts/pico/skills.test.mjs`         | Manifest, `AGENTS.md` and this page name the same skills under the same profiles; paired commands exist in `package.json`; `verify` passes and fails correctly on directories laid out like a real install for each host; Spatial skills are refused; input validation; install planning. | `yarn test:scripts`, every CI run                                                                                      |
-| `scripts/pico/skills.install.test.mjs` | The real thing: `pico-cli setup` into an empty temporary home, then `verify` finds all twelve skills on disk for each host.                                                                                                                                                               | CI job `pico-agent-skills`; locally with `PICO_SKILLS_INSTALL_TEST=1 node --test scripts/pico/skills.install.test.mjs` |
+| `scripts/pico/skills.install.test.mjs` | A real `pico-cli setup` into an empty temporary home, after which `verify` finds all twelve skills on disk for each host.                                                                                                                                                                 | CI job `pico-agent-skills`; locally with `PICO_SKILLS_INSTALL_TEST=1 node --test scripts/pico/skills.install.test.mjs` |
 
 The `pico-agent-skills` job has two more steps. One runs `pico-cli setup --help` and fails if `--agent-tool`, `--region`, `--yes` or `--format` is gone. The other runs the two `claude plugin` commands from [Project-level discovery](#project-level-discovery) in an empty home, fails if they change the tracked `.claude/settings.json`, and then runs `verify --host claude-code`.
 

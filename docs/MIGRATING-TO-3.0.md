@@ -24,7 +24,7 @@ These packages have a `major` entry in a pending changeset:
 
 `@expo-pico/notifications` has only `minor` and `patch` entries. It is in the same `linked` group in `.changeset/config.json` as the packages above, so its version number may move with theirs, but none of its API is removed. `@expo-pico/template` has a `minor` entry.
 
-Nothing on this page has been run on a PICO headset or the PICO emulator. CI compiles and links the Android app and runs the unit, script, contract and pack tests. The changesets say the same of each change.
+Nothing on this page has been run on a PICO headset or the PICO emulator. CI compiles and links the Android app and runs the unit, script, contract and pack tests. Each changeset with a `major` entry says the same.
 
 ## Why APIs were removed
 

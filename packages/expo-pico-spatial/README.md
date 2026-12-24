@@ -11,7 +11,7 @@ PICO OS 6 WindowContainers, Full Space, window size, and eye and body tracking o
 
 This package is alpha and Android-only.
 
-Every export calls PICO Spatial SDK 6.3.4 (`com.pico.spatial.core:core`, `com.pico.spatial.tracking:tracking`) or reads the runtime. The signatures were read from those artifacts' bytecode and the listener and validation logic is tested with fakes. **Nothing in this package has been run on a headset or emulator.**
+Every export calls PICO Spatial SDK 6.3.4 (`com.pico.spatial.core:core`, `com.pico.spatial.tracking:tracking`) or reads the runtime. The signatures were read from those artifacts' bytecode and the listener and validation logic is tested with fakes. Nothing in this package has been run on a headset or emulator.
 
 - **WindowContainers:** `openWindowContainer` and `closeWindowContainer` register the container name with the SDK and call `SpatialContainerManager`. They return a result with a reason when unavailable.
 - **Full Space:** `requestFullSpace` opens a Stage with `SpatialContainerManager.openStageForResult` and resolves on the OS's answer. `exitFullSpace` closes it. `getSpaceState` reads the live state and `addSpaceStateListener` reports changes. See [Full Space](#full-space).
@@ -23,7 +23,7 @@ There is no anchor, scene mesh or face tracking API. SDK 6.3.4 has none to call;
 
 ## Install
 
-Install the GitHub release packages and the pinned Nitro peer into an Expo SDK 59 app:
+Install the GitHub release packages and the pinned Nitro peer into an Expo SDK 58 or 59 app:
 
 ```bash
 npm install "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/spatial" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
@@ -139,7 +139,7 @@ The SDK finds the window through its own container table. When it holds no entry
 
 ## Eye gaze and body tracking
 
-Both streams need `enableSpatialSdk: true`, a pico or dual build, PICO OS 6 and the app in Full Space. While `getEyeGazeSupportState()` is `not-in-full-space`, call [`requestFullSpace()`](#full-space), or start the app in Full Space with `spatialMode` in the core plugin. Eye tracking also needs the runtime permission `com.picovr.permission.EYE_TRACKING`: declare it with the core plugin's `eyeTracking` option and request it from the user. Body tracking needs PICO Motion Trackers in Body Tracking mode.
+Both streams need `enableSpatialSdk: true`, a `pico` or `dual` build, PICO OS 6 and the app in Full Space. While `getEyeGazeSupportState()` is `not-in-full-space`, call [`requestFullSpace()`](#full-space), or start the app in Full Space with `spatialMode` in the core plugin. Eye tracking also needs the runtime permission `com.picovr.permission.EYE_TRACKING`: declare it with the core plugin's `eyeTracking` option and request it from the user. Body tracking needs PICO Motion Trackers in Body Tracking mode.
 
 ```ts
 import {
@@ -168,7 +168,7 @@ The first listener starts the SDK provider and removing the last one stops it. Y
 
 Poses are in the coordinate system of the current Stage. `GazePose.direction` is `rotation` applied to (0, 0, -1), following PICO's eye tracking sample, which treats local -Z under the gaze rotation as in front of the gaze. `timestamp` is the SDK's value; PICO does not document its unit. Body joints carry one of the SDK's 24 joint names (`pelvis`, `left-hip`, … `right-hand`). The body provider is started without requesting Motion Tracker calibration.
 
-`getGazeSnapshot()` rejects with `TrackingUnavailableError` when the native module is present and the state is not `supported`. Its `supportState` names the state. Its `code` is `PERMISSION_DENIED` for `without-permission`, `NOT_SUPPORTED` for `not-in-full-space`, `device-not-supported` and `not-spatial-platform`, and `SERVICE_UNAVAILABLE` for `sdk-not-linked`.
+`getGazeSnapshot()` rejects with `TrackingUnavailableError` when the native module is present and the state is not `supported`. Its `supportState` names the state. Its `code` is `PERMISSION_DENIED` for `without-permission`, `NOT_SUPPORTED` for `not-in-full-space`, `device-not-supported` and `not-spatial-platform`, `SERVICE_UNAVAILABLE` for `sdk-not-linked`, and `UNKNOWN` for `unknown`.
 
 ## API
 
@@ -191,7 +191,7 @@ Poses are in the coordinate system of the current Stage. `GazePose.direction` is
 | `addGazeListener(cb)`, `addBodyListener(cb)`                | Start the provider on the first listener and return a removable subscription.                                                              |
 | `getGazeSnapshot()`                                         | Latest gaze frame, `null` before the first one or without the native module; rejects with `TrackingUnavailableError` when not `supported`. |
 
-When the native module itself is absent, the asynchronous wrappers reject with `SERVICE_UNAVAILABLE`, the getters return `unknown`, `none`, `null` or all-false, and listeners return a subscription that never fires.
+When the native module itself is absent, `requestFullSpace()`, `exitFullSpace()` and `setWindowContainerProperties()` reject with `SERVICE_UNAVAILABLE` and `getGazeSnapshot()` resolves `null`. The getters return `unknown`, `none`, `null`, `{}` or all-false, the two support-state getters return `native-module-unavailable`, the WindowContainer calls return `{ ok: false, reason }`, and listeners return a subscription that never fires.
 
 Types include `PicoSpaceState`, `PicoContainerType`, `SpatialCapabilities`, `WindowContainerProperties`, `WindowContainerConstraints`, `WindowContainerOptions`, `WindowContainerResult`, `PicoSpatialLayoutBridgeStatus`, `TrackingSupportState`, `GazePose`, `BodyJoint`, `BodyJointName`, `ExpoPicoEyeGazeModuleInterface` and `ExpoPicoBodyTrackingModuleInterface`. `TrackingUnavailableError` is exported as a class.
 
@@ -244,7 +244,3 @@ Containers, Full Space and window properties use the public Spatial SDK 6 core a
 - [Package overview](../../README.md)
 - [Quickstart](../../docs/QUICKSTART.md)
 - [PICO Spatial SDK docs](https://developer.picoxr.com/document/spatial-sdk/)
-
-## License
-
-MIT

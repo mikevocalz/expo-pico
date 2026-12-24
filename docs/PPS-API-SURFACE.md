@@ -5,8 +5,8 @@ The public signatures of the PICO Platform Service SDK that the `@expo-pico/*` p
 Extracted from the published artifacts on the public Volcengine Maven
 (`https://artifact.bytedance.com/repository/Volcengine/`), the same repo
 `withPicoGradle` already registers. Signatures below are `javap` output from
-`com.pico.pps:platform-service-*:1.0.0` and `com.pico.pps:pps_sdk_base:1.0.0`
-— not documentation, not inference.
+`com.pico.pps:platform-service-*:1.0.0` and `com.pico.pps:pps_sdk_base:1.0.0`,
+not from documentation or inference.
 
 They still hold for the versions pinned now (services at 1.1.2, `push` at
 1.1.3, `pps_sdk_base` at 1.1.3). Diffing `javap -public` between 1.0.0 and
@@ -38,8 +38,8 @@ javap -classpath cls com.pico.pps.sdk.auth.ISignInClient
 
 ## The async primitive
 
-Every service call returns `Task<T>`. It is listener-based, not coroutines and
-not a plain callback:
+Service calls return `Task<T>`, except in `push` and `speech`, which use plain
+callbacks and return values (see below). `Task` is listener-based:
 
 ```java
 public final class com.pico.pps.sdk.base.Task<Result> {
@@ -53,15 +53,15 @@ public final class com.pico.pps.sdk.base.Task<Result> {
 
 Consequences for every Kotlin HybridObject:
 
-- Each call wires **three** listeners, not one. Every package has a suspend
-  `Task<T>.await()` adapter (`Task+await.kt`) that does this, called from
+- Each call wires three listeners. Each package that calls a `Task`-returning
+  service has a suspend `Task<T>.await()` adapter (`Task+await.kt`) that does this, called from
   `Promise.async`. Cancel is a distinct outcome from failure and needs its own
   mapping: the bridge rejects with a
   `CANCELLED:` message (`PURCHASE_CANCELLED:` for `purchaseProduct`), which JS
   reports as `PicoErrorCode.CANCELLED` or `PURCHASE_CANCELLED`.
-- `runTask` takes an RxJava `Maybe`, so **RxJava is on the classpath** whether
+- `runTask` takes an RxJava `Maybe`, so RxJava is on the classpath whether
   or not the app wants it.
-- Payloads are Square **Wire** protobuf messages (`extends com.squareup.wire.Message`),
+- Payloads are Square Wire protobuf messages (`extends com.squareup.wire.Message`),
   so responses are read via generated fields, e.g.
   `GetCurrentOpenUserInfoResponse.loginUser` → `OpenUserInfo`.
 - Friend, social and room lists page with a cursor object:
@@ -71,7 +71,7 @@ Consequences for every Kotlin HybridObject:
 
 ## Per-service surfaces
 
-### auth — `PicoSignInClient.getSignInClient(Context)` → `ISignInClient`
+### auth: `PicoSignInClient.getSignInClient(Context)` → `ISignInClient`
 
 ```java
 Task<SignInResponse>                    signIn(SignInRequest)
@@ -86,15 +86,15 @@ Task<Unit>                              cancelAuthorization()
 Task<IsAdultResponse>                   isAdult()
 ```
 
-`SignInRequest(List<String> scopeList, AUTH_TYPE authType)` — sign-in takes a
-scope list, not a bare call. There is no account-link call.
+Sign-in takes a scope list:
+`SignInRequest(List<String> scopeList, AUTH_TYPE authType)`. There is no account-link call.
 
 `getIDTokenInfo` posts the token to PICO's `token_info` endpoint; `isOverSea`
 picks the host (`platform-us.picovr.com` when true, `platform-cn.picovr.com`
 when false). `TokenInfoData` carries `alg`, `kid`, `iss`, `aud`, `azp`,
 `nonce`, `acr`, `exp`, `iat`, `authTime`, `sub`, `nickname`, `picture`.
 
-### iap — `PicoIapClient.getIapClient(Context)` → `IapClient`
+### iap: `PicoIapClient.getIapClient(Context)` → `IapClient`
 
 ```java
 Task<GetProductListResponse>              getProductList(List<String>, String)
@@ -120,7 +120,7 @@ and `nextPeriod`. Its enums:
 - `SubscriptionCancelReason`: `DEFAULT`, `USER_CANCELS_EXPIRATION`,
   `DEDUCTIONFAILED_EXPIRED`, `NO_MAIN_APPLICATION_INTEREST`.
 
-### achievement — `AchievementClient.getArchievementClient(Context)` → `IArchievementClient`
+### achievement: `AchievementClient.getArchievementClient(Context)` → `IArchievementClient`
 
 Note `AchievementClient.init(Context)` exists and is separate from the getter.
 
@@ -137,7 +137,7 @@ Task<AchievementProgressList>    getAllProgress(int, int)
 `AchievementUpdate` has `justUnlocked` and `name` only, so a write is followed
 by a read-back for counters. There is no unlock callback.
 
-### leaderboard — `LeaderboardClient.getLeaderboardClient(Context)` → `ILeaderboardClient`
+### leaderboard: `LeaderboardClient.getLeaderboardClient(Context)` → `ILeaderboardClient`
 
 ```java
 Task<LeaderboardArray>       getLeaderboardArray(String)
@@ -153,7 +153,7 @@ Task<Boolean>                writeEntryWithSupplementaryMetric(String, long, lon
 and no title. `LeaderboardEntry` has no field that marks the viewer. Filters
 are `FilterNone`, `FilterFriends` and `FilterUserIds`.
 
-### friend — `PicoFriendClient.getFriendClient(Context)` → `IFriendClient`
+### friend: `PicoFriendClient.getFriendClient(Context)` → `IFriendClient`
 
 ```java
 Task<GetFriendsResponse>            getFriends()
@@ -170,9 +170,9 @@ No accept / decline / remove / block / unblock and no pending-request list, so
 `RoomInfo` has `id`, `applicationId`, `type`, `maxUser`, `description`,
 `isLocked`, `joinPolicy` and `name`.
 
-### social — `PicoSocialClient.getSocialClient(Context)` → `ISocialClient`
+### social: `PicoSocialClient.getSocialClient(Context)` → `ISocialClient`
 
-`PicoSocialClient.init(Activity)` — takes an **Activity**, not a Context.
+`PicoSocialClient.init(Activity)` takes an `Activity`, not a `Context`.
 
 ```java
 Task<Boolean>                    setPresence(PresenceOptions) / clearPresence()
@@ -195,7 +195,7 @@ friend-request or invite events. `PresenceOptions` has `destinationApiName`,
 has `id`, `is_active`, `lobby_session_id`, `match_session_id`, `destination`
 and `recipient`, and no timestamps.
 
-### push — `PPSPushClient.getClientImpl(Context)` → `IPPSPushClient`
+### push: `PPSPushClient.getClientImpl(Context)` → `IPPSPushClient`
 
 Not `Task`-based; plain callbacks.
 
@@ -219,19 +219,19 @@ itself and passes it in. With no such meta-data the call rejects with
 This is from bytecode. Registration and token delivery have not been run on a
 headset.
 
-### entitlement — `PicoEntitlementClient.getEntitlementClient(Context)`
+### entitlement: `PicoEntitlementClient.getEntitlementClient(Context)`
 
 ```java
 Task<EntitlementCheckResponse> entitlementCheck(boolean)
 ```
 
-### compliance — `PicoComplianceClient.getComplianceClient(Context)`
+### compliance: `PicoComplianceClient.getComplianceClient(Context)`
 
 ```java
 Task<ComplianceResponse> detectSensitive(int, String)
 ```
 
-### sport — `PicoSportClient.getSportClient(Context)`
+### sport: `PicoSportClient.getSportClient(Context)`
 
 ```java
 Task<SportGetUserInfoResponse>      getUserInfo()
@@ -239,9 +239,9 @@ Task<SportGetDailySummaryResponse>  getDailySummary(Long, Long)
 Task<SportGetSummaryResponse>       getSummary(Long, Long)
 ```
 
-### speech — `PicoSpeechClient.getSportClient(Context)` → `ISpeechClient`
+### speech: `PicoSpeechClient.getSportClient(Context)` → `ISpeechClient`
 
-The getter really is named `getSportClient` — a copy-paste bug in PICO's own
+The getter is named `getSportClient`, a copy-paste bug in PICO's own
 SDK. Any reflection lookup must use that name, not `getSpeechClient`.
 
 ```java

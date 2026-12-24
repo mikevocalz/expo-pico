@@ -3,7 +3,7 @@
 [![n/a](https://img.shields.io/badge/PPS_1.x-n%2Fa-0B0B0C?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
-Welcome. This project was bootstrapped from [`expo-pico-template`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-template) and is configured to build a PICO-flavor APK for PICO 4 / 4 Ultra / Swan.
+This project was bootstrapped from [`expo-pico-template`](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-template) and is configured to build a PICO-flavor APK for PICO 4 / 4 Ultra / Swan.
 
 ## What's already wired
 
@@ -18,9 +18,9 @@ Welcome. This project was bootstrapped from [`expo-pico-template`](https://githu
 
 Starter `App.tsx`:
 
-- Live runtime HUD showing every field of `getPicoRuntimeInfo()` (xrMode, appType, device/build flavor, identity, Platform SDK presence).
-- Diagnostics card running `getPicoDiagnostics()` on mount. Flags any config miss before you build.
-- Platform SDK probe card running `getPlatformSdkProbe()`. Shows which sibling SDK surfaces (account, iap, notifications, etc.) are live vs stubbed.
+- Runtime card showing `getPicoRuntimeInfo()` (xrMode, appType, device/build flavor, identity, Platform SDK presence).
+- Diagnostics card running `getPicoDiagnostics()` on mount and listing its findings.
+- Platform SDK probe card running `getPlatformSdkProbe()`. Shows which PPS SDK classes (account, iap, notifications and the rest) are on the classpath.
 
 ## First run
 
@@ -84,7 +84,7 @@ plugins: [
 
 Per-sibling docs: each package ships a README with a usage snippet, API table, and runtime-probe pattern. Source packages:
 
-- [expo-pico-core](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-core): the plugin family's foundation.
+- [expo-pico-core](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-core): the config plugin and runtime module the other packages need.
 - [expo-pico-spatial](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-spatial): WindowContainers, Full Space, eye and body tracking.
 - [expo-pico-account](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-account): PICO account identity.
 - [expo-pico-iap](https://github.com/mikevocalz/expo-pico/tree/main/packages/expo-pico-iap): in-app purchases.
@@ -122,7 +122,7 @@ See [FAQ #5](https://github.com/mikevocalz/expo-pico/blob/main/docs/FAQ.md#5-whi
 
 ## Art, icons, and splash
 
-`app.config.ts` intentionally does not reference an `icon` or `splash`. The template doesn't ship placeholder artwork because unbranded placeholders routinely make it into Store submissions. When you're ready:
+`app.config.ts` intentionally does not reference an `icon` or `splash`. The template ships no placeholder artwork, so none can end up in a Store submission. When you're ready:
 
 ```bash
 mkdir assets
@@ -136,7 +136,3 @@ Then uncomment the commented `icon:` and `splash:` lines in `app.config.ts`.
 - [docs/QUICKSTART.md](https://github.com/mikevocalz/expo-pico/blob/main/docs/QUICKSTART.md): full bootstrap guide.
 - [docs/EAS.md](https://github.com/mikevocalz/expo-pico/blob/main/docs/EAS.md): EAS Build profiles, secrets, and PICO Store submission.
 - [docs/FAQ.md](https://github.com/mikevocalz/expo-pico/blob/main/docs/FAQ.md): common gotchas answered.
-
-## License
-
-This template ships under MIT. See `LICENSE`. The package name and the `expo-pico-*` naming convention belong to the `expo-pico` project. Feel free to rename your app to anything you like; the plugin wiring travels with your source, not the name.

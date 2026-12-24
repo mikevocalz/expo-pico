@@ -15,7 +15,8 @@
         },
         {
           "slug": "install-from-github",
-          "source": "docs/INSTALL-FROM-GITHUB.md"
+          "source": "docs/INSTALL-FROM-GITHUB.md",
+          "nav": "Install from GitHub"
         },
         {
           "slug": "faq",
@@ -29,11 +30,13 @@
       "pages": [
         {
           "slug": "viro-on-pico",
-          "source": "docs/VIRO-PICO-INTEGRATION.md"
+          "source": "docs/VIRO-PICO-INTEGRATION.md",
+          "nav": "Viro on PICO"
         },
         {
           "slug": "migrating-from-viro",
-          "source": "docs/MIGRATING-FROM-VIRO.md"
+          "source": "docs/MIGRATING-FROM-VIRO.md",
+          "nav": "Migrating from Viro"
         },
         {
           "slug": "app-functions",
@@ -41,11 +44,13 @@
         },
         {
           "slug": "spatial-layout",
-          "source": "docs/PICO-SPATIAL-LAYOUT-6.md"
+          "source": "docs/PICO-SPATIAL-LAYOUT-6.md",
+          "nav": "Spatial layout"
         },
         {
           "slug": "nitro-android",
-          "source": "docs/NITRO-ANDROID.md"
+          "source": "docs/NITRO-ANDROID.md",
+          "nav": "Nitro on Android"
         },
         {
           "slug": "example-app",
@@ -53,11 +58,13 @@
         },
         {
           "slug": "eas",
-          "source": "docs/EAS.md"
+          "source": "docs/EAS.md",
+          "nav": "EAS Build"
         },
         {
           "slug": "entitlement-blocks-launch",
-          "source": "docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md"
+          "source": "docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md",
+          "nav": "App ID and launch"
         }
       ]
     },
@@ -155,7 +162,8 @@
         },
         {
           "slug": "release-evidence",
-          "source": "docs/VIRO-PICO-RELEASE-EVIDENCE.md"
+          "source": "docs/VIRO-PICO-RELEASE-EVIDENCE.md",
+          "nav": "Release evidence"
         }
       ]
     },
@@ -165,24 +173,29 @@
       "pages": [
         {
           "slug": "pps-api-surface",
-          "source": "docs/PPS-API-SURFACE.md"
+          "source": "docs/PPS-API-SURFACE.md",
+          "nav": "PPS API surface"
         },
         {
           "slug": "pps-artifacts",
-          "source": "docs/PPS-ARTIFACTS.md"
+          "source": "docs/PPS-ARTIFACTS.md",
+          "nav": "PPS artifacts"
         },
         {
           "slug": "pps-16kb-blocker",
-          "source": "docs/PPS-16KB-BLOCKER.md"
+          "source": "docs/PPS-16KB-BLOCKER.md",
+          "nav": "PPS 16 KB blocker"
         },
         {
           "slug": "dependency-audit",
           "source": "docs/DEPENDENCY-AUDIT.md",
-          "optional": true
+          "optional": true,
+          "nav": "Dependency audit"
         },
         {
           "slug": "adr-0001-spatial-shell",
-          "source": "docs/adr/0001-spatial-shell-rail-main-detail.md"
+          "source": "docs/adr/0001-spatial-shell-rail-main-detail.md",
+          "nav": "ADR 0001: spatial shell"
         },
         {
           "slug": "contributing",
@@ -200,7 +213,8 @@
         },
         {
           "slug": "eskiu",
-          "source": "docs/ESKIU-MIGRATION.md"
+          "source": "docs/ESKIU-MIGRATION.md",
+          "nav": "Eskiu runtime"
         },
         {
           "slug": "viro-eskiu-abi",

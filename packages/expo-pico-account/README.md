@@ -1,6 +1,6 @@
 # expo-pico-account
 
-[![live](https://img.shields.io/badge/PPS_1.x-live-1F6F3F?style=flat-square)](../../README.md#packages)
+[![PPS 1.x bridged](https://img.shields.io/badge/PPS_1.x-bridged-1F6F3F?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
 PICO platform account, session, and identity APIs for Expo apps.
@@ -13,24 +13,25 @@ PPS resolves account-scoped data from the signed-in session, so these packages
 need a connected PICO account at runtime even though none of them import this
 package:
 
-| Package                    | Why                                                     |
-| -------------------------- | ------------------------------------------------------- |
-| `@expo-pico/iap`           | purchases resolve against the signed-in account         |
-| `@expo-pico/subscription`  | entitlements are per-account                            |
-| `@expo-pico/achievements`  | progress is written against the signed-in user          |
-| `@expo-pico/leaderboards`  | entries are written against the signed-in user          |
-| `@expo-pico/social`        | friends and presence are per-account                    |
-| `@expo-pico/notifications` | push registration binds the token to the signed-in user |
+| Package                    | Why                                             |
+| -------------------------- | ----------------------------------------------- |
+| `@expo-pico/iap`           | purchases resolve against the signed-in account |
+| `@expo-pico/subscription`  | entitlements are per-account                    |
+| `@expo-pico/achievements`  | progress is written against the signed-in user  |
+| `@expo-pico/leaderboards`  | entries are written against the signed-in user  |
+| `@expo-pico/social`        | friends and presence are per-account            |
+| `@expo-pico/notifications` | unconfirmed: `register` takes only the app ID   |
 
-Call `login()` once at boot before any of them. Without it those packages return
-empty results or `SERVICE_UNAVAILABLE` rather than throwing.
+Call `login()` once at boot before any of them. What PPS answers without a
+signed-in account has not been checked on a headset. A call PPS fails rejects
+with the PPS error.
 
 ## Status
 
 - Maturity: alpha
-- PICO Platform Service SDK (PPS) linkage: `PicoSignInClient` from `com.pico.pps:platform-service-auth:1.1.2` is resolved automatically from Maven during PICO Gradle builds by Core's plugin. No local AAR is required. Runtime service availability depends on the build flavor and device; see [Runtime diagnostics](#runtime-diagnostics).
+- PICO Platform Service SDK (PPS) linkage: `PicoSignInClient` from `com.pico.pps:platform-service-auth:1.1.2` resolves from PICO's public Maven repository during the Gradle build of the `pico` and `dual` variants, through the `@expo-pico/core` config plugin. No local AAR is needed. Whether the service is usable at runtime depends on the build flavor and the device; see [Runtime diagnostics](#runtime-diagnostics).
 - Platform: Android only (PICO is Android-only).
-- Runtime target: PICO OS 6 (PICO 4, 4 Ultra, Swan), New Architecture.
+- Runtime target: PICO headsets, New Architecture. Not yet run on one.
 
 ## Install
 
@@ -94,9 +95,9 @@ async function loadUser() {
 | Function                                  | PPS call                                                      | Result                                                                                                                                        |
 | ----------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `isAccountAvailable()`                    | `PicoSignInClient.getSignInClient(context)` returned a client | `boolean`                                                                                                                                     |
-| `getAccountSdkVersion()`                  | none; the pinned artifact version                             | `'1.1.2'`, or `'unavailable'` without the library                                                                                             |
+| `getAccountSdkVersion()`                  | none; the pinned artifact version                             | `'1.1.2'`. `''` when the PPS classes are not on the classpath, `'unavailable'` when the native module is not in the build                     |
 | `getAccountSdkStatus()`                   | `SignInApiAvailableChecker.isSignInAvailable`                 | `'READY'`, `'SDK_NOT_LINKED'`, `'CONTEXT_UNAVAILABLE'`, `'CLIENT_UNAVAILABLE'` or `'API_UNAVAILABLE'`; `'unknown'` without the native library |
-| `login()`                                 | `ISignInClient.signIn`                                        | `{ userId?, accessToken? }`. Shows the PICO sign-in UI when no session exists. Rejects with `CANCELLED` when dismissed                        |
+| `login()`                                 | `ISignInClient.signIn`                                        | `{ userId?, accessToken? }`. PPS can show its sign-in UI. Rejects with `CANCELLED` when PPS reports the sign-in cancelled                     |
 | `logout()`                                | `ISignInClient.signOut`                                       | `void`                                                                                                                                        |
 | `getUserProfile()`                        | `ISignInClient.getUserInfo`                                   | `{ userId, displayName?, avatarUrl? }`. Rejects with `NOT_SIGNED_IN` when nobody is signed in                                                 |
 | `getAccessToken()`                        | `ISignInClient.getAccessToken`                                | `string`. Rejects with `NOT_SIGNED_IN` when there is no token                                                                                 |
@@ -187,28 +188,26 @@ PICO SDK logs the token and the response body to logcat during this call.
 
 ## Runtime diagnostics
 
-Use [`expo-pico-core`](../expo-pico-core)'s reflection probe to check whether the Account SDK is live at runtime:
+Use the reflection probe in [`expo-pico-core`](../expo-pico-core) to check whether the account SDK class is on the classpath at runtime:
 
 ```ts
 import { getPlatformSdkProbe, isPlatformSdkPresent } from '@expo-pico/core';
 
 if (isPlatformSdkPresent()) {
   const probe = await getPlatformSdkProbe();
-  console.log('Account SDK live:', probe.account);
+  console.log('Account SDK present:', probe.account);
 }
 ```
 
-Or run the CLI before building: `npx expo-pico-doctor --fail-on-warning`. It surfaces the `identity.missing` warning when `platformService.picoAppId` is absent.
+Or run the CLI before building: `npx expo-pico-doctor --fail-on-warning`. It reports `identity.missing` when a PICO build has no `platformService.picoAppId`. That finding has severity `info`, so it does not fail the run.
 
 ## Native artifacts
 
-This package needs `com.pico.pps:platform-service-auth` on the Android classpath.
-
-**It does not declare it.** `@expo-pico/core` declares every
-`com.pico.pps` coordinate once, in the app module, and this package
-reaches it through `implementation project(':expo-pico-core')`. So
-installing it next to other `@expo-pico/*` packages never produces a
-second declaration of the same artifact.
+This package needs `com.pico.pps:platform-service-auth` on the Android classpath and compiles against
+it as `compileOnly`. `@expo-pico/core` declares every `com.pico.pps`
+coordinate once, in the app module, so installing this package next to other
+`@expo-pico/*` packages never produces a second declaration of the same
+artifact.
 
 See [docs/PPS-ARTIFACTS.md](https://github.com/mikevocalz/expo-pico/blob/main/docs/PPS-ARTIFACTS.md)
 for the full artifact list and the two cases that can still duplicate
@@ -232,7 +231,3 @@ for the full artifact list and the two cases that can still duplicate
 ## Links
 
 - Top-level [README](https://github.com/mikevocalz/expo-pico#readme)
-
-## License
-
-MIT

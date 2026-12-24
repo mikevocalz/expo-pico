@@ -31,7 +31,8 @@ all untested against a real platform.
 - Android 16 (API 36) on the target, which means PICO OS 6. The automation checks the API level
   that `pico-cli device info` reports and refuses anything lower.
 - PICO OS 5 headsets run an older Android release. They ignore the declaration, and
-  `yarn pico:app-function` exits 6 `unsupported-on-this-rom` on them before it calls anything.
+  `yarn pico:app-function` exits 6 `unsupported-on-this-rom` on them before it lists or invokes
+  anything.
 - The PICO OS 6 emulator and PICO OS 6 hardware are separate targets. A result from the emulator is
   emulator evidence only; see
   [Emulator and acceptance runs](./EMULATOR-AND-ACCEPTANCE.md#why-emulator-and-hardware-results-are-kept-apart).
@@ -39,7 +40,7 @@ all untested against a real platform.
 
 ## Declare functions
 
-Add `appFunctions` to the `@expo-pico/core` plugin options. This is the example app's entry, from
+Add `appFunctions` to the `@expo-pico/core` config plugin options. This is the example app's entry, from
 `example/app.config.ts`:
 
 ```ts
@@ -186,12 +187,12 @@ yarn pico:app-function invoke --device SERIAL --function getRuntimeInfo --params
 Every subcommand needs `--device SERIAL` and a target on API 36 or later. `--package ID` defaults
 to `com.example.expopico`.
 
-| Subcommand        | What it does                                                                                                                                                                           | Flags                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `list`            | Runs `pico-cli app-function list <package> --device S` and prints the functions the package has registered.                                                                            | `--package`                                                             |
-| `validate`        | Compares the registered ids with the declared ids. Declared ids come from `--expect`, or from the asset prebuild wrote (`example/android/app/src/pico/assets/pico_app_functions.xml`). | `--expect ID` (repeatable), `--declared FILE`, `--package`              |
-| `invoke`          | Checks the id is registered, then runs `cmd app_function execute-app-function` on the device through `pico-cli shell --command-file`, with every value single-quoted.                  | `--function ID`, `--params JSON` or `--params-file FILE`, `--timeout-s` |
-| `agent`, `system` | Refused. Calling other apps' functions as an agent, and the headset functions served by `com.pico.assistant`, are not functions of this app.                                           | none                                                                    |
+| Subcommand        | What it does                                                                                                                                                                             | Flags                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `list`            | Runs `pico-cli app-function list <package> --device S` and prints the functions the package has registered.                                                                              | `--package`                                                             |
+| `validate`        | Compares the registered ids with the declared ids. Declared ids come from `--expect`, or from the asset prebuild wrote (`example/android/app/src/pico/assets/pico_app_functions.xml`).   | `--expect ID` (repeatable), `--declared FILE`, `--package`              |
+| `invoke`          | Checks the id is registered, then runs `cmd app_function execute-app-function` on the device through `pico-cli shell --command-file`, with the package, id and parameters single-quoted. | `--function ID`, `--params JSON` or `--params-file FILE`, `--timeout-s` |
+| `agent`, `system` | Refused. Calling other apps' functions as an agent, and the headset functions served by `com.pico.assistant`, are not functions of this app.                                             | none                                                                    |
 
 The pinned CLI has no subcommand that invokes an arbitrary app's function, which is why `invoke`
 goes through the platform's own shell command. `--params` must be a JSON object and defaults to
