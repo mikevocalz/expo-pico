@@ -8,7 +8,10 @@ const config = getDefaultConfig(__dirname);
 // but Metro has to recognize the extension as an asset first or it tries to
 // parse the binary as JavaScript.
 const MODEL_EXTS = ['glb', 'gltf', 'obj', 'mtl', 'vrx', 'hdr'];
-config.resolver.assetExts = [...new Set([...(config.resolver.assetExts ?? []), ...MODEL_EXTS])];
+// .riv files are read from disk by the viro-rive module.
+config.resolver.assetExts = [
+  ...new Set([...(config.resolver.assetExts ?? []), ...MODEL_EXTS, 'riv']),
+];
 
 // Monorepo workspaces: tell Metro to watch the workspace root so symlinked
 // `@expo-pico/*` packages reload on edit.
