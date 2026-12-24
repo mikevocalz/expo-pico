@@ -57,10 +57,10 @@ export declare const PPS_SERVICE_VERSIONS: Readonly<Record<PicoPlatformServiceNa
  * Which service artifacts each `@expo-pico/*` package actually calls into.
  *
  * Derived from the per-service signatures in `docs/PPS-API-SURFACE.md`.
- * Packages mapped to an empty list have no PPS backing at all — `rooms`,
- * `rtc` and `storage` have no corresponding artifact on the repo, which is
- * why their native seams are marked `NOT_IN_PPS_1_0`. (Read-only room
- * listing is the one exception: it comes from the `friend` service.)
+ * Packages mapped to an empty list call no PPS service. PICO publishes no
+ * artifact for room mutations, matchmaking, RTC or player cloud storage, so
+ * no package wraps them. `@expo-pico/rooms` reads friends and their rooms
+ * through the `friend` service.
  */
 export declare const PPS_SERVICES_BY_PACKAGE: Readonly<Record<string, readonly PicoPlatformServiceName[]>>;
 /**

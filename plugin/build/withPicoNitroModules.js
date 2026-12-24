@@ -20,10 +20,8 @@ exports.PICO_NATIVE_PACKAGES = [
     '@expo-pico/leaderboards',
     '@expo-pico/notifications',
     '@expo-pico/rooms',
-    '@expo-pico/rtc',
     '@expo-pico/social',
     '@expo-pico/spatial',
-    '@expo-pico/storage',
     '@expo-pico/subscription',
 ];
 /**
