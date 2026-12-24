@@ -22,23 +22,28 @@ data class GazePose(
   val position: SpatialVec3,
   @DoNotStrip
   @Keep
+  val rotation: SpatialQuat,
+  @DoNotStrip
+  @Keep
   val direction: SpatialVec3,
   @DoNotStrip
   @Keep
-  val valid: Boolean
+  val timestamp: Double
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is GazePose) return false
     return this.position == other.position
+      && this.rotation == other.rotation
       && this.direction == other.direction
-      && this.valid == other.valid
+      && this.timestamp.toBits() == other.timestamp.toBits()
   }
 
   override fun hashCode(): Int {
     var result = this.position.hashCode()
+    result = 31 * result + this.rotation.hashCode()
     result = 31 * result + this.direction.hashCode()
-    result = 31 * result + this.valid.hashCode()
+    result = 31 * result + this.timestamp.hashCode()
     return result
   }
 
@@ -50,8 +55,8 @@ data class GazePose(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(position: SpatialVec3, direction: SpatialVec3, valid: Boolean): GazePose {
-      return GazePose(position, direction, valid)
+    private fun fromCpp(position: SpatialVec3, rotation: SpatialQuat, direction: SpatialVec3, timestamp: Double): GazePose {
+      return GazePose(position, rotation, direction, timestamp)
     }
   }
 }

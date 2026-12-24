@@ -5,10 +5,9 @@ import { type HybridObject } from 'react-native-nitro-modules';
  * ExpoPicoFaceTracking and ExpoPicoBodyTracking. Availability stayed
  * per-surface, so each keeps its own `*Available` flag.
  *
- * Still Kotlin over the legacy PVR Spatial SDK AAR — a faithful port of the
- * current implementation. Moving these surfaces onto OpenXR extensions in C++
- * is a separate rewrite, and the one that would drop the proprietary
- * pico-spatial-sdk.aar requirement.
+ * Kotlin over the public PICO Spatial SDK 6 Maven artifacts. WindowContainers,
+ * eye gaze and body tracking call the SDK; scene mesh, face tracking, anchors,
+ * container properties and full-space requests have no native implementation.
  */
 export type PicoSpaceState = 'shared-space' | 'full-space' | 'unknown';
 export type PicoContainerType = 'window-container' | 'stage' | 'none';
@@ -50,10 +49,38 @@ export interface WindowContainerProperties {
     depthOffset?: number;
     resizable?: boolean;
 }
+/**
+ * What a PICO Spatial SDK tracking provider says about its own data, plus the
+ * two reasons the provider cannot be asked at all.
+ *
+ * - `supported`: `DataProvider.supportState` is `SUPPORTED`.
+ * - `device-not-supported`: `DEVICE_NOT_SUPPORTED`, for example no PICO Motion
+ *   Tracker is connected for body tracking.
+ * - `not-in-full-space`: `NOT_IN_FULL_SPACE`. Tracking data only flows while
+ *   the app is in Full Space.
+ * - `without-permission`: `WITHOUT_PERMISSION`.
+ * - `sdk-not-linked`: `com.pico.spatial.tracking:tracking` is not in the APK.
+ * - `not-spatial-platform`: `SpatialBuild.isSpatialPlatform()` is false.
+ * - `unknown`: the SDK returned `NONE` or `UNKNOWN`, or the read threw.
+ */
+export type TrackingSupportState = 'supported' | 'device-not-supported' | 'not-in-full-space' | 'without-permission' | 'sdk-not-linked' | 'not-spatial-platform' | 'unknown';
+/**
+ * One eye tracking sample from `EyeTrackingProvider`, in the coordinate system
+ * of the current Stage.
+ */
 export interface GazePose {
+    /** `EyePose.position`. */
     position: SpatialVec3;
+    /** `EyePose.rotation`. */
+    rotation: SpatialQuat;
+    /**
+     * `rotation` applied to (0, 0, -1) with the SDK's `Quat.rotateVector`. PICO's
+     * eye tracking sample places its marker at local (0, 0, -0.2) under the gaze
+     * rotation and calls that "in front of the gaze".
+     */
     direction: SpatialVec3;
-    valid: boolean;
+    /** `EyeTrackingData.timestamp` as the SDK reports it. PICO does not document the unit. */
+    timestamp: number;
 }
 /**
  * Flat vertex/index buffers. The TS layer normalises these into Float32Array
@@ -65,8 +92,12 @@ export interface SceneMeshRaw {
     indices: number[];
     normals?: number[];
 }
+/** The SDK's `BodyJoint.Index` constants, lowercased with hyphens. */
+export type BodyJointName = 'pelvis' | 'left-hip' | 'right-hip' | 'spine1' | 'left-knee' | 'right-knee' | 'spine2' | 'left-ankle' | 'right-ankle' | 'spine3' | 'left-foot' | 'right-foot' | 'neck' | 'left-collar' | 'right-collar' | 'head' | 'left-shoulder' | 'right-shoulder' | 'left-elbow' | 'right-elbow' | 'left-wrist' | 'right-wrist' | 'left-hand' | 'right-hand' | 'unknown';
+/** One `BodyJoint` from `BodyTrackingProvider`, in the current Stage's coordinate system. */
 export interface SpatialBodyJoint {
-    name: string;
+    /** `BodyJoint.index`. */
+    name: BodyJointName;
     position: SpatialVec3;
     rotation: SpatialQuat;
 }
@@ -103,8 +134,17 @@ export declare class PicoSpatial extends HybridObject {
      */
     openWindowContainer(id: string, tag?: string): boolean;
     closeWindowContainer(id: string, tag?: string): boolean;
-    readonly eyeGazeAvailable: boolean;
+    /** Reads `EyeTrackingProvider.supportState`. A method because it calls the SDK. */
+    getEyeGazeSupportState(): TrackingSupportState;
+    /**
+     * The provider's `latestData`. Undefined until a frame has arrived, which
+     * needs a registered gaze listener: the provider only runs while one exists.
+     */
     getGazeSnapshot(): Promise<GazePose | undefined>;
+    /**
+     * Starts `EyeTrackingProvider` on the first listener. Frames arrive once
+     * the SDK reports `supported`. Returns the id for `removeListener`.
+     */
     addGazeListener(listener: (gaze: GazePose) => void): number;
     readonly sceneMeshAvailable: boolean;
     getSceneMesh(): Promise<SceneMeshRaw>;
@@ -112,8 +152,17 @@ export declare class PicoSpatial extends HybridObject {
     readonly faceTrackingAvailable: boolean;
     /** Blendshape name -> weight. */
     addFaceListener(listener: (blendShapes: Record<string, number>) => void): number;
-    readonly bodyTrackingAvailable: boolean;
-    addBodyListener(listener: (joints: SpatialBodyJoint[]) => void): number;
+    /** Reads `BodyTrackingProvider.supportState`. A method because it calls the SDK. */
+    getBodyTrackingSupportState(): TrackingSupportState;
+    /**
+     * Starts `BodyTrackingProvider` on the first listener. `timestamp` is
+     * `BodyTrackingData.timestamp` as the SDK reports it.
+     */
+    addBodyListener(listener: (joints: SpatialBodyJoint[], timestamp: number) => void): number;
+    /**
+     * Stops delivery to the listener registered under `id`. Removing the last
+     * gaze or body listener stops that provider. Unknown ids are ignored.
+     */
     removeListener(id: number): void;
 }
 export * from '#nitro/PicoSpatial';

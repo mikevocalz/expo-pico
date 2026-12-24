@@ -1,9 +1,10 @@
 import { type Subscription } from '@expo-pico/platform-service-common';
-import type { PicoSpaceState, PicoContainerType, SpatialCapabilities, SpatialAnchorHandle, SpatialPose, WindowContainerProperties, GazePose, SceneMesh, FaceBlendShapes, BodyJoint } from './types';
+import type { PicoSpaceState, PicoContainerType, SpatialCapabilities, SpatialAnchorHandle, SpatialPose, WindowContainerProperties, GazePose, SceneMesh, FaceBlendShapes, BodyJoint, TrackingSupportState } from './types';
 export * from './types';
 export * from './layout';
 export * from './shell';
 export * from './mainContent';
+export { TrackingUnavailableError } from './TrackingUnavailableError';
 import { type PicoSpatialLayoutBridgeStatus } from './layout';
 /**
  * Configured starting space state; live space transitions are not implemented.
@@ -56,13 +57,36 @@ export declare function createSpatialAnchor(pose: SpatialPose): Promise<SpatialA
 export declare function setWindowContainerProperties(props: WindowContainerProperties): Promise<void>;
 export declare function requestFullSpace(): Promise<void>;
 /**
- * Per-frame eye gaze updates, at vsync on hardware that supports it. On
- * unsupported devices the subscription is returned but never fires.
+ * Whether eye tracking can deliver data right now, and if not, why. Reads the
+ * PICO Spatial SDK's `EyeTrackingProvider.supportState`. The answer changes
+ * while the app runs: entering Full Space or granting the permission moves it
+ * to `supported`.
+ */
+export declare function getEyeGazeSupportState(): TrackingSupportState;
+/** True when {@linkcode getEyeGazeSupportState} is `supported`. */
+export declare function isEyeGazeAvailable(): boolean;
+/**
+ * Subscribes to eye tracking frames. The first listener starts the SDK's
+ * `EyeTrackingProvider` and removing the last one stops it.
+ *
+ * Registering does not require {@linkcode getEyeGazeSupportState} to be
+ * `supported`: frames start once it is. On a build without the tracking
+ * artifact or a device that is not PICO OS 6 the subscription never fires.
+ *
+ * Call `remove()` on the returned subscription to stop delivery.
  */
 export declare function addGazeListener(cb: (g: GazePose) => void): Subscription;
-/** One-shot gaze snapshot; null when eye gaze is unavailable. */
+/**
+ * The most recent eye tracking frame.
+ *
+ * Resolves `null` when the native module is absent, when no gaze listener is
+ * registered (the provider only runs while one is), and before the first
+ * frame arrives.
+ *
+ * @throws {TrackingUnavailableError} when the native module is present and
+ * {@linkcode getEyeGazeSupportState} is anything but `supported`.
+ */
 export declare function getGazeSnapshot(): Promise<GazePose | null>;
-export declare function isEyeGazeAvailable(): boolean;
 /**
  * Current scene mesh. Native returns flat number arrays; they are normalised
  * here to Float32Array / Uint32Array.
@@ -74,10 +98,25 @@ export declare function getSceneMesh(): Promise<SceneMesh>;
 /** Payload is normalised to typed arrays before the callback fires. */
 export declare function addSceneMeshUpdateListener(cb: (m: SceneMesh) => void): Subscription;
 export declare function isSceneMeshAvailable(): boolean;
-/** Per-frame blendshape updates at vsync. Never fires on unsupported runtimes. */
+/** Returns a removable subscription. Native delivery is not implemented, so it never fires. */
 export declare function addFaceListener(cb: (b: FaceBlendShapes) => void): Subscription;
 export declare function isFaceTrackingAvailable(): boolean;
-/** Per-frame body joint updates at vsync. Never fires on unsupported runtimes. */
-export declare function addBodyListener(cb: (joints: BodyJoint[]) => void): Subscription;
+/**
+ * Whether body tracking can deliver data right now, and if not, why. Reads the
+ * PICO Spatial SDK's `BodyTrackingProvider.supportState`. Body tracking needs
+ * PICO Motion Trackers in Body Tracking mode and the app in Full Space.
+ */
+export declare function getBodyTrackingSupportState(): TrackingSupportState;
+/** True when {@linkcode getBodyTrackingSupportState} is `supported`. */
 export declare function isBodyTrackingAvailable(): boolean;
+/**
+ * Subscribes to body tracking frames. The first listener starts the SDK's
+ * `BodyTrackingProvider` and removing the last one stops it. Starting does not
+ * request Motion Tracker calibration.
+ *
+ * `timestamp` is the SDK's `BodyTrackingData.timestamp`; PICO does not
+ * document the unit. Frames start once
+ * {@linkcode getBodyTrackingSupportState} is `supported`.
+ */
+export declare function addBodyListener(cb: (joints: BodyJoint[], timestamp: number) => void): Subscription;
 //# sourceMappingURL=index.d.ts.map
