@@ -2,6 +2,8 @@
 
 For native Viro rendering on PICO, see the [Viro + Expo-PICO integration guide](docs/VIRO-PICO-INTEGRATION.md), including the PICO flavor and PICO CLI workflows.
 
+Coding agents: [docs/PICO-AGENT-SKILLS.md](docs/PICO-AGENT-SKILLS.md) installs and verifies the official PICO agent skills (`yarn pico:skills:install`, `yarn pico:skills:verify`).
+
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/pico-wordmark-dark.svg">
   <img src="./docs/assets/pico-wordmark-light.svg" alt="PICO" height="34">
 </picture>

@@ -209,36 +209,17 @@ treating one as a defect in this React Native project.
 
 `pico-cli setup` installs the general skills into the selected coding agent
 at user level. Spatial and Unity skills arrive only after
-`pico-cli project configure`, which this repository must not run. The
-repository documents which skills to use and does not vendor PICO's skill
-files. The names below match the agent skill reference.
+`pico-cli project configure`, which this repository must not run.
 
-**General skills relevant to this repository:**
+[PICO-AGENT-SKILLS.md](./PICO-AGENT-SKILLS.md) covers installing the skills
+per agent host (`yarn pico:skills:install`), checking them
+(`yarn pico:skills:verify`), the skill for each task in this repository and
+the native Spatial SDK skills that must not run here. The list lives in
+`scripts/pico/skills-manifest.json`.
 
-| Skill                        | Use                                                                           |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| `pico-cli`                   | Discover CLI command families, options and output formats                     |
-| `pico-cli-device-target`     | Classify the ADB target as a real PICO device or an emulator                  |
-| `pico-cli-screenshot`        | Capture and validate screenshots                                              |
-| `pico-emulator-usage`        | Manage emulators and devices, install and launch APKs, inspect logs and files |
-| `pico-env-doctor`            | Diagnose or repair CLI, plugin, Host, MCP and shared-tool issues              |
-| `knowledge-query`            | Query version-specific PICO SDK/API guidance                                  |
-| `pico-app-performance-check` | Sample average FPS on a real PICO device                                      |
-| `pico-app-function`          | Call ROM App Functions for device state and auxiliary settings                |
-| `capture-camera`             | Set views, orbit a target, move the camera and record video                   |
-| `pico-project-icon`          | Generate Android launcher icon resources                                      |
-| `pico-openusd-mesh`          | Generate dimensioned USD/USDZ/GLB static meshes                               |
-
-**Spatial-only skills (do not apply to the Viro/OpenXR bridge):**
-`spatial-app-dev-workflow`, `spatial-quality-review`, `scene-inspector`,
-`spatial-accessibility`, `spatial-sdk-guideline`,
-`spatial-sdk-update`, `spatial-design-to-app`,
-`spatial-app-performance-workflow`, `spatial-editor` and
-`threejs-to-spatial`. Use these only in a separately scoped native PICO
-Spatial SDK project or when reviewing a native Spatial artifact. In particular,
-`threejs-to-spatial` does not target React Three Fiber or Viro.
-
-**Explicit agent prompt pattern:**
+A skill is guidance the agent loads, and its name is not a CLI command.
+The agent normally picks the matching skill from a plain description of the
+goal. Put the skill name at the start of the request to select one explicitly:
 
 ```text
 Use pico-cli-device-target. Confirm whether the connected target is a physical
@@ -250,11 +231,6 @@ physical headset, report the sampling conditions and preserve the raw evidence.
 Use knowledge-query. Check the API against the installed PICO OS/runtime
 version; distinguish OS 5 OpenXR from OS 6 Spatial support.
 ```
-
-A skill is guidance the agent loads, and its name is not a CLI command:
-`pico-cli <skill-name>` does not exist. The agent normally picks the matching
-skill from a plain description of the goal. Put the skill name at the start
-of the request to select one explicitly.
 
 ### Evidence and acceptance gates
 
