@@ -83,7 +83,6 @@ namespace margelo::nitro::expopico::subscription {
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JActiveSubscription>>>> getActiveSubscriptions();
     jni::local_ref<JTypedPromise<jni::local_ref<JSubscriptionEntitlement>>> getSubscriptionEntitlement(const jni::local_ref<jni::JString>& sku);
     jni::local_ref<JTypedPromise<void>> subscribe(const jni::local_ref<JSubscribeOptions>& options);
-    jni::local_ref<JTypedPromise<void>> cancelSubscription(const jni::local_ref<jni::JString>& sku);
 
   public:
     // Constructor and static members

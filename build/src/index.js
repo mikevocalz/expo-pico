@@ -6,7 +6,6 @@ exports.getSubscriptionProducts = getSubscriptionProducts;
 exports.getActiveSubscriptions = getActiveSubscriptions;
 exports.getSubscriptionEntitlement = getSubscriptionEntitlement;
 exports.subscribe = subscribe;
-exports.cancelSubscription = cancelSubscription;
 const platform_service_common_1 = require("@expo-pico/platform-service-common");
 const PicoSubscription_nitro_1 = require("./PicoSubscription.nitro");
 const PKG = '@expo-pico/subscription';
@@ -31,14 +30,9 @@ async function getSubscriptionEntitlement(sku) {
     (0, platform_service_common_1.guardService)(isSubscriptionAvailable(), PKG, 'getSubscriptionEntitlement');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getSubscriptionEntitlement', native().getSubscriptionEntitlement(sku));
 }
-/** Seam — PICO requires the OS storefront UI. */
+/** Opens the PICO purchase dialog for `options.sku`. Rejects with `PURCHASE_CANCELLED` when the user backs out. */
 async function subscribe(options) {
     (0, platform_service_common_1.guardService)(isSubscriptionAvailable(), PKG, 'subscribe');
     await (0, platform_service_common_1.wrapNativeCall)(PKG, 'subscribe', native().subscribe(options));
-}
-/** Rejects with `NOT_IN_PPS_1_0` — cancelling happens in the PICO Store. */
-async function cancelSubscription(sku) {
-    (0, platform_service_common_1.guardService)(isSubscriptionAvailable(), PKG, 'cancelSubscription');
-    await (0, platform_service_common_1.wrapNativeCall)(PKG, 'cancelSubscription', native().cancelSubscription(sku));
 }
 //# sourceMappingURL=index.js.map

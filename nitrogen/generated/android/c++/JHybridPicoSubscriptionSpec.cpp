@@ -39,7 +39,6 @@ namespace margelo::nitro::expopico::subscription {
       clazz.registerHybridMethod("getActiveSubscriptions", &JHybridPicoSubscriptionSpec::getActiveSubscriptions);
       clazz.registerHybridMethod("getSubscriptionEntitlement", &JHybridPicoSubscriptionSpec::getSubscriptionEntitlement);
       clazz.registerHybridMethod("subscribe", &JHybridPicoSubscriptionSpec::subscribe);
-      clazz.registerHybridMethod("cancelSubscription", &JHybridPicoSubscriptionSpec::cancelSubscription);
       clazz.registerHybridConstructor(&JHybridPicoSubscriptionSpec::constructor);
     });
     return hybridClass;
@@ -109,11 +108,6 @@ namespace margelo::nitro::expopico::subscription {
   jni::local_ref<JTypedPromise<void>> JHybridPicoSubscriptionSpec::subscribe(const jni::local_ref<JSubscribeOptions>& options) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<JSubscribeOptions> /* options */)>("subscribe");
     auto __result = __method(_javaPart, CxxPart::getClass(), options);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoSubscriptionSpec::cancelSubscription(const jni::local_ref<jni::JString>& sku) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* sku */)>("cancelSubscription");
-    auto __result = __method(_javaPart, CxxPart::getClass(), sku);
     return __result;
   }
 

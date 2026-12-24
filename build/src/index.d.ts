@@ -5,8 +5,6 @@ export declare function getSubscriptionSdkVersion(): string;
 export declare function getSubscriptionProducts(skus: string[]): Promise<import("./PicoSubscription.nitro").SubscriptionProduct[]>;
 export declare function getActiveSubscriptions(): Promise<import("./PicoSubscription.nitro").ActiveSubscription[]>;
 export declare function getSubscriptionEntitlement(sku: string): Promise<import("./PicoSubscription.nitro").SubscriptionEntitlement>;
-/** Seam — PICO requires the OS storefront UI. */
+/** Opens the PICO purchase dialog for `options.sku`. Rejects with `PURCHASE_CANCELLED` when the user backs out. */
 export declare function subscribe(options: SubscribeOptions): Promise<void>;
-/** Rejects with `NOT_IN_PPS_1_0` — cancelling happens in the PICO Store. */
-export declare function cancelSubscription(sku: string): Promise<void>;
 //# sourceMappingURL=index.d.ts.map
