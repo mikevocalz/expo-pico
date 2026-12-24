@@ -324,6 +324,17 @@ describe('PICO meta-data routing (pvr.app.id, pvr.app.type)', () => {
     expect(names(main.manifest['uses-permission'])).toContain(
       'org.khronos.openxr.permission.OPENXR'
     );
+    expect(names(main.manifest['uses-permission'])).toContain(
+      'org.khronos.openxr.permission.OPENXR_SYSTEM'
+    );
+    const queries = (main.manifest as any).queries[0];
+    expect(queries.provider.map((p: any) => p.$['android:authorities'])).toEqual([
+      'org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker',
+    ]);
+    expect(queries.intent.map((i: any) => i.action[0].$['android:name'])).toEqual([
+      'org.khronos.openxr.OpenXRRuntimeService',
+      'org.khronos.openxr.OpenXRApiLayerService',
+    ]);
     await runDangerous(config, projectRoot);
     // Core's launcher contract writes pvr.app.type from appType; that value wins
     // and the <application> keeps a single entry. (.VRActivity carries its own.)

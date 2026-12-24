@@ -1,7 +1,7 @@
 # PICO CLI automation
 
 `scripts/pico/` wraps the PICO CLI in commands that validate their input, run the pinned
-`@picoxr/pico-cli@1.0.0`, check what came back and exit with a code CI can act on. The entry point
+`@picoxr/pico-cli@1.0.1`, check what came back and exit with a code CI can act on. The entry point
 is `node scripts/pico/main.mjs <command>`; each command also has a root script, `yarn pico:<command>`.
 
 This repository is an Expo + React Native + Viro/OpenXR app. It is not a native PICO Spatial SDK or
@@ -101,7 +101,7 @@ pico:env: env-not-ready (exit 3)
   pass java: Java 17; the Android build needs 17 or later
   pass android-sdk: ANDROID_HOME=/Users/dev/Library/Android/sdk
   pass adb: Android Debug Bridge version 1.0.41
-  pass pico-cli-pin: @picoxr/pico-cli@1.0.0 resolves to pico-cli/1.0.0
+  pass pico-cli-pin: @picoxr/pico-cli@1.0.1 resolves to pico-cli/1.0.1
   fail pico-cli-doctor: pico-cli doctor exited 3: pico-cli user-level environment has blocking issues.; PICO_HOME is not configured.; Android SDK is installed, but Platform 35 or Sources for Android 35 is missing (often from an interrupted download).
   pass framework-pins: expo@~59.0.3, react-native@0.89.1, react@19.3.0
   pass nitro-pins: scripts/nitro-peers.test.mjs passed
@@ -258,7 +258,7 @@ baseline by hand before trusting the direction rule.
 ```
 $ yarn pico:perf --device absent-1
 pico:perf: perf-tools-missing (exit 3)
-  trace_processor_shell is not installed (Doctor check failed). Install it once with: npx --yes @picoxr/pico-cli@1.0.0 perf doctor install --tool tps
+  trace_processor_shell is not installed (Doctor check failed). Install it once with: npx --yes @picoxr/pico-cli@1.0.1 perf doctor install --tool tps
 ```
 
 ### accessibility
@@ -326,7 +326,7 @@ options and exit codes are the same.
 - `config set quality` can restart the emulator. The CLI asks for confirmation and the layer passes
   `-y`, so run it only when a restart is acceptable.
 - Nothing is downloaded. With no bundle installed every action exits 3 `emulator-not-installed` and
-  prints `npx --yes @picoxr/pico-cli@1.0.0 emulator install`; a missing AVD exits 3 `avd-not-found`
+  prints `npx --yes @picoxr/pico-cli@1.0.1 emulator install`; a missing AVD exits 3 `avd-not-found`
   with `emulator create --avd <name> -y`. PICO asks for 32 to 40 GB of free disk for the emulator and
   the CLI stores it under `~/.pico`. Run those two yourself.
 - The CLI's emulator module supports Apple Silicon macOS and Windows. Any other host exits 6

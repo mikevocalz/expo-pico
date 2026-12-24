@@ -6,7 +6,7 @@
     "license": "Apache-2.0",
     "marketplace": "pico-xr",
     "reference": "https://developer.picoxr.com/document/pico-cli/skill-ref/",
-    "cli": "@picoxr/pico-cli@1.0.0",
+    "cli": "@picoxr/pico-cli@1.0.1",
     "testedPackVersion": "1.0.1"
   },
   "profiles": {

@@ -38,5 +38,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add yarn.lock
-          git commit -m "chore: refresh yarn.lock for Expo Modules v2 migration"
+          git commit -m "chore: refresh yarn.lock"
           git push origin HEAD:${{ github.head_ref }}

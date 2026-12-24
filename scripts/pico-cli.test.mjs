@@ -8,7 +8,7 @@ import { main, plan, validateResult, PICO_CLI_PACKAGE } from './pico-cli.mjs';
 // The pin lives in the wrapper, in the root package scripts and in the agent and integration
 // docs. A bump that misses one of them leaves two CLI releases in use.
 test('wrapper, root scripts and docs pin one PICO CLI release', () => {
-  assert.equal(PICO_CLI_PACKAGE, '@picoxr/pico-cli@1.0.0');
+  assert.equal(PICO_CLI_PACKAGE, '@picoxr/pico-cli@1.0.1');
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   for (const file of ['package.json', 'AGENTS.md', 'docs/VIRO-PICO-INTEGRATION.md']) {
     const pins = readFileSync(path.join(root, file), 'utf8').match(

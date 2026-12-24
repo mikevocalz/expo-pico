@@ -54,6 +54,9 @@
     "react-native": ">=0.88.0 <0.90.0",
     "react-native-mmkv": ">=4.0.0"
   },
+  "dependencies": {
+    "@expo/config-plugins": "~59.0.4"
+  },
   "devDependencies": {
     "@types/react": "19.3.4",
     "typescript": "~6.0.3",
