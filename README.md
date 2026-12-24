@@ -18,7 +18,9 @@ Expo config plugin, runtime module, and diagnostics CLI for PICO OS 6 / Project 
 
 | `expo-pico-core` | Expo SDK | React Native | React | Architecture          |
 | ---------------- | -------- | ------------ | ----- | --------------------- |
-| 1.0.x            | 58       | 0.88         | 19.3  | New Architecture only |
+| 2.x, 3.x         | 58, 59   | 0.88, 0.89   | 19.3  | New Architecture only |
+
+The Viro-backed runtime calls are written against `@reactvision/react-viro` 3.6.0, the version the example app pins. That release declares `expo >=58.0.0 <59.0.0` and `react-native >=0.88.0 <0.89.0` as peers, while this repository builds it on Expo 59 and React Native 0.89.1. See [Viro on Expo 59](../../docs/VIRO-PICO-INTEGRATION.md#viro-on-expo-59) for what that means and how the build copes.
 
 ## Install
 
@@ -119,7 +121,7 @@ All default to `false` / empty. Each emits `uses-feature` (`android:required="fa
 | `highSamplingRateSensors` | `android.permission.HIGH_SAMPLING_RATE_SENSORS`                                                       |
 | `refreshRates`            | `com.pico.refreshRates` meta with comma-separated Hz values _(seam)_                                  |
 
-PICO Spatial SDK 6.2.8 made hand, mesh and plane tracking runtime grants. `HAND_TRACKING` and `SPATIAL_DATA` are requested in the immersive activity: the root registered with `registerImmersiveScene()` asks on mount (after eye tracking), and `capabilities.hand.enable()` and the `capabilities.scene.*` calls ask before they run. A root that `registerImmersiveScene()` did not register calls `ensureImmersivePermissions(getXrMode())` on mount. Each permission is asked for at most once per process and only when the manifest declares it.
+PICO Spatial SDK 6.2.8 made hand, mesh and plane tracking runtime grants. `HAND_TRACKING` and `SPATIAL_DATA` are requested in the immersive activity: the root registered with `registerImmersiveScene()` asks on mount (after eye tracking), and `capabilities.hand.enable()` asks before it runs. A root that `registerImmersiveScene()` did not register calls `ensureImmersivePermissions(getXrMode())` on mount. Each permission is asked for at most once per process and only when the manifest declares it.
 
 Values marked _(seam)_ are best-known key names pending PICO doc confirmation. Emitted with `required="false"` so misnames are install-safe.
 
@@ -243,7 +245,7 @@ All device / identity / SDK getters are synchronous. They read compile-time cons
 
 ## Capability runtime
 
-Every prebuild capability flag (eye tracking, passthrough, foveated rendering, boundary, scene mesh, controller haptics, …) has a matching runtime API. Most of the XR methods have no native code yet and reject with `NOT_IMPLEMENTED` on a PICO build, so check `capabilities.isAvailable(name)` before calling them.
+Every method in the capability runtime performs a real native call. A capability the plugin can declare but that has no method here (eye, face and body tracking, boundary, scene understanding, scene mesh, motion trackers, spatial audio) is a manifest declaration only, and `capabilities.isAvailable(name)` resolves `false` for it.
 
 ```ts
 import { capabilities } from 'expo-pico-core';
@@ -252,39 +254,30 @@ import { capabilities } from 'expo-pico-core';
 const decl = capabilities.getDeclared();
 // { handTracking: true, passthrough: true, eyeTracking: false, ... }
 
-// Snapshot: declared × systemFeature × sdk × fullyAvailable. fullyAvailable is
-// also false while this package has no native code for the capability.
+// Snapshot: declared × systemFeature × sdk × fullyAvailable. For a Viro-backed
+// capability, sdk says whether the linked renderer build has the call.
 const snapshot = await capabilities.getSnapshot();
 
-// Display surfaces. setRefreshRate and setFoveationLevel reject with
-// NOT_IMPLEMENTED in this release:
-await capabilities.display.setRefreshRate(90);
+// The refresh rates the plugin's `refreshRates` option declared. Not a headset query.
 const rates = await capabilities.display.getSupportedRefreshRates();
-await capabilities.display.setFoveationLevel('high');
-// Inside the immersive scene only; calls the Viro renderer's OpenXR view.
+
+// The calls below reach the Viro renderer's OpenXR view, so they work inside
+// the immersive scene only.
 await capabilities.display.setPassthroughEnabled(true);
 
-// Tracking, boundary, scene, the controller list and Motion Tracker have no native code
-// in this release: isAvailable() is false and the calls reject with
-// NOT_IMPLEMENTED, so gate every one of them.
-if (await capabilities.isAvailable('eyeTracking')) {
-  await capabilities.eye.enable();
-  const pose = await capabilities.eye.getPose();
+if (await capabilities.isAvailable('handTracking')) {
+  await capabilities.hand.enable();
 }
-const hand = await capabilities.hand.getPose();
-const joints = await capabilities.body.getJoints();
-const weights = await capabilities.face.getWeights();
 
-// Boundary + scene:
-const geom = await capabilities.boundary.getGeometry();
-const planes = await capabilities.scene.getPlanes();
-
-// Controllers + Motion Tracker:
-const ctrls = await capabilities.controllers.list();
-// Inside the immersive scene only, and only with a Viro renderer that has
-// ViroViewOpenXR.triggerHaptic (the mikevocalz/virocore fork).
-await capabilities.controllers.triggerHaptic('left', 0.8, 40);
-const trackers = await capabilities.motionTracker.list();
+// These two need the mikevocalz/virocore fork. On published
+// @reactvision/react-viro 3.6.0 isAvailable() is false and they reject with
+// NOT_SUPPORTED.
+if (await capabilities.isAvailable('foveatedRendering')) {
+  await capabilities.display.setFoveationLevel('high');
+}
+if (await capabilities.isAvailable('controllerHaptics')) {
+  await capabilities.controllers.triggerHaptic('left', 0.8, 40);
+}
 
 // IMU sensor rate report (pure AOSP, no SDK gating):
 const sensors = await capabilities.sensors.getHighRate();
@@ -292,14 +285,58 @@ const sensors = await capabilities.sensors.getHighRate();
 
 The capability runtime is reflection-gated on the Kotlin side. For the modern PPS surfaces (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) there's nothing to "drop in" — `withPicoGradle` registers the public Bytedance Maven repo and pulls `com.pico.pps:platform-service-*` into the `picoDebug` flavor automatically, so the PPS classes resolve at runtime with no further setup. The reflection layer is what lets sibling packages stay decoupled across PPS / legacy PVR class-name variance and across the `mobile` vs `picoDebug` split. For the Spatial SDK surfaces still gated by the older PVR-prefixed SDK you still drop the legacy AAR into `vendor/pico-sdk/` or `android/app/libs/`; the probes light up the same way.
 
-Programmatic passthrough and controller haptics need no AAR. `setPassthrough()`, `capabilities.display.setPassthroughEnabled()`, `pulseHaptic()` and `capabilities.controllers.triggerHaptic()` call the Viro renderer's `ViroViewOpenXR` in the immersive activity:
+Passthrough, hand tracking, foveation and controller haptics need no AAR. They call the Viro renderer's `com.viro.core.ViroViewOpenXR` in the immersive activity, by reflection, so each one works only on a renderer build whose view has the method:
 
-| Call                         | `@reactvision/react-viro` 3.5.0 renderer | `mikevocalz/virocore` fork |
-| ---------------------------- | ---------------------------------------- | -------------------------- |
-| Passthrough on/off and level | yes                                      | yes                        |
-| Controller haptics           | no, rejects with `NOT_SUPPORTED`         | yes                        |
+| Call                                                               | View method                                              | `@reactvision/react-viro` 3.6.0  | `mikevocalz/virocore` fork |
+| ------------------------------------------------------------------ | -------------------------------------------------------- | -------------------------------- | -------------------------- |
+| `setPassthrough()`, `capabilities.display.setPassthroughEnabled()` | `setPassthroughEnabled(boolean)`                         | yes                              | yes                        |
+| `setPassthrough()` level                                           | `setPassthroughStyle(float, float, float, float, float)` | yes                              | yes                        |
+| `capabilities.hand.enable()` / `disable()`                         | `setHandTrackingEnabled(boolean)`                        | yes                              | yes                        |
+| `pulseHaptic()`, `capabilities.controllers.triggerHaptic()`        | `triggerHaptic(int, float, float)`                       | no, rejects with `NOT_SUPPORTED` | yes                        |
+| `capabilities.display.setFoveationLevel()`                         | `setFoveationLevel(int, boolean)`                        | no, rejects with `NOT_SUPPORTED` | yes                        |
 
-Outside the immersive scene these calls reject with a message that starts with `SERVICE_UNAVAILABLE:`. `isPassthroughAvailable()` and `isHapticsAvailable()` are true only while the immersive activity is alive and the renderer build has the call. `capabilities.display.isPassthroughActive()` returns the value this package last requested, because the renderer has no getter for the composited state. This path is implemented against those two renderer builds and has not been run on a headset.
+Published `@reactvision/react-viro` 3.6.0 has no haptics method and no foveation method on its view. Those two calls need the `mikevocalz/virocore` fork.
+
+Outside the immersive scene these calls reject with a message that starts with `SERVICE_UNAVAILABLE:`. `isPassthroughAvailable()` and `isHapticsAvailable()` are true only while the immersive activity is alive and the renderer build has the call. `capabilities.display.isPassthroughActive()` returns the value this package last requested, because the renderer has no getter for the composited state. The renderer has no getter for the foveation level or the hand-tracking switch either, so keep the value you set.
+
+The method lists come from `javap` on the 3.6.0 `viro_renderer-release.aar` and from `ViroViewOpenXR.java` in the fork. Nothing here has been run on a headset or an emulator.
+
+### Hand joints
+
+This package turns hand tracking on and off. It does not deliver joints. The view holds one `HandUpdateListener` in a private field with no getter, and react-viro's scene navigator sets that field for its own `onHandUpdate` prop. A second listener set from here would replace react-viro's without either side being told, so read joints from react-viro:
+
+```tsx
+<ViroXRSceneNavigator
+  handTrackingEnabled
+  onHandUpdate={(event) => {
+    const { left, right } = event.nativeEvent; // null while a hand is not tracked
+  }}
+/>
+```
+
+react-viro documents `handTrackingEnabled` and `onHandUpdate` for Meta Quest.
+
+### Removed in 3.0
+
+These exports rejected with `NOT_IMPLEMENTED`, or never fired, and neither renderer build has a method for them. They are gone from `capabilities`, from the package root and from `PicoRuntime`:
+
+| Removed                                                                                                    | Use instead                                                                            |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `capabilities.hand.getPose()`, `PicoHandPose`, `PicoHandPoseSide`                                          | `onHandUpdate` on react-viro's `ViroXRSceneNavigator`                                  |
+| `capabilities.display.getCurrentRefreshRate()`, `setRefreshRate()`                                         | The `refreshRates` plugin option; `getSupportedRefreshRates()` reads it back           |
+| `capabilities.display.getFoveationLevel()`                                                                 | Keep the level you passed to `setFoveationLevel()`                                     |
+| `capabilities.eye`, `PicoEyePose`                                                                          | Nothing in this package. `ensureEyeTrackingPermission()` still asks for the permission |
+| `capabilities.face`, `capabilities.body`, `PicoBodyJoint`                                                  | Nothing in this package                                                                |
+| `capabilities.boundary`                                                                                    | Nothing in this package. react-viro has `requestSpaceSetup` for the room setup flow    |
+| `capabilities.scene`, `PicoDetectedPlane`                                                                  | react-viro's plane and anchor components. `ensureSpatialDataPermission()` still asks   |
+| `capabilities.controllers.list()`, `PicoController`                                                        | react-viro's controller events                                                         |
+| `capabilities.motionTracker`, `PicoMotionTracker`                                                          | Nothing in this package                                                                |
+| `capabilities.spatialAudio`                                                                                | react-viro's `ViroSpatialSound`                                                        |
+| `addPassthroughDialListener()`, `PassthroughLevelEvent`, `Subscription`                                    | Nothing. No renderer build reports the dial; the listener never fired                  |
+| `PicoRuntime.removeListener()`, `PicoVec3`, `PicoQuat`, `PicoExtent`, `PicoJoint` and the other pose types | Nothing. They served only the calls above                                              |
+| `storage` and `rtc` keys of `getPlatformSdkProbe()`                                                        | Nothing. `@expo-pico/storage` and `@expo-pico/rtc` were removed                        |
+
+The plugin options with the same names (`eyeTracking`, `boundary`, `sceneMesh` and the rest) are unchanged. They write manifest entries.
 
 ## PICO OS 5 window rules
 
@@ -418,7 +455,7 @@ Each sibling adds a narrow native surface and a matching JS API. All are peer-de
 - New Architecture only. `newArchEnabled: true` is required.
 - Plugin emits a single `withDangerousMod` when writing the PICO-flavor source-set manifest. That is the only filesystem mutation; every other mutation uses safe structured mods.
 - Some hardware capability keys are best-known seams, flagged in the options table. Emitted with `android:required="false"` so misnames are install-safe.
-- PICO Platform Service SDK (PPS) bindings (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) are live on `picoDebug` builds — `withPicoGradle` pulls `com.pico.pps:platform-service-*` from the public Bytedance Maven automatically, so consumers don't drop any AAR. PPS-backed siblings only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time. `expo-pico-spatial` still rides the older PVR-prefixed AAR (`com.pvr.spatial:spatial-sdk:1.0.0`), which is not on public Maven and does require dropping the AAR into `vendor/pico-sdk/` or `android/app/libs/`. `expo-pico-core`'s programmatic `setPassthrough()` and haptics need no AAR; they call the Viro renderer (see Capability runtime).
+- PICO Platform Service SDK (PPS) bindings (account, IAP, social, friend, leaderboards, achievements, notifications, entitlement, compliance, sport, speech) are live on `picoDebug` builds — `withPicoGradle` pulls `com.pico.pps:platform-service-*` from the public Bytedance Maven automatically, so consumers don't drop any AAR. PPS-backed siblings only return `SERVICE_UNAVAILABLE` on the `mobile` flavor, on non-PICO hardware, or if Gradle was offline at prebuild time. `expo-pico-spatial` still rides the older PVR-prefixed AAR (`com.pvr.spatial:spatial-sdk:1.0.0`), which is not on public Maven and does require dropping the AAR into `vendor/pico-sdk/` or `android/app/libs/`. `expo-pico-core`'s passthrough, hand tracking, foveation and haptics calls need no AAR; they call the Viro renderer (see Capability runtime).
 
 ## Links
 

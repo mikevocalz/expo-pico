@@ -33,10 +33,9 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.LUCIDE_VERSION = exports.LUCIDE_ICONS = exports.iconMeshToViroGeometry = exports.getLucideIconMesh = exports.getIconMesh = exports.DEFAULT_ICON_TOLERANCE = exports.DEFAULT_ICON_STROKE_WIDTH = exports.PicoPanelHost = exports.PicoWindows = exports.PICO_EYE_TRACKING_PERMISSION = exports.HORIZON_EYE_TRACKING_PERMISSION = exports.eyeTrackingPermissionFor = exports.ensureEyeTrackingPermission = exports.PICO_SPATIAL_DATA_PERMISSION = exports.PICO_HAND_TRACKING_PERMISSION = exports.ensureSpatialDataPermission = exports.ensureHandTrackingPermission = exports.IMMERSIVE_ROOT_COMPONENT = exports.ensureImmersivePermissions = exports.hasImmersiveSceneRegistered = exports.registerImmersiveScene = exports.isLocationAvailable = exports.requestLocationPermission = exports.getPicoLocation = exports.isPicoOsVersionAtLeast = exports.getPicoOsVersion = exports.spatialAudio = exports.sensors = exports.motionTracker = exports.controllers = exports.scene = exports.boundary = exports.hand = exports.body = exports.face = exports.eye = exports.display = exports.isCapabilityAvailable = exports.getCapabilitySnapshot = exports.getDeclaredTargetDevices = exports.getDeclaredRefreshRates = exports.getDeclaredCapabilities = exports.capabilities = exports.formatDiagnostics = exports.readRuntimeFacts = exports.readBuildTimeFacts = exports.buildDiagnosticsReport = exports.getPicoDiagnostics = void 0;
+exports.LUCIDE_VERSION = exports.LUCIDE_ICONS = exports.iconMeshToViroGeometry = exports.getLucideIconMesh = exports.getIconMesh = exports.DEFAULT_ICON_TOLERANCE = exports.DEFAULT_ICON_STROKE_WIDTH = exports.PicoPanelHost = exports.PicoWindows = exports.PICO_EYE_TRACKING_PERMISSION = exports.HORIZON_EYE_TRACKING_PERMISSION = exports.eyeTrackingPermissionFor = exports.ensureEyeTrackingPermission = exports.PICO_SPATIAL_DATA_PERMISSION = exports.PICO_HAND_TRACKING_PERMISSION = exports.ensureSpatialDataPermission = exports.ensureHandTrackingPermission = exports.IMMERSIVE_ROOT_COMPONENT = exports.ensureImmersivePermissions = exports.hasImmersiveSceneRegistered = exports.registerImmersiveScene = exports.isLocationAvailable = exports.requestLocationPermission = exports.getPicoLocation = exports.isPicoOsVersionAtLeast = exports.getPicoOsVersion = exports.sensors = exports.controllers = exports.hand = exports.display = exports.isCapabilityAvailable = exports.getCapabilitySnapshot = exports.getDeclaredTargetDevices = exports.getDeclaredRefreshRates = exports.getDeclaredCapabilities = exports.capabilities = exports.formatDiagnostics = exports.readRuntimeFacts = exports.readBuildTimeFacts = exports.buildDiagnosticsReport = exports.getPicoDiagnostics = void 0;
 exports.pulseHaptic = pulseHaptic;
 exports.isHapticsAvailable = isHapticsAvailable;
-exports.addPassthroughDialListener = addPassthroughDialListener;
 exports.setPassthrough = setPassthrough;
 exports.isPassthroughAvailable = isPassthroughAvailable;
 exports.isPicoBuild = isPicoBuild;
@@ -56,7 +55,6 @@ exports.enterImmersiveScene = enterImmersiveScene;
 exports.hasImmersiveActivity = hasImmersiveActivity;
 exports.exitImmersiveScene = exitImmersiveScene;
 require("react-native-nitro-modules");
-const subscription_1 = require("./subscription");
 const ExpoPicoModule_1 = __importStar(require("./ExpoPicoModule"));
 const eyeTrackingPermission_1 = require("./eyeTrackingPermission");
 const immersive_1 = require("./immersive");
@@ -77,7 +75,7 @@ function runtime() {
  *
  * Works inside the immersive scene, on a build whose Viro renderer has
  * `ViroViewOpenXR.triggerHaptic` (the mikevocalz/virocore fork; the
- * @reactvision/react-viro 3.5.0 renderer does not). The rejection message
+ * @reactvision/react-viro 3.6.0 renderer does not). The rejection message
  * starts with `SERVICE_UNAVAILABLE:` when no immersive Viro view exists,
  * `NOT_SUPPORTED:` when the renderer build lacks the call, and
  * `INVALID_ARGUMENT:` for a `durationMs` that is not above 0.
@@ -102,27 +100,12 @@ function isHapticsAvailable() {
     return runtime()?.hapticsAvailable ?? false;
 }
 /**
- * Adds a listener for physical PICO passthrough dial events.
- *
- * On PICO 4 / PICO 4 Ultra the hardware transparency dial fires this callback
- * whenever the user turns it, with `{ level: 0.0-1.0, enabled: boolean }`.
- * Drive a `passthroughTransparency` prop from `level`. Inert on non-PICO
- * devices — the subscription returns but never fires.
- */
-function addPassthroughDialListener(cb) {
-    const r = runtime();
-    if (!r?.passthroughAvailable)
-        return subscription_1.NULL_SUBSCRIPTION;
-    const id = r.addPassthroughDialListener(cb);
-    return { remove: () => r.removeListener(id) };
-}
-/**
  * Programmatically enable/disable passthrough and set the transparency level.
  *
  * @param enabled true = show the real-world background
  * @param level   0.0 fully virtual - 1.0 fully real-world. Defaults to 1.
  *
- * Works inside the immersive scene, with the @reactvision/react-viro 3.5.0
+ * Works inside the immersive scene, with the @reactvision/react-viro 3.6.0
  * renderer and the mikevocalz/virocore fork. The rejection message starts with
  * `SERVICE_UNAVAILABLE:` when no immersive Viro view exists and
  * `NOT_SUPPORTED:` when the renderer build lacks the call.
@@ -213,8 +196,8 @@ function hasIapIdentity() {
  * True when any PICO Platform SDK class resolves on the classpath at
  * runtime. Reflection probe — safer than checking for a
  * specific class name because the broad probe covers every known
- * entry point (account, IAP, notifications, RTC, achievements,
- * leaderboards, rooms, social, storage, subscription).
+ * entry point (account, IAP, notifications, achievements,
+ * leaderboards, rooms, social, subscription).
  *
  * Sibling packages can short-circuit here before attempting their own
  * per-surface probe — if this is `false`, no PICO Platform SDK
@@ -254,10 +237,8 @@ async function getPlatformSdkProbe() {
         leaderboards: probe.leaderboards ?? false,
         rooms: probe.rooms ?? false,
         social: probe.social ?? false,
-        storage: probe.storage ?? false,
         subscription: probe.subscription ?? false,
         notifications: probe.notifications ?? false,
-        rtc: probe.rtc ?? false,
     };
 }
 function getPicoRuntimeInfo() {
@@ -294,9 +275,8 @@ Object.defineProperty(exports, "buildDiagnosticsReport", { enumerable: true, get
 Object.defineProperty(exports, "readBuildTimeFacts", { enumerable: true, get: function () { return diagnostics_1.readBuildTimeFacts; } });
 Object.defineProperty(exports, "readRuntimeFacts", { enumerable: true, get: function () { return diagnostics_1.readRuntimeFacts; } });
 Object.defineProperty(exports, "formatDiagnostics", { enumerable: true, get: function () { return diagnostics_1.formatDiagnostics; } });
-// Capability runtime surface (declared flags + per-capability
-// async APIs covering display, tracking, spatial, controllers, sensors,
-// and spatial audio).
+// Capability runtime surface: declared flags, the capability snapshot, and
+// the display, hand tracking, controller haptics and sensor calls.
 var capabilities_1 = require("./capabilities");
 Object.defineProperty(exports, "capabilities", { enumerable: true, get: function () { return capabilities_1.capabilities; } });
 Object.defineProperty(exports, "getDeclaredCapabilities", { enumerable: true, get: function () { return capabilities_1.getDeclaredCapabilities; } });
@@ -305,16 +285,9 @@ Object.defineProperty(exports, "getDeclaredTargetDevices", { enumerable: true, g
 Object.defineProperty(exports, "getCapabilitySnapshot", { enumerable: true, get: function () { return capabilities_1.getCapabilitySnapshot; } });
 Object.defineProperty(exports, "isCapabilityAvailable", { enumerable: true, get: function () { return capabilities_1.isCapabilityAvailable; } });
 Object.defineProperty(exports, "display", { enumerable: true, get: function () { return capabilities_1.display; } });
-Object.defineProperty(exports, "eye", { enumerable: true, get: function () { return capabilities_1.eye; } });
-Object.defineProperty(exports, "face", { enumerable: true, get: function () { return capabilities_1.face; } });
-Object.defineProperty(exports, "body", { enumerable: true, get: function () { return capabilities_1.body; } });
 Object.defineProperty(exports, "hand", { enumerable: true, get: function () { return capabilities_1.hand; } });
-Object.defineProperty(exports, "boundary", { enumerable: true, get: function () { return capabilities_1.boundary; } });
-Object.defineProperty(exports, "scene", { enumerable: true, get: function () { return capabilities_1.scene; } });
 Object.defineProperty(exports, "controllers", { enumerable: true, get: function () { return capabilities_1.controllers; } });
-Object.defineProperty(exports, "motionTracker", { enumerable: true, get: function () { return capabilities_1.motionTracker; } });
 Object.defineProperty(exports, "sensors", { enumerable: true, get: function () { return capabilities_1.sensors; } });
-Object.defineProperty(exports, "spatialAudio", { enumerable: true, get: function () { return capabilities_1.spatialAudio; } });
 var osVersion_1 = require("./osVersion");
 Object.defineProperty(exports, "getPicoOsVersion", { enumerable: true, get: function () { return osVersion_1.getPicoOsVersion; } });
 Object.defineProperty(exports, "isPicoOsVersionAtLeast", { enumerable: true, get: function () { return osVersion_1.isPicoOsVersionAtLeast; } });

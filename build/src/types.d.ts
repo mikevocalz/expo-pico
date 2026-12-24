@@ -1,24 +1,4 @@
-/**
- * Passthrough / mixed-reality types.
- *
- * The physical dial on PICO 4 / 4 Ultra emits a level in [0, 1]:
- *   0.0 = fully virtual (opaque VR background)
- *   1.0 = fully real-world (see-through / passthrough)
- */
-export interface PassthroughLevelEvent {
-    /** Transparency level 0.0 (virtual) → 1.0 (real-world). */
-    level: number;
-    /** Convenience: true when level > 0 (any passthrough visible). */
-    enabled: boolean;
-}
-export interface ExpoPicoPassthroughModuleInterface {
-    passthroughAvailable: boolean;
-    setPassthrough(enabled: boolean, level: number): Promise<void>;
-    isPassthroughAvailable(): boolean;
-}
-/**
- * Controller haptics types.
- */
+/** One or both controllers, for `pulseHaptic()`. */
 export type HapticHand = 'left' | 'right' | 'both';
 export interface ExpoPicoHapticsModuleInterface {
     hapticsAvailable: boolean;
@@ -66,7 +46,7 @@ export interface PicoRuntimeInfo {
  * a sibling-package domain (`account`, `iap`, ...); values are `true`
  * when the corresponding SDK class resolves on the classpath.
  */
-export type PicoPlatformSdkProbe = Record<'account' | 'iap' | 'achievements' | 'leaderboards' | 'rooms' | 'social' | 'storage' | 'subscription' | 'notifications' | 'rtc', boolean>;
+export type PicoPlatformSdkProbe = Record<'account' | 'iap' | 'achievements' | 'leaderboards' | 'rooms' | 'social' | 'subscription' | 'notifications', boolean>;
 export interface ExpoPicoModuleInterface {
     isPicoBuild: boolean;
     isPicoDevice: boolean;
@@ -170,8 +150,9 @@ export type PicoDeclaredCapabilities = {
  *   - `declared`:               was it flipped on at prebuild?
  *   - `systemFeatureAvailable`: does the device report it? (null when no feature key)
  *   - `sdkAvailable`:           did a PICO SDK class resolve on the classpath? For
- *                               passthrough and controller haptics: does the linked
- *                               Viro renderer build have the call?
+ *                               passthrough, hand tracking, foveated rendering and
+ *                               controller haptics: does the linked Viro renderer
+ *                               build have the call?
  *   - `fullyAvailable`:         all three green and this package implements the
  *                               capability — safe to use the runtime API.
  */
@@ -185,55 +166,6 @@ export interface PicoCapabilitySnapshotEntry {
     fullyAvailable: boolean;
 }
 export type PicoFoveationLevel = 'off' | 'low' | 'medium' | 'high' | 'dynamic';
-export interface PicoEyePose {
-    leftGazeOrigin: [number, number, number] | null;
-    leftGazeDirection: [number, number, number] | null;
-    rightGazeOrigin: [number, number, number] | null;
-    rightGazeDirection: [number, number, number] | null;
-    leftOpenness: number | null;
-    rightOpenness: number | null;
-    leftPupilDiameterMm: number | null;
-    rightPupilDiameterMm: number | null;
-}
-export interface PicoBodyJoint {
-    joint: string;
-    position: [number, number, number];
-    rotation: [number, number, number, number];
-    confidence: number;
-}
-export interface PicoHandPoseSide {
-    joints: Array<{
-        position: [number, number, number];
-        rotation: [number, number, number, number];
-    }>;
-    confidence: number;
-}
-export interface PicoHandPose {
-    leftHand: PicoHandPoseSide | null;
-    rightHand: PicoHandPoseSide | null;
-    aimEnabled: boolean;
-}
-export interface PicoDetectedPlane {
-    id: string;
-    label: 'floor' | 'wall' | 'ceiling' | 'table' | 'other' | string;
-    center: [number, number, number];
-    extent: [number, number];
-    normal: [number, number, number];
-}
-export interface PicoController {
-    hand: 'left' | 'right' | 'unknown';
-    connected: boolean;
-    batteryPct: number;
-    model: string;
-}
-export interface PicoMotionTracker {
-    id: string;
-    attachment: 'waist' | 'leftFoot' | 'rightFoot' | 'unknown';
-    connected: boolean;
-    position: [number, number, number];
-    rotation: [number, number, number, number];
-    batteryPct: number;
-}
 export interface PicoHighRateSensor {
     type: 'accelerometer' | 'gyroscope' | 'magnetometer';
     vendor: string;

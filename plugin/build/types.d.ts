@@ -160,7 +160,7 @@ export interface PicoPluginOptions {
      * `sceneMesh` and `sceneUnderstanding` emit it too, because neither works
      * without it; set this for anchors alone. From PICO Spatial SDK 6.2.8 the
      * user grants it at runtime: the immersive scene asks when it mounts
-     * (`ensureSpatialDataPermission`), and so do the `scene.*` calls.
+     * (`ensureSpatialDataPermission`).
      * @default false
      */
     spatialData?: boolean;

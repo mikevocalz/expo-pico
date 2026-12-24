@@ -3,8 +3,8 @@ package expo.modules.pico
 /**
  * Shared reflection-based probes for the PICO Platform SDK.
  *
- * Design: sibling packages (account, iap, rtc, rooms, leaderboards,
- * achievements, storage, social, subscription, notifications) historically
+ * Design: sibling packages (account, iap, rooms, leaderboards,
+ * achievements, social, subscription, notifications) historically
  * each duplicated their own `Class.forName` try/catch. The names they
  * probed drifted — `com.pvr.platform.sdk.X`, `com.pvr.iap.sdk.Y`,
  * `com.pvr.push.sdk.Z` — and nothing tolerated the SDK being renamed.
@@ -79,11 +79,9 @@ object PicoPlatformSdkDetector {
         "com.pvr.platform.sdk.leaderboard.LeaderboardAPI",
         "com.pvr.platform.sdk.room.RoomService",
         "com.pvr.platform.sdk.social.FriendsAPI",
-        "com.pvr.platform.sdk.storage.CloudStorageAPI",
         "com.pvr.platform.sdk.subscription.SubscriptionService",
         "com.pvr.iap.sdk.IAPClient",
         "com.pvr.push.sdk.PushSDK",
-        "com.pvr.rtc.sdk.RtcEngine",
         // New PICO Platform Service SDK (com.pico.pps.sdk.*) published at
         // https://artifact.bytedance.com/repository/Volcengine/. Class
         // names confirmed against the 1.0.1-alpha.13 AAR contents.
@@ -123,11 +121,9 @@ object PicoPlatformSdkDetector {
         "com.pico.platform.LeaderboardService",
         "com.pico.platform.FriendService",
         "com.pico.platform.SocialService",
-        "com.pico.platform.StorageService",
         "com.pico.platform.SubscriptionService",
         "com.pico.platform.PushService",
         "com.pico.platform.RoomService",
-        "com.pico.platform.RtcService",
         // BuildConfig fallback — every PPS service AAR includes one and
         // it never conflicts with app code (BuildConfig is internal).
         "com.pico.pps.sdk.auth.BuildConfig",
@@ -241,19 +237,12 @@ object PicoPlatformSdkDetector {
             "social" to probeAny(
                 "com.pvr.platform.sdk.social.FriendsAPI",
             ),
-            "storage" to probeAny(
-                "com.pvr.platform.sdk.storage.CloudStorageAPI",
-            ),
             "subscription" to probeAny(
                 "com.pvr.platform.sdk.subscription.SubscriptionService",
             ),
             "notifications" to probeAny(
                 "com.pvr.push.sdk.PushSDK",
                 "com.pvr.platform.sdk.push.PushSDK",
-            ),
-            "rtc" to probeAny(
-                "com.pvr.rtc.sdk.RtcEngine",
-                "com.pvr.platform.sdk.rtc.RtcEngine",
             ),
         )
     }

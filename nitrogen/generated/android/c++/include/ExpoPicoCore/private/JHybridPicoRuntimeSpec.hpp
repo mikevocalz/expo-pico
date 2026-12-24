@@ -14,32 +14,20 @@
 #include <ExpoPicoCore/private/JHybridPicoRuntimeSpecJavaPart.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <NitroModules/JNIConverter+Array.hpp>
-#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
-#include <ExpoPicoCore/private/JPicoFoveationLevel.hpp>
-#include <ExpoPicoCore/private/JPicoEyePose.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroModules/JNIConverter+Map.hpp>
-#include <NitroModules/JSIConverter+JMap.hpp>
-#include <ExpoPicoCore/private/JPicoBodyJoint.hpp>
-#include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <ExpoPicoCore/private/JPicoHandPose.hpp>
-#include <ExpoPicoCore/private/JPicoVec3.hpp>
-#include <ExpoPicoCore/private/JPicoDetectedPlane.hpp>
-#include <ExpoPicoCore/private/JPicoController.hpp>
-#include <ExpoPicoCore/private/JPicoMotionTracker.hpp>
 #include <ExpoPicoCore/private/JPicoHighRateSensor.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <ExpoPicoCore/private/JPicoIconMeshData.hpp>
+#include <ExpoPicoCore/private/JPicoFoveationLevel.hpp>
 #include <ExpoPicoCore/private/JPicoHand.hpp>
 #include <ExpoPicoCore/private/JPicoHapticHand.hpp>
-#include <ExpoPicoCore/private/JCallback_void_PassthroughLevelEvent.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
-#include <ExpoPicoCore/private/JPassthroughLevelEvent.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <ExpoPicoCore/private/JHybridPicoRuntimeSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -95,44 +83,17 @@ namespace margelo::nitro::expopico::picocore {
 
   public:
     // Methods
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JDouble>>>> getCurrentRefreshRate();
     jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayDouble>>>> getSupportedRefreshRates();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> setRefreshRate(jdouble hz);
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JPicoFoveationLevel>>>> getFoveationLevel();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> setFoveationLevel(const jni::local_ref<JPicoFoveationLevel>& level);
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> setPassthroughEnabled(jboolean enabled);
     jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JBoolean>>>> isPassthroughActive();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> enableEyeTracking();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> disableEyeTracking();
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JPicoEyePose>>>> getEyePose();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> enableFaceTracking();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> disableFaceTracking();
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JMap<jni::JString, jni::JDouble>>>>> getFaceWeights();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> enableBodyTracking();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> disableBodyTracking();
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoBodyJoint>>>>> getBodyJoints();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> enableHandTracking();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> disableHandTracking();
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JPicoHandPose>>>> getHandPose();
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JBoolean>>>> isBoundaryVisible();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> setBoundaryVisible(jboolean visible);
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoVec3>>>>> getBoundaryGeometry();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> refreshSceneMesh();
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JDouble>>>> getSceneMeshTriangleCount();
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoDetectedPlane>>>>> getDetectedPlanes();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> refreshScene();
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoController>>>>> getControllers();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> triggerHaptic(const jni::local_ref<JPicoHand>& hand, jdouble amplitude, jdouble durationMs);
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JArrayClass<JPicoMotionTracker>>>>> getMotionTrackers();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JPicoHighRateSensor>>>> getHighRateSensors();
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JBoolean>>>> isSpatialAudioEnabled();
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> setSpatialAudioEnabled(jboolean enabled);
-    jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> getHrtfProfile();
     jni::local_ref<JTypedPromise<void>> pulseHaptic(const jni::local_ref<JPicoHapticHand>& hand, jdouble amplitude, jdouble durationMs);
     jni::local_ref<JTypedPromise<void>> setPassthroughLevel(jboolean enabled, jdouble level);
-    jdouble addPassthroughDialListener(const jni::local_ref<JCallback<margelo::nitro::expopico::picocore::JCallback_void_PassthroughLevelEvent::JavaPart>>& listener);
     jni::local_ref<JPicoIconMeshData> getIconMesh(const jni::local_ref<jni::JString>& svgElements, jdouble strokeWidth, jdouble tolerance);
-    void removeListener(jdouble id);
 
   public:
     // Constructor and static members

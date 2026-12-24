@@ -1,6 +1,6 @@
 import type { PicoCore, PicoPermissionStatus } from './PicoCore.nitro';
 import type { PicoRuntime } from './PicoRuntime.nitro';
-import type { PicoBodyJoint, PicoCapabilitySnapshotEntry, PicoController, PicoDeclaredCapabilities, PicoDetectedPlane, PicoEyePose, PicoFoveationLevel, PicoHandPose, PicoHighRateSensor, PicoMotionTracker } from './types';
+import type { PicoCapabilitySnapshotEntry, PicoDeclaredCapabilities, PicoFoveationLevel, PicoHighRateSensor } from './types';
 /** The PicoRuntime HybridObject, or null when the native library is absent. */
 export declare function getPicoRuntimeAdapter(): PicoRuntime | null;
 declare const ExpoPicoModule: {
@@ -35,39 +35,14 @@ declare const ExpoPicoModule: {
     hasImmersiveActivity(): Promise<boolean>;
     getCapabilitySnapshot(): Promise<PicoCapabilitySnapshotEntry[]>;
     isCapabilityAvailable(name: Parameters<PicoCore["isCapabilityAvailable"]>[0]): Promise<boolean | null>;
-    getCurrentRefreshRate(): Promise<number | null>;
     getSupportedRefreshRates(): Promise<number[] | null>;
-    setRefreshRate(hz: number): Promise<boolean>;
-    getFoveationLevel(): Promise<PicoFoveationLevel | null>;
     setFoveationLevel(level: PicoFoveationLevel): Promise<boolean>;
     setPassthroughEnabled(enabled: boolean): Promise<boolean>;
     isPassthroughActive(): Promise<boolean | null>;
-    enableEyeTracking(): Promise<boolean>;
-    disableEyeTracking(): Promise<boolean>;
-    getEyePose(): Promise<PicoEyePose | null>;
-    enableFaceTracking(): Promise<boolean>;
-    disableFaceTracking(): Promise<boolean>;
-    getFaceWeights(): Promise<Record<string, number> | null>;
-    enableBodyTracking(): Promise<boolean>;
-    disableBodyTracking(): Promise<boolean>;
-    getBodyJoints(): Promise<PicoBodyJoint[] | null>;
     enableHandTracking(): Promise<boolean>;
     disableHandTracking(): Promise<boolean>;
-    getHandPose(): Promise<PicoHandPose | null>;
-    isBoundaryVisible(): Promise<boolean | null>;
-    setBoundaryVisible(visible: boolean): Promise<boolean>;
-    getBoundaryGeometry(): Promise<number[][] | null>;
-    refreshSceneMesh(): Promise<boolean>;
-    getSceneMeshTriangleCount(): Promise<number | null>;
-    getDetectedPlanes(): Promise<PicoDetectedPlane[] | null>;
-    refreshScene(): Promise<boolean>;
-    getControllers(): Promise<PicoController[] | null>;
     triggerHaptic(hand: "left" | "right", amplitude: number, durationMs: number): Promise<boolean>;
-    getMotionTrackers(): Promise<PicoMotionTracker[] | null>;
     getHighRateSensors(): Promise<PicoHighRateSensor[]>;
-    isSpatialAudioEnabled(): Promise<boolean | null>;
-    setSpatialAudioEnabled(enabled: boolean): Promise<boolean>;
-    getHrtfProfile(): Promise<string | null>;
 };
 export default ExpoPicoModule;
 //# sourceMappingURL=ExpoPicoModule.d.ts.map

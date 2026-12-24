@@ -43,7 +43,7 @@ const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const constants_1 = require("./constants");
 const insertLinesHelper_1 = require("./util/insertLinesHelper");
-// Public Viro 3.5.0 generates the old Fabric flag even under RN 0.89.
+// Public Viro 3.6.0 still generates the old Fabric flag, even under RN 0.89.
 // Limit migration to its known delegate call and leave custom activities intact.
 function updateViroDelegate(source) {
     const legacy = 'DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)';

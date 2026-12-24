@@ -5,11 +5,9 @@ const hybrid_1 = require("./hybrid");
 /**
  * Nitro-backed replacement for the former Expo Modules default export.
  *
- * Keeps the exact shape the rest of the package already consumes — sync
- * properties, `| null` rather than optionals, and positional tuples for
- * vectors — so capabilities.ts, diagnostics.ts and types.ts need no changes
- * and the public API is unchanged. Struct/tuple and undefined/null
- * translation happens here and nowhere else.
+ * Keeps the shape the rest of the package consumes: sync properties and
+ * `| null` where the Nitro spec has optionals. The undefined/null translation
+ * happens here and nowhere else.
  */
 function core() {
     return (0, hybrid_1.resolvePicoCore)();
@@ -22,8 +20,6 @@ function getPicoRuntimeAdapter() {
     return runtime();
 }
 const nn = (v) => (v === undefined ? null : v);
-const vec3 = (v) => v ? [v.x, v.y, v.z] : null;
-const quat = (q) => [q.x, q.y, q.z, q.w];
 const UNAVAILABLE = 'PICO native library not present in this build';
 function requireRuntime() {
     const r = runtime();
@@ -161,17 +157,8 @@ const ExpoPicoModule = {
         return nn(await core()?.isCapabilityAvailable(name));
     },
     // ── XR display ────────────────────────────────────────────────────────────
-    async getCurrentRefreshRate() {
-        return nn(await runtime()?.getCurrentRefreshRate());
-    },
     async getSupportedRefreshRates() {
         return nn(await runtime()?.getSupportedRefreshRates());
-    },
-    async setRefreshRate(hz) {
-        return requireRuntime().setRefreshRate(hz);
-    },
-    async getFoveationLevel() {
-        return nn(await runtime()?.getFoveationLevel());
     },
     async setFoveationLevel(level) {
         return requireRuntime().setFoveationLevel(level);
@@ -182,143 +169,20 @@ const ExpoPicoModule = {
     async isPassthroughActive() {
         return nn(await runtime()?.isPassthroughActive());
     },
-    // ── Tracking ──────────────────────────────────────────────────────────────
-    async enableEyeTracking() {
-        return requireRuntime().enableEyeTracking();
-    },
-    async disableEyeTracking() {
-        return requireRuntime().disableEyeTracking();
-    },
-    async getEyePose() {
-        const p = await runtime()?.getEyePose();
-        if (!p)
-            return null;
-        return {
-            leftGazeOrigin: vec3(p.leftGazeOrigin),
-            leftGazeDirection: vec3(p.leftGazeDirection),
-            rightGazeOrigin: vec3(p.rightGazeOrigin),
-            rightGazeDirection: vec3(p.rightGazeDirection),
-            leftOpenness: nn(p.leftOpenness),
-            rightOpenness: nn(p.rightOpenness),
-            leftPupilDiameterMm: nn(p.leftPupilDiameterMm),
-            rightPupilDiameterMm: nn(p.rightPupilDiameterMm),
-        };
-    },
-    async enableFaceTracking() {
-        return requireRuntime().enableFaceTracking();
-    },
-    async disableFaceTracking() {
-        return requireRuntime().disableFaceTracking();
-    },
-    async getFaceWeights() {
-        return nn(await runtime()?.getFaceWeights());
-    },
-    async enableBodyTracking() {
-        return requireRuntime().enableBodyTracking();
-    },
-    async disableBodyTracking() {
-        return requireRuntime().disableBodyTracking();
-    },
-    async getBodyJoints() {
-        const joints = await runtime()?.getBodyJoints();
-        if (!joints)
-            return null;
-        return joints.map((j) => ({
-            joint: j.joint,
-            position: vec3(j.position),
-            rotation: quat(j.rotation),
-            confidence: j.confidence,
-        }));
-    },
+    // ── Hand tracking ─────────────────────────────────────────────────────────
     async enableHandTracking() {
         return requireRuntime().enableHandTracking();
     },
     async disableHandTracking() {
         return requireRuntime().disableHandTracking();
     },
-    async getHandPose() {
-        const pose = await runtime()?.getHandPose();
-        if (!pose)
-            return null;
-        const side = (s) => s
-            ? {
-                joints: s.joints.map((j) => ({
-                    position: vec3(j.position),
-                    rotation: quat(j.rotation),
-                })),
-                confidence: s.confidence,
-            }
-            : null;
-        return {
-            leftHand: side(pose.leftHand),
-            rightHand: side(pose.rightHand),
-            aimEnabled: pose.aimEnabled,
-        };
-    },
-    // ── Spatial ───────────────────────────────────────────────────────────────
-    async isBoundaryVisible() {
-        return nn(await runtime()?.isBoundaryVisible());
-    },
-    async setBoundaryVisible(visible) {
-        return requireRuntime().setBoundaryVisible(visible);
-    },
-    async getBoundaryGeometry() {
-        const pts = await runtime()?.getBoundaryGeometry();
-        return pts ? pts.map((p) => [p.x, p.y, p.z]) : null;
-    },
-    async refreshSceneMesh() {
-        return requireRuntime().refreshSceneMesh();
-    },
-    async getSceneMeshTriangleCount() {
-        return nn(await runtime()?.getSceneMeshTriangleCount());
-    },
-    async getDetectedPlanes() {
-        const planes = await runtime()?.getDetectedPlanes();
-        if (!planes)
-            return null;
-        return planes.map((p) => ({
-            id: p.id,
-            label: p.label,
-            center: vec3(p.center),
-            extent: [p.extent.width, p.extent.height],
-            normal: vec3(p.normal),
-        }));
-    },
-    async refreshScene() {
-        return requireRuntime().refreshScene();
-    },
-    // ── Controllers, haptics, trackers ────────────────────────────────────────
-    async getControllers() {
-        return nn(await runtime()?.getControllers());
-    },
+    // ── Controller haptics ────────────────────────────────────────────────────
     async triggerHaptic(hand, amplitude, durationMs) {
         return requireRuntime().triggerHaptic(hand, amplitude, durationMs);
     },
-    async getMotionTrackers() {
-        const trackers = await runtime()?.getMotionTrackers();
-        if (!trackers)
-            return null;
-        return trackers.map((t) => ({
-            id: t.id,
-            attachment: t.attachment,
-            connected: t.connected,
-            position: vec3(t.position),
-            rotation: quat(t.rotation),
-            batteryPct: t.batteryPct,
-        }));
-    },
-    // ── Sensors + spatial audio ───────────────────────────────────────────────
+    // ── Sensors ───────────────────────────────────────────────────────────────
     async getHighRateSensors() {
         return (await runtime()?.getHighRateSensors()) ?? [];
-    },
-    async isSpatialAudioEnabled() {
-        return nn(await runtime()?.isSpatialAudioEnabled());
-    },
-    async setSpatialAudioEnabled(enabled) {
-        return requireRuntime().setSpatialAudioEnabled(enabled);
-    },
-    async getHrtfProfile() {
-        return nn(await runtime()?.getHrtfProfile());
     },
 };
 exports.default = ExpoPicoModule;
