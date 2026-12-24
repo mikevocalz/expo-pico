@@ -7,9 +7,11 @@ means the family exposes it and PPS has no such call.
 
 ## Unbacked — exposed but nothing in PPS implements it
 
-| Package   | Export                   | Finding                                                                                                                                                                                                                                                                                                                 |
-| --------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `account` | `getAccountLinkStatus()` | ~~**`ISignInClient` has no account-linking call.**~~ **Resolved in the Nitro migration.** `HybridPicoAccount` resolves `PicoAccountLinkStatus.UNSUPPORTED` instead of throwing, so callers get a typed answer rather than an error. The `'unsupported'` member of `PicoAccountLinkStatus` exists for exactly this case. |
+**None.** The exports that had no PPS call behind them were removed in 3.0.0:
+`getAccountLinkStatus()`, `cancelSubscription()`, the social accept / decline /
+remove / block / unblock / pending-request calls and their three listeners, the
+rooms mutations and matchmaking, and the `@expo-pico/rtc` and
+`@expo-pico/storage` packages. The 3.0.0 changelog lists what to use instead.
 
 ## Missing — real PPS calls with no TypeScript surface
 
@@ -60,13 +62,14 @@ read `hasNext`.
 
 ## Confirmed correct
 
-- **rooms** — `getFriendsAndRooms()` is now exported (read-only discovery
-  feed); every mutating call remains a correct `NOT_IN_PPS_1_0` seam.
-- **rooms, rtc, storage** — no such artifacts exist on the repo. The
-  `NOT_IN_PPS_1_0` seams are accurate, and read-only rooms via
-  `friend.getFriendsAndRooms()` is the only real path.
+- **rooms** — `getFriendsAndRooms()` pages through
+  `IFriendClient.getFriendsAndRooms` / `getNextFriendsAndRooms`. PICO publishes
+  no artifact for room mutations or matchmaking, so the package has none.
+- **rtc, storage** — no such artifacts exist on the repo, so no package wraps
+  them. `@expo-pico/app-kit` covers voice on Fishjam and device-local storage
+  on MMKV.
 - **social** accept / decline / remove / block / unblock — absent from
-  `IFriendClient`. Those seams are accurate.
+  `IFriendClient`, so not exported. The user does these in the PICO system UI.
 - **subscription has no separate client** — correct, it lives on `IapClient`.
 
 ## Two shape mismatches that will bite the Kotlin bridge

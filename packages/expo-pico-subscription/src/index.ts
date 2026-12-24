@@ -47,14 +47,8 @@ export async function getSubscriptionEntitlement(sku: string) {
   );
 }
 
-/** Seam — PICO requires the OS storefront UI. */
+/** Opens the PICO purchase dialog for `options.sku`. Rejects with `PURCHASE_CANCELLED` when the user backs out. */
 export async function subscribe(options: SubscribeOptions): Promise<void> {
   guardService(isSubscriptionAvailable(), PKG, 'subscribe');
   await wrapNativeCall(PKG, 'subscribe', native()!.subscribe(options));
-}
-
-/** Rejects with `NOT_IN_PPS_1_0` — cancelling happens in the PICO Store. */
-export async function cancelSubscription(sku: string): Promise<void> {
-  guardService(isSubscriptionAvailable(), PKG, 'cancelSubscription');
-  await wrapNativeCall(PKG, 'cancelSubscription', native()!.cancelSubscription(sku));
 }

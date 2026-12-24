@@ -94,6 +94,5 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Account autolinks and uses Core's configuration; it has no plugin.
     // ['@expo-pico/iap', {}],
     // ['@expo-pico/notifications', { requestPostNotificationsPermission: true }],
-    // ['@expo-pico/rtc', { microphonePermission: true }],
   ],
 });

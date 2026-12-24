@@ -24,7 +24,6 @@ runPackageContractTests({
     ['addAchievementBitfield', 'ach_1', '101'],
   ],
   listenerMethods: ['addAchievementUnlockedListener'],
-  seamMethods: [],
 });
 
 describe('native module resolution', () => {

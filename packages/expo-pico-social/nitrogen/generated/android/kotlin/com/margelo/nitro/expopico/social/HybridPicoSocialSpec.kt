@@ -56,30 +56,6 @@ abstract class HybridPicoSocialSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun getPendingFriendRequests(): Promise<Array<FriendRequest>>
-
-  @DoNotStrip
-  @Keep
-  abstract fun acceptFriendRequest(requestId: String): Promise<Unit>
-
-  @DoNotStrip
-  @Keep
-  abstract fun declineFriendRequest(requestId: String): Promise<Unit>
-
-  @DoNotStrip
-  @Keep
-  abstract fun removeFriend(userId: String): Promise<Unit>
-
-  @DoNotStrip
-  @Keep
-  abstract fun blockUser(userId: String): Promise<Unit>
-
-  @DoNotStrip
-  @Keep
-  abstract fun unblockUser(userId: String): Promise<Unit>
-
-  @DoNotStrip
-  @Keep
   abstract fun setPresence(options: PresenceOptions): Promise<Unit>
 
   @DoNotStrip

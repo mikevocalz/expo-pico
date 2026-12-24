@@ -16,9 +16,9 @@ import com.facebook.proguard.annotations.DoNotStrip
 @DoNotStrip
 @Keep
 enum class PicoLoginStatus(@DoNotStrip @Keep val value: Int) {
-  ERROR(0),
-  SUCCESS(1),
-  CANCELLED(2);
+  SUCCESS(0),
+  CANCELLED(1),
+  ERROR(2);
 
   /**
    * Get the String value this PicoLoginStatus represents.
@@ -26,9 +26,9 @@ enum class PicoLoginStatus(@DoNotStrip @Keep val value: Int) {
   val stringValue: String
     get() =
       when (this) {
-        ERROR -> "error"
         SUCCESS -> "success"
         CANCELLED -> "cancelled"
+        ERROR -> "error"
       }
 
   override fun toString(): String = stringValue
@@ -40,9 +40,9 @@ enum class PicoLoginStatus(@DoNotStrip @Keep val value: Int) {
      */
     fun fromString(value: String): PicoLoginStatus? =
       when (value) {
-        "error" -> ERROR
         "success" -> SUCCESS
         "cancelled" -> CANCELLED
+        "error" -> ERROR
         else -> null
       }
   }

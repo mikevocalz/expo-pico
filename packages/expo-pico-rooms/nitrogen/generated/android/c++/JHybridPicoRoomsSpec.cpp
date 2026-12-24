@@ -10,28 +10,11 @@
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <ExpoPicoRooms/private/JRoomSessionState.hpp>
-#include <ExpoPicoRooms/private/JRoomInfo.hpp>
+#include <ExpoPicoRooms/private/JFriendsAndRoomsPage.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <ExpoPicoRooms/private/JJoinRoomResult.hpp>
-#include <NitroModules/JNIConverter+Array.hpp>
-#include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <ExpoPicoRooms/private/JCreateRoomOptions.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
-#include <NitroModules/JNIConverter+Map.hpp>
-#include <NitroModules/JSIConverter+JMap.hpp>
-#include <ExpoPicoRooms/private/JMatchmakingOptions.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_RoomUpdatedEvent.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
-#include <ExpoPicoRooms/private/JRoomUpdatedEvent.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_RoomUserJoinedEvent.hpp>
-#include <ExpoPicoRooms/private/JRoomUserJoinedEvent.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_RoomUserLeftEvent.hpp>
-#include <ExpoPicoRooms/private/JRoomUserLeftEvent.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_MatchmakingFoundEvent.hpp>
-#include <ExpoPicoRooms/private/JMatchmakingFoundEvent.hpp>
+#include <ExpoPicoRooms/private/JRoomInfo.hpp>
+#include <ExpoPicoRooms/private/JFriendsAndRoomsCursor.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -49,21 +32,9 @@ namespace margelo::nitro::expopico::rooms {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridProperty("available", &JHybridPicoRoomsSpec::getAvailable);
       clazz.registerHybridProperty("sdkVersion", &JHybridPicoRoomsSpec::getSdkVersion);
-      clazz.registerHybridProperty("sessionState", &JHybridPicoRoomsSpec::getSessionState);
-      clazz.registerHybridMethod("createRoom", &JHybridPicoRoomsSpec::createRoom);
-      clazz.registerHybridMethod("joinRoom", &JHybridPicoRoomsSpec::joinRoom);
-      clazz.registerHybridMethod("leaveRoom", &JHybridPicoRoomsSpec::leaveRoom);
-      clazz.registerHybridMethod("getRoomInfo", &JHybridPicoRoomsSpec::getRoomInfo);
       clazz.registerHybridMethod("getFriendsAndRooms", &JHybridPicoRoomsSpec::getFriendsAndRooms);
-      clazz.registerHybridMethod("kickUser", &JHybridPicoRoomsSpec::kickUser);
-      clazz.registerHybridMethod("updateRoomData", &JHybridPicoRoomsSpec::updateRoomData);
-      clazz.registerHybridMethod("requestMatchmaking", &JHybridPicoRoomsSpec::requestMatchmaking);
-      clazz.registerHybridMethod("cancelMatchmaking", &JHybridPicoRoomsSpec::cancelMatchmaking);
-      clazz.registerHybridMethod("addRoomUpdatedListener", &JHybridPicoRoomsSpec::addRoomUpdatedListener);
-      clazz.registerHybridMethod("addRoomUserJoinedListener", &JHybridPicoRoomsSpec::addRoomUserJoinedListener);
-      clazz.registerHybridMethod("addRoomUserLeftListener", &JHybridPicoRoomsSpec::addRoomUserLeftListener);
-      clazz.registerHybridMethod("addMatchmakingFoundListener", &JHybridPicoRoomsSpec::addMatchmakingFoundListener);
-      clazz.registerHybridMethod("removeListener", &JHybridPicoRoomsSpec::removeListener);
+      clazz.registerHybridMethod("getNextFriendsAndRooms", &JHybridPicoRoomsSpec::getNextFriendsAndRooms);
+      clazz.registerHybridMethod("getRoomInfo", &JHybridPicoRoomsSpec::getRoomInfo);
       clazz.registerHybridConstructor(&JHybridPicoRoomsSpec::constructor);
     });
     return hybridClass;
@@ -113,81 +84,22 @@ namespace margelo::nitro::expopico::rooms {
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JRoomSessionState> JHybridPicoRoomsSpec::getSessionState() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JRoomSessionState>()>("getSessionState");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
 
   // Methods
-  jni::local_ref<JTypedPromise<jni::local_ref<JRoomInfo>>> JHybridPicoRoomsSpec::createRoom(const jni::local_ref<JOptional<JCreateRoomOptions>>& options) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JRoomInfo>>>(jni::alias_ref<JOptional<JCreateRoomOptions>> /* options */)>("createRoom");
-    auto __result = __method(_javaPart, CxxPart::getClass(), options);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JJoinRoomResult>>> JHybridPicoRoomsSpec::joinRoom(const jni::local_ref<jni::JString>& roomId) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JJoinRoomResult>>>(jni::alias_ref<jni::JString> /* roomId */)>("joinRoom");
-    auto __result = __method(_javaPart, CxxPart::getClass(), roomId);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoRoomsSpec::leaveRoom() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>()>("leaveRoom");
+  jni::local_ref<JTypedPromise<jni::local_ref<JFriendsAndRoomsPage>>> JHybridPicoRoomsSpec::getFriendsAndRooms() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JFriendsAndRoomsPage>>>()>("getFriendsAndRooms");
     auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JFriendsAndRoomsPage>>> JHybridPicoRoomsSpec::getNextFriendsAndRooms(const jni::local_ref<JFriendsAndRoomsCursor>& cursor) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JFriendsAndRoomsPage>>>(jni::alias_ref<JFriendsAndRoomsCursor> /* cursor */)>("getNextFriendsAndRooms");
+    auto __result = __method(_javaPart, CxxPart::getClass(), cursor);
     return __result;
   }
   jni::local_ref<JTypedPromise<jni::local_ref<JRoomInfo>>> JHybridPicoRoomsSpec::getRoomInfo(const jni::local_ref<jni::JString>& roomId) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JRoomInfo>>>(jni::alias_ref<jni::JString> /* roomId */)>("getRoomInfo");
     auto __result = __method(_javaPart, CxxPart::getClass(), roomId);
     return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JRoomInfo>>>> JHybridPicoRoomsSpec::getFriendsAndRooms() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JRoomInfo>>>>()>("getFriendsAndRooms");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoRoomsSpec::kickUser(const jni::local_ref<jni::JString>& userId) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* userId */)>("kickUser");
-    auto __result = __method(_javaPart, CxxPart::getClass(), userId);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoRoomsSpec::updateRoomData(const jni::local_ref<jni::JMap<jni::JString, jni::JString>>& data) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JMap<jni::JString, jni::JString>> /* data */)>("updateRoomData");
-    auto __result = __method(_javaPart, CxxPart::getClass(), data);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoRoomsSpec::requestMatchmaking(const jni::local_ref<JMatchmakingOptions>& options) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<JMatchmakingOptions> /* options */)>("requestMatchmaking");
-    auto __result = __method(_javaPart, CxxPart::getClass(), options);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoRoomsSpec::cancelMatchmaking() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>()>("cancelMatchmaking");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jdouble JHybridPicoRoomsSpec::addRoomUpdatedListener(const jni::local_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_RoomUpdatedEvent::JavaPart>>& listener) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_RoomUpdatedEvent::JavaPart>> /* listener */)>("addRoomUpdatedListener");
-    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
-    return __result;
-  }
-  jdouble JHybridPicoRoomsSpec::addRoomUserJoinedListener(const jni::local_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_RoomUserJoinedEvent::JavaPart>>& listener) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_RoomUserJoinedEvent::JavaPart>> /* listener */)>("addRoomUserJoinedListener");
-    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
-    return __result;
-  }
-  jdouble JHybridPicoRoomsSpec::addRoomUserLeftListener(const jni::local_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_RoomUserLeftEvent::JavaPart>>& listener) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_RoomUserLeftEvent::JavaPart>> /* listener */)>("addRoomUserLeftListener");
-    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
-    return __result;
-  }
-  jdouble JHybridPicoRoomsSpec::addMatchmakingFoundListener(const jni::local_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_MatchmakingFoundEvent::JavaPart>>& listener) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_MatchmakingFoundEvent::JavaPart>> /* listener */)>("addMatchmakingFoundListener");
-    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
-    return __result;
-  }
-  void JHybridPicoRoomsSpec::removeListener(jdouble id) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* id */)>("removeListener");
-    __method(_javaPart, CxxPart::getClass(), id);
   }
 
 } // namespace margelo::nitro::expopico::rooms

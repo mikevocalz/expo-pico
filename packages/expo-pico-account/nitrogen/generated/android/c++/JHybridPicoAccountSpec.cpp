@@ -13,7 +13,6 @@
 #include <ExpoPicoAccount/private/JPicoUserProfile.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <ExpoPicoAccount/private/JPicoAccountLinkStatus.hpp>
 #include <ExpoPicoAccount/private/JPicoLoginResult.hpp>
 #include <ExpoPicoAccount/private/JPicoAdultStatus.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
@@ -39,7 +38,6 @@ namespace margelo::nitro::expopico::account {
       clazz.registerHybridProperty("sdkVersion", &JHybridPicoAccountSpec::getSdkVersion);
       clazz.registerHybridProperty("sdkStatus", &JHybridPicoAccountSpec::getSdkStatus);
       clazz.registerHybridMethod("getUserProfile", &JHybridPicoAccountSpec::getUserProfile);
-      clazz.registerHybridMethod("getAccountLinkStatus", &JHybridPicoAccountSpec::getAccountLinkStatus);
       clazz.registerHybridMethod("login", &JHybridPicoAccountSpec::login);
       clazz.registerHybridMethod("getAccessToken", &JHybridPicoAccountSpec::getAccessToken);
       clazz.registerHybridMethod("logout", &JHybridPicoAccountSpec::logout);
@@ -106,11 +104,6 @@ namespace margelo::nitro::expopico::account {
   // Methods
   jni::local_ref<JTypedPromise<jni::local_ref<JPicoUserProfile>>> JHybridPicoAccountSpec::getUserProfile() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JPicoUserProfile>>>()>("getUserProfile");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JPicoAccountLinkStatus>>> JHybridPicoAccountSpec::getAccountLinkStatus() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JPicoAccountLinkStatus>>>()>("getAccountLinkStatus");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }

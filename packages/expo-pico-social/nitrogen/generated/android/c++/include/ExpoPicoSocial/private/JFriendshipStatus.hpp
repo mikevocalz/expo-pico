@@ -37,24 +37,9 @@ namespace margelo::nitro::expopico::social {
           return instance_FRIENDS;
         }
         case 1: {
-          static const auto field_PENDING_SENT = clazz->getStaticField<JFriendshipStatus>("PENDING_SENT");
-          static const auto instance_PENDING_SENT = jni::make_global(clazz->getStaticFieldValue(field_PENDING_SENT));
-          return instance_PENDING_SENT;
-        }
-        case 2: {
-          static const auto field_PENDING_RECEIVED = clazz->getStaticField<JFriendshipStatus>("PENDING_RECEIVED");
-          static const auto instance_PENDING_RECEIVED = jni::make_global(clazz->getStaticFieldValue(field_PENDING_RECEIVED));
-          return instance_PENDING_RECEIVED;
-        }
-        case 3: {
           static const auto field_NOT_FRIENDS = clazz->getStaticField<JFriendshipStatus>("NOT_FRIENDS");
           static const auto instance_NOT_FRIENDS = jni::make_global(clazz->getStaticFieldValue(field_NOT_FRIENDS));
           return instance_NOT_FRIENDS;
-        }
-        case 4: {
-          static const auto field_BLOCKED = clazz->getStaticField<JFriendshipStatus>("BLOCKED");
-          static const auto instance_BLOCKED = jni::make_global(clazz->getStaticFieldValue(field_BLOCKED));
-          return instance_BLOCKED;
         }
         default: [[unlikely]]
           throw std::invalid_argument("Invalid FriendshipStatus value: " + std::to_string(value));

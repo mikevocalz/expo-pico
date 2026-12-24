@@ -134,20 +134,11 @@ if (isSocialAvailable()) {
 | `getFriendList(pageSize?, pageToken?)` | Returns a paginated `FriendListResult`                     |
 | `getFriendshipStatus(userId)`          | Returns the `FriendshipStatus` with a given user           |
 | `sendFriendRequest(userId)`            | Sends a friend request; returns the `FriendRequest` record |
-| `acceptFriendRequest(requestId)`       | Accepts an incoming friend request                         |
-| `declineFriendRequest(requestId)`      | Declines an incoming friend request                        |
-| `removeFriend(userId)`                 | Removes a friend                                           |
-| `blockUser(userId)`                    | Blocks a user                                              |
-| `unblockUser(userId)`                  | Unblocks a user                                            |
 | `setPresence(options)`                 | Updates the current user's presence status                 |
 | `clearPresence()`                      | Clears the current user's presence                         |
 | `sendInvites(options)`                 | Sends invites to a destination; returns `SentInvite[]`     |
-| `getPendingFriendRequests()`           | Returns all pending incoming `FriendRequest[]`             |
 | `getLaunchDetails()`                   | Why the app was launched (invite, deep link, normal). Sync |
 | `addLaunchDetailsListener(cb)`         | Fires when a new launch intent arrives while running       |
-| `addFriendPresenceChangedListener(cb)` | Not in PPS 1.x. Warns `NOT_IN_PPS_1_0`, never fires        |
-| `addFriendRequestReceivedListener(cb)` | Not in PPS 1.x. Warns `NOT_IN_PPS_1_0`, never fires        |
-| `addInviteReceivedListener(cb)`        | Not in PPS 1.x. Warns `NOT_IN_PPS_1_0`, never fires        |
 
 ## Events
 
@@ -158,15 +149,25 @@ sees the launch intent, and forwards intents from `onNewIntent` to PPS, which
 fires the callback when the intent carries PICO launch keys.
 
 `PicoSocialClient` and `PicoFriendClient` have no listener or callback for
-friend presence, incoming friend requests or received invites. The three
-matching listeners stay exported so existing code compiles, but each logs one
-`NOT_IN_PPS_1_0` warning and returns a subscription that never fires.
+friend presence, incoming friend requests or received invites, so this package
+exports no listener for them.
 
 - Presence: call `getFriendList()` when you need current state.
-- Friend requests: PPS 1.x has no API for incoming requests at all.
 - Invites: an accepted invite launches (or re-launches) the app. Read
   `getLaunchDetails()` and `addLaunchDetailsListener()` for
   `launchType === 'invite'`.
+
+## Friend management
+
+`IFriendClient` can list friends and open the system friend-request flow.
+It has no call to list pending requests, accept or decline a request, remove a
+friend, or block or unblock a user, so this package exports none. The user does
+those in the PICO system UI. `sendFriendRequest(userId)` opens the system flow
+for one user.
+
+`getFriendshipStatus(userId)` returns `'friends'` or `'not-friends'`, and
+`PresenceStatus` is `'online'` or `'offline'`. PPS reports no pending, blocked,
+away or busy state.
 
 ## Native artifacts
 
@@ -189,7 +190,7 @@ for the full artifact list and the two cases that can still duplicate
 - Android only (PICO is an Android platform)
 - New Architecture only (`newArchEnabled: true` required)
 - Requires `expo-pico-core` as a peer dependency
-- Some bridge methods may surface `NOT_IMPLEMENTED` until the corresponding PPS endpoint ships in a future PPS release. The PPS Maven deps themselves resolve automatically on `picoDebug` builds; no AAR drop is required.
+- The PPS Maven dependencies resolve on `picoDebug` builds; no AAR drop is required.
 
 ## Links
 

@@ -22,7 +22,6 @@ runPackageContractTests({
     ['purchase', 'sku_1'],
   ],
   listenerMethods: [],
-  seamMethods: [],
 });
 
 describe('native module resolution', () => {

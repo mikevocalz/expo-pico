@@ -44,10 +44,8 @@
     "@expo-pico/leaderboards": ">=2.0.0",
     "@expo-pico/notifications": ">=2.0.0",
     "@expo-pico/rooms": ">=2.0.0",
-    "@expo-pico/rtc": ">=2.0.0",
     "@expo-pico/social": ">=2.0.0",
     "@expo-pico/spatial": ">=2.0.0",
-    "@expo-pico/storage": ">=2.0.0",
     "@expo-pico/subscription": ">=2.0.0",
     "@fishjam-cloud/react-native-client": "0.32.0",
     "@fishjam-cloud/react-native-webrtc": "0.32.0",
@@ -83,16 +81,10 @@
     "@expo-pico/rooms": {
       "optional": true
     },
-    "@expo-pico/rtc": {
-      "optional": true
-    },
     "@expo-pico/social": {
       "optional": true
     },
     "@expo-pico/spatial": {
-      "optional": true
-    },
-    "@expo-pico/storage": {
       "optional": true
     },
     "@expo-pico/subscription": {

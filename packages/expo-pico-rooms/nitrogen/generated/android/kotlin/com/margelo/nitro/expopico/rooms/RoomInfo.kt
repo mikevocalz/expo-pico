@@ -22,43 +22,48 @@ data class RoomInfo(
   val roomId: String,
   @DoNotStrip
   @Keep
+  val applicationId: String?,
+  @DoNotStrip
+  @Keep
   val name: String?,
   @DoNotStrip
   @Keep
-  val joinPolicy: RoomJoinPolicy,
+  val description: String?,
   @DoNotStrip
   @Keep
-  val memberCount: Double,
+  val type: Double?,
   @DoNotStrip
   @Keep
-  val maxMembers: Double,
+  val maxUsers: Double?,
   @DoNotStrip
   @Keep
-  val data: Map<String, String>,
+  val joinPolicy: Double?,
   @DoNotStrip
   @Keep
-  val members: Array<RoomMember>
+  val isLocked: Boolean?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is RoomInfo) return false
     return this.roomId == other.roomId
+      && (this.applicationId == null && other.applicationId == null || this.applicationId != null && other.applicationId != null && this.applicationId == other.applicationId)
       && (this.name == null && other.name == null || this.name != null && other.name != null && this.name == other.name)
-      && this.joinPolicy == other.joinPolicy
-      && this.memberCount.toBits() == other.memberCount.toBits()
-      && this.maxMembers.toBits() == other.maxMembers.toBits()
-      && this.data == other.data
-      && this.members.contentDeepEquals(other.members)
+      && (this.description == null && other.description == null || this.description != null && other.description != null && this.description == other.description)
+      && (this.type == null && other.type == null || this.type != null && other.type != null && this.type.toBits() == other.type.toBits())
+      && (this.maxUsers == null && other.maxUsers == null || this.maxUsers != null && other.maxUsers != null && this.maxUsers.toBits() == other.maxUsers.toBits())
+      && (this.joinPolicy == null && other.joinPolicy == null || this.joinPolicy != null && other.joinPolicy != null && this.joinPolicy.toBits() == other.joinPolicy.toBits())
+      && (this.isLocked == null && other.isLocked == null || this.isLocked != null && other.isLocked != null && this.isLocked == other.isLocked)
   }
 
   override fun hashCode(): Int {
     var result = this.roomId.hashCode()
+    result = 31 * result + (if (this.applicationId != null) this.applicationId.hashCode() else 0)
     result = 31 * result + (if (this.name != null) this.name.hashCode() else 0)
-    result = 31 * result + this.joinPolicy.hashCode()
-    result = 31 * result + this.memberCount.hashCode()
-    result = 31 * result + this.maxMembers.hashCode()
-    result = 31 * result + this.data.hashCode()
-    result = 31 * result + this.members.contentDeepHashCode()
+    result = 31 * result + (if (this.description != null) this.description.hashCode() else 0)
+    result = 31 * result + (if (this.type != null) this.type.hashCode() else 0)
+    result = 31 * result + (if (this.maxUsers != null) this.maxUsers.hashCode() else 0)
+    result = 31 * result + (if (this.joinPolicy != null) this.joinPolicy.hashCode() else 0)
+    result = 31 * result + (if (this.isLocked != null) this.isLocked.hashCode() else 0)
     return result
   }
 
@@ -70,8 +75,8 @@ data class RoomInfo(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(roomId: String, name: String?, joinPolicy: RoomJoinPolicy, memberCount: Double, maxMembers: Double, data: Map<String, String>, members: Array<RoomMember>): RoomInfo {
-      return RoomInfo(roomId, name, joinPolicy, memberCount, maxMembers, data, members)
+    private fun fromCpp(roomId: String, applicationId: String?, name: String?, description: String?, type: Double?, maxUsers: Double?, joinPolicy: Double?, isLocked: Boolean?): RoomInfo {
+      return RoomInfo(roomId, applicationId, name, description, type, maxUsers, joinPolicy, isLocked)
     }
   }
 }

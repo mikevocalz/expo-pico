@@ -13,14 +13,8 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
-#include <ExpoPicoRooms/private/JRoomJoinPolicy.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <NitroModules/JNIConverter+Map.hpp>
-#include <NitroModules/JSIConverter+JMap.hpp>
-#include <ExpoPicoRooms/private/JRoomMember.hpp>
-#include <NitroModules/JNIConverter+Array.hpp>
-#include <NitroModules/JSIConverter+JArrayClass.hpp>
 
 namespace margelo::nitro::expopico::rooms {
 
@@ -30,14 +24,19 @@ namespace margelo::nitro::expopico::rooms {
   struct JRoomInfo final : public jni::JavaClass<JRoomInfo> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/rooms/RoomInfo;";
 
-    static jni::local_ref<JRoomInfo> create(jni::alias_ref<jni::JString> roomId, jni::alias_ref<JOptional<jni::JString>> name, jni::alias_ref<JRoomJoinPolicy> joinPolicy, jdouble memberCount, jdouble maxMembers, jni::alias_ref<jni::JMap<jni::JString, jni::JString>> data, jni::alias_ref<jni::JArrayClass<JRoomMember>> members) {
+    static jni::local_ref<JRoomInfo> create(jni::alias_ref<jni::JString> roomId, jni::alias_ref<JOptional<jni::JString>> applicationId, jni::alias_ref<JOptional<jni::JString>> name, jni::alias_ref<JOptional<jni::JString>> description, jni::alias_ref<JOptional<jni::JDouble>> type, jni::alias_ref<JOptional<jni::JDouble>> maxUsers, jni::alias_ref<JOptional<jni::JDouble>> joinPolicy, jni::alias_ref<JOptional<jni::JBoolean>> isLocked) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JRoomInfo(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JRoomJoinPolicy>, jdouble, jdouble, jni::alias_ref<jni::JMap<jni::JString, jni::JString>>, jni::alias_ref<jni::JArrayClass<JRoomMember>>)>("fromCpp");
-      return create(clazz, roomId, name, joinPolicy, memberCount, maxMembers, data, members);
+      static const auto create = clazz->getStaticMethod<JRoomInfo(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JBoolean>>)>("fromCpp");
+      return create(clazz, roomId, applicationId, name, description, type, maxUsers, joinPolicy, isLocked);
     }
 
     jni::local_ref<jni::JString> getRoomId() const {
       static const auto field = javaClassStatic()->getField<jni::JString>("roomId");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getApplicationId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("applicationId");
       return getFieldValue(field);
     }
 
@@ -46,28 +45,28 @@ namespace margelo::nitro::expopico::rooms {
       return getFieldValue(field);
     }
 
-    jni::local_ref<JRoomJoinPolicy> getJoinPolicy() const {
-      static const auto field = javaClassStatic()->getField<JRoomJoinPolicy>("joinPolicy");
+    jni::local_ref<JOptional<jni::JString>> getDescription() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("description");
       return getFieldValue(field);
     }
 
-    jdouble getMemberCount() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("memberCount");
+    jni::local_ref<JOptional<jni::JDouble>> getType() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("type");
       return getFieldValue(field);
     }
 
-    jdouble getMaxMembers() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("maxMembers");
+    jni::local_ref<JOptional<jni::JDouble>> getMaxUsers() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("maxUsers");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JMap<jni::JString, jni::JString>> getData() const {
-      static const auto field = javaClassStatic()->getField<jni::JMap<jni::JString, jni::JString>>("data");
+    jni::local_ref<JOptional<jni::JDouble>> getJoinPolicy() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("joinPolicy");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JArrayClass<JRoomMember>> getMembers() const {
-      static const auto field = javaClassStatic()->getField<jni::JArrayClass<JRoomMember>>("members");
+    jni::local_ref<JOptional<jni::JBoolean>> getIsLocked() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("isLocked");
       return getFieldValue(field);
     }
   };

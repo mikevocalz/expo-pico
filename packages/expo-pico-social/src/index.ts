@@ -9,9 +9,6 @@ import {
   PicoSocial,
   type PresenceOptions,
   type InviteOptions,
-  type FriendRequest,
-  type FriendPresenceChangedEvent,
-  type InviteReceivedEvent,
   type PicoLaunchDetails,
   type LaunchAppOptions,
 } from './PicoSocial.nitro';
@@ -25,8 +22,6 @@ export type {
   SentInvite,
   InviteOptions,
   PresenceOptions,
-  FriendPresenceChangedEvent,
-  InviteReceivedEvent,
   PicoLaunchDetails,
 } from './types';
 
@@ -64,38 +59,6 @@ export async function sendFriendRequest(userId: string) {
   return wrapNativeCall(PKG, 'sendFriendRequest', native()!.sendFriendRequest(userId));
 }
 
-export async function getPendingFriendRequests() {
-  guardService(isSocialAvailable(), PKG, 'getPendingFriendRequests');
-  return wrapNativeCall(PKG, 'getPendingFriendRequests', native()!.getPendingFriendRequests());
-}
-
-// Removed in PPS 1.x — kept as typed seams that reject with NOT_IN_PPS_1_0.
-
-export async function acceptFriendRequest(requestId: string): Promise<void> {
-  guardService(isSocialAvailable(), PKG, 'acceptFriendRequest');
-  await wrapNativeCall(PKG, 'acceptFriendRequest', native()!.acceptFriendRequest(requestId));
-}
-
-export async function declineFriendRequest(requestId: string): Promise<void> {
-  guardService(isSocialAvailable(), PKG, 'declineFriendRequest');
-  await wrapNativeCall(PKG, 'declineFriendRequest', native()!.declineFriendRequest(requestId));
-}
-
-export async function removeFriend(userId: string): Promise<void> {
-  guardService(isSocialAvailable(), PKG, 'removeFriend');
-  await wrapNativeCall(PKG, 'removeFriend', native()!.removeFriend(userId));
-}
-
-export async function blockUser(userId: string): Promise<void> {
-  guardService(isSocialAvailable(), PKG, 'blockUser');
-  await wrapNativeCall(PKG, 'blockUser', native()!.blockUser(userId));
-}
-
-export async function unblockUser(userId: string): Promise<void> {
-  guardService(isSocialAvailable(), PKG, 'unblockUser');
-  await wrapNativeCall(PKG, 'unblockUser', native()!.unblockUser(userId));
-}
-
 export async function setPresence(options: PresenceOptions): Promise<void> {
   guardService(isSocialAvailable(), PKG, 'setPresence');
   await wrapNativeCall(PKG, 'setPresence', native()!.setPresence(options));
@@ -116,69 +79,6 @@ function subscribe(register: (h: PicoSocial) => number): Subscription {
   if (!hybrid?.available) return NULL_SUBSCRIPTION;
   const id = register(hybrid);
   return { remove: () => hybrid.removeListener(id) };
-}
-
-// PPS 1.x pushes no friend-presence, friend-request or invite events. The
-// PicoSocialClient and PicoFriendClient interfaces have no listener or
-// callback registration for them; the only push it offers is the
-// launch-intent callback behind addLaunchDetailsListener(). These listeners
-// stay exported so callers keep compiling, but they warn once with
-// NOT_IN_PPS_1_0 and return a subscription that never fires.
-const warnedNotInPps = new Set<string>();
-
-// This package compiles with lib ES2020 and no DOM or Node types, so declare
-// the one console method it uses. React Native provides it at runtime.
-declare const console: { warn(message: string): void };
-
-function listenerNotInPps(method: string, reason: string): Subscription {
-  if (!warnedNotInPps.has(method)) {
-    warnedNotInPps.add(method);
-    console.warn(`${PKG}: ${method}() NOT_IN_PPS_1_0 — ${reason} The listener will never fire.`);
-  }
-  return NULL_SUBSCRIPTION;
-}
-
-/**
- * Unavailable on PPS 1.x: warns once with `NOT_IN_PPS_1_0` and never fires.
- * PPS has no presence-change push. Call `getFriendList()` when you need the
- * current friend list.
- */
-export function addFriendPresenceChangedListener(
-  _listener: (event: FriendPresenceChangedEvent) => void
-): Subscription {
-  return listenerNotInPps(
-    'addFriendPresenceChangedListener',
-    'PPS 1.x has no friend presence notification.'
-  );
-}
-
-/**
- * Unavailable on PPS 1.x: warns once with `NOT_IN_PPS_1_0` and never fires.
- * PPS has no friend-request push, and no API to list incoming requests.
- */
-export function addFriendRequestReceivedListener(
-  _listener: (request: FriendRequest) => void
-): Subscription {
-  return listenerNotInPps(
-    'addFriendRequestReceivedListener',
-    'PPS 1.x has no friend request notification.'
-  );
-}
-
-/**
- * Unavailable on PPS 1.x: warns once with `NOT_IN_PPS_1_0` and never fires.
- * An accepted invite reaches the app as a launch instead: read
- * `getLaunchDetails()` at startup and subscribe with
- * `addLaunchDetailsListener()`, then check for `launchType === 'invite'`.
- */
-export function addInviteReceivedListener(
-  _listener: (event: InviteReceivedEvent) => void
-): Subscription {
-  return listenerNotInPps(
-    'addInviteReceivedListener',
-    'PPS 1.x has no invite-received notification; an accepted invite arrives ' +
-      "as a launch (getLaunchDetails() / addLaunchDetailsListener() with launchType 'invite')."
-  );
 }
 
 /**

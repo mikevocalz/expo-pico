@@ -19,8 +19,6 @@ Each push to `main` runs [`.github/workflows/release-branches.yml`](../.github/w
 | `@expo-pico/social`                  | `release/social`                  |
 | `@expo-pico/notifications`           | `release/notifications`           |
 | `@expo-pico/rooms`                   | `release/rooms`                   |
-| `@expo-pico/rtc`                     | `release/rtc`                     |
-| `@expo-pico/storage`                 | `release/storage`                 |
 | `@expo-pico/app-kit`                 | `release/app-kit`                 |
 | `@expo-pico/template`                | `release/template`                |
 | `expo-horizon-core`                  | `release/horizon-core`            |
@@ -44,7 +42,7 @@ List every expo-pico package your app uses, plus the ones they need as peers:
 
 - Every package except `core`, `platform-service-common` and `template` peers on `@expo-pico/core`.
 - Every package except `platform-service-common`, `app-kit` and `template` peers on `react-native-nitro-modules`. Install the Nitro V1 build the workspace pins, `1.0.0-nightly.145.g8bde43445887`, from npm. That release depends on `nitro-core` at the same exact version, so installing it brings the matching `nitro-core` along. The packages also list `nitro-core` as an optional peer with the same `>=` floor, so the package manager checks an older `nitro-core` against it but does not ask for one when it is absent.
-- `account`, `iap`, `subscription`, `achievements`, `leaderboards`, `social`, `notifications`, `rooms`, `rtc`, `storage` and `spatial` also peer on `@expo-pico/platform-service-common`.
+- `account`, `iap`, `subscription`, `achievements`, `leaderboards`, `social`, `notifications`, `rooms` and `spatial` also peer on `@expo-pico/platform-service-common`.
 
 Inside the monorepo these are regular dependencies. The release manifests turn them into peers because pnpm 12 refuses a git dependency that sits below the top level (`ERR_PNPM_EXOTIC_SUBDEP`, controlled by `blockExoticSubdeps`). A peer is resolved from your app's own `package.json`, where a git dependency is allowed. If you leave one out, pnpm tries to auto-install the peer from the npm registry and fails with a 404, because these packages are not published there.
 

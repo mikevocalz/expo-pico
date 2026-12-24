@@ -5,7 +5,6 @@
  * __tests__/contract.test.ts file. This ensures consistent verification of:
  * - availability method signatures
  * - typed error behavior for all async methods
- * - NOT_IMPLEMENTED behavior for all seam methods
  * - event listener null-safety
  *
  * @example
@@ -19,14 +18,12 @@
  *   api: api as Record<string, unknown>,
  *   availabilityMethod: 'isRoomsAvailable',
  *   versionMethod: 'getRoomsSdkVersion',
- *   asyncMethods: ['createRoom', 'joinRoom', 'leaveRoom'],
- *   listenerMethods: ['addRoomUpdatedListener'],
- *   seamMethods: ['requestMatchmaking'],
+ *   asyncMethods: ['getFriendsAndRooms', ['getRoomInfo', 'room-1']],
+ *   listenerMethods: [],
  * });
  */
 
 import { isPicoServiceError, PicoErrorCode } from '../errors';
-import type { PicoServiceError } from '../errors';
 
 export interface PackageContractOptions {
   /** Human-readable package name for test labels */
@@ -39,17 +36,13 @@ export interface PackageContractOptions {
   versionMethod: string;
   /**
    * Async methods that must throw SERVICE_UNAVAILABLE when native is absent.
-   * Pass minimal required arguments (empty arrays/objects are fine for seam testing).
+   * Pass minimal required arguments (empty arrays/objects are fine: the call rejects before native reads them).
    */
   asyncMethods: Array<string | [string, ...unknown[]]>;
   /**
    * Event listener methods that must return a Subscription with remove() when unavailable.
    */
   listenerMethods: string[];
-  /**
-   * Async methods that are explicit NOT_IMPLEMENTED seams regardless of availability.
-   */
-  seamMethods?: Array<string | [string, ...unknown[]]>;
 }
 
 function getMethodEntry(entry: string | [string, ...unknown[]]): [string, unknown[]] {
@@ -59,15 +52,8 @@ function getMethodEntry(entry: string | [string, ...unknown[]]): [string, unknow
 }
 
 export function runPackageContractTests(opts: PackageContractOptions): void {
-  const {
-    packageName,
-    api,
-    availabilityMethod,
-    versionMethod,
-    asyncMethods,
-    listenerMethods,
-    seamMethods = [],
-  } = opts;
+  const { packageName, api, availabilityMethod, versionMethod, asyncMethods, listenerMethods } =
+    opts;
 
   describe(`${packageName} — SDK family contract`, () => {
     // ── Availability ──────────────────────────────────────────────────────────
@@ -118,20 +104,6 @@ export function runPackageContractTests(opts: PackageContractOptions): void {
           } catch (e) {
             expect(isPicoServiceError(e)).toBe(true);
           }
-        });
-      }
-    });
-
-    // ── Seam methods throw PicoServiceError(NOT_IMPLEMENTED) ─────────────────
-    describe('seam methods — NOT_IMPLEMENTED regardless of availability', () => {
-      for (const entry of seamMethods) {
-        const [name, args] = getMethodEntry(entry);
-        it(`${name}() throws PicoServiceError with code NOT_IMPLEMENTED`, async () => {
-          const fn = api[name] as (...a: unknown[]) => Promise<unknown>;
-          expect(typeof fn).toBe('function');
-          await expect(fn(...args)).rejects.toMatchObject({
-            code: PicoErrorCode.NOT_IMPLEMENTED,
-          });
         });
       }
     });

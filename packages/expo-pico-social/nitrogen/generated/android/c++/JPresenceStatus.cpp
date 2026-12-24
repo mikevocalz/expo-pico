@@ -24,9 +24,7 @@ namespace margelo::nitro {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
       case hashString("online"): return 0;
-      case hashString("away"): return 1;
-      case hashString("busy"): return 2;
-      case hashString("offline"): return 3;
+      case hashString("offline"): return 1;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum PresenceStatus - invalid value!");
     }
@@ -35,9 +33,7 @@ namespace margelo::nitro {
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JPresenceStatus>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::social::JPresenceStatus> value) {
     switch (value->value()) {
       case 0: return createJSIString<"online">(runtime);
-      case 1: return createJSIString<"away">(runtime);
-      case 2: return createJSIString<"busy">(runtime);
-      case 3: return createJSIString<"offline">(runtime);
+      case 1: return createJSIString<"offline">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert PresenceStatus to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -48,8 +44,6 @@ namespace margelo::nitro {
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {
       case hashString("online"): return true;
-      case hashString("away"): return true;
-      case hashString("busy"): return true;
       case hashString("offline"): return true;
       default: return false;
     }

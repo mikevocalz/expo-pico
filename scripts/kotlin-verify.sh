@@ -20,7 +20,7 @@ REPO="${1:?usage: kotlin-verify.sh <repo-root>}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-PKGS=(account achievements core iap leaderboards notifications rooms rtc social spatial storage subscription)
+PKGS=(account achievements core iap leaderboards notifications rooms social spatial subscription)
 
 echo "==> resolving the PPS artifacts"
 mkdir -p "$WORK/pps"

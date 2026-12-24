@@ -47,8 +47,8 @@ if (isPlatformSdkPresent()) {
 
 Or run `npx expo-pico-doctor --fail-on-warning` before prebuild to catch misconfigs early.
 
-Handles subscription product queries, subscription flows, entitlement verification,
-and cancellation. Kept separate from `expo-pico-iap` because subscriptions have
+Handles subscription product queries, subscription flows and entitlement
+verification. Kept separate from `expo-pico-iap` because subscriptions have
 a distinct lifecycle (renewal, grace periods, entitlement windows) that does not
 apply to one-time consumable/durable products.
 
@@ -79,7 +79,6 @@ import {
   subscribe,
   getSubscriptionEntitlement,
   getActiveSubscriptions,
-  cancelSubscription,
 } from '@expo-pico/subscription';
 ```
 
@@ -95,11 +94,33 @@ if (entitlement.status === 'active') {
 ### Subscribe
 
 ```ts
-const result = await subscribe('premium_monthly');
-if (result.status === 'subscribed') {
-  console.log('subscribed until:', result.subscription.currentPeriodEnd);
-}
+await subscribe({ sku: 'premium_monthly' });
+const entitlement = await getSubscriptionEntitlement('premium_monthly');
 ```
+
+`subscribe()` resolves with nothing once the PICO purchase dialog completes and
+rejects with `PURCHASE_CANCELLED` when the user backs out. Read the entitlement
+afterwards for the period.
+
+### Manage or cancel
+
+The app cannot cancel a subscription. `IapClient` in
+`com.pico.pps:platform-service-iap:1.1.2` has seven methods (`getProductList`,
+two `purchaseProduct` overloads, `queryProductPurchaseStatus`,
+`getPurchasedProductList`, `consumeProduct`, `queryProductSubscriptionStatus`)
+and none of them cancels. The user manages and cancels subscriptions in the
+PICO Store, which `launchStore()` from `@expo-pico/social` opens:
+
+```ts
+import { launchStore } from '@expo-pico/social';
+
+await launchStore();
+```
+
+`cancelSubscription()` was removed in 3.0.0. It always rejected with
+`NOT_IN_PPS_1_0`. Replace the call with a "Manage subscription" button that
+calls `launchStore()`, then re-read `getSubscriptionEntitlement(sku)` when the
+app returns to the foreground.
 
 ## Subscription vs IAP
 
@@ -107,10 +128,6 @@ if (result.status === 'subscribed') {
 | -------------------------------------- | ------------------------ |
 | Consumable/durable one-time purchase   | `expo-pico-iap`          |
 | Recurring billing + entitlement period | `expo-pico-subscription` |
-
-## Extension Seams
-
-The PPS `IapClient` Maven artifact (`com.pico.pps:platform-service-iap:1.1.2`) resolves automatically on `picoDebug` builds; no AAR drop is required. A handful of subscription endpoints may still surface `NOT_IMPLEMENTED` until they ship in a future PPS release.
 
 ## Requirements
 

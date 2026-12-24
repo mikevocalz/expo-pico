@@ -10,311 +10,61 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {
-  getPicoRuntimeInfo,
-  getPicoTargetProfile,
-  getSpatialMode,
-  isPicoBuild,
-  isPicoDevice,
-} from '@expo-pico/core';
+import { isPicoBuild, isPicoDevice } from '@expo-pico/core';
 import {
   createSpatialAnchor,
-  getContainerType,
-  getSpaceState,
-  getSpatialCapabilities,
-  getSpatialSdkVersion,
   requestFullSpace,
   setWindowContainerProperties,
 } from '@expo-pico/spatial';
+import { getAccessToken, getUserProfile, login, logout } from '@expo-pico/account';
+import { consumePurchase, getProducts, getPurchaseHistory, purchase } from '@expo-pico/iap';
+import { registerForPushNotifications, requestPermissions } from '@expo-pico/notifications';
 import {
-  getAccountLinkStatus,
-  getAccountSdkVersion,
-  getAccessToken,
-  getUserProfile,
-  isAccountAvailable,
-  login,
-  logout,
-} from '@expo-pico/account';
-import {
-  consumePurchase,
-  getIapSdkVersion,
-  getProducts,
-  getPurchaseHistory,
-  isIapAvailable,
-  purchase,
-} from '@expo-pico/iap';
-import {
-  getNotificationPermissionStatus,
-  getNotificationsSdkVersion,
-  isNotificationsAvailable,
-  registerForPushNotifications,
-  requestPermissions,
-} from '@expo-pico/notifications';
-import {
-  cancelSubscription,
   getActiveSubscriptions,
   getSubscriptionEntitlement,
   getSubscriptionProducts,
-  getSubscriptionSdkVersion,
-  isSubscriptionAvailable,
   subscribe,
 } from '@expo-pico/subscription';
+import { getFriendsAndRooms, getRoomInfo } from '@expo-pico/rooms';
 import {
-  addRtcStateChangeListener,
-  addUserJoinedListener,
-  addUserLeftListener,
-  getRtcSdkVersion,
-  getRtcServiceStatus,
-  initRtcEngine,
-  joinChannel,
-  leaveChannel,
-  muteLocalAudio,
-  setAudioOutputVolume,
-} from '@expo-pico/rtc';
-import {
-  addMatchmakingFoundListener,
-  addRoomUpdatedListener,
-  addRoomUserJoinedListener,
-  addRoomUserLeftListener,
-  cancelMatchmaking,
-  createRoom,
-  getRoomInfo,
-  getRoomSessionState,
-  getRoomsSdkVersion,
-  isRoomsAvailable,
-  joinRoom,
-  kickUser,
-  leaveRoom,
-  requestMatchmaking,
-  updateRoomData,
-} from '@expo-pico/rooms';
-import {
-  addStorageConflictListener,
-  addStorageSyncCompleteListener,
-  addStorageSyncProgressListener,
-  clearLocalCache,
-  deleteEntry,
-  getStorageQuota,
-  getStorageSdkVersion,
-  getStorageStatus,
-  isStorageAvailable,
-  listKeys,
-  loadEntry,
-  saveEntry,
-  syncStorage,
-} from '@expo-pico/storage';
-import {
-  acceptFriendRequest,
-  addFriendPresenceChangedListener,
-  addFriendRequestReceivedListener,
-  addInviteReceivedListener,
-  blockUser,
   clearPresence,
-  declineFriendRequest,
   getCurrentUser,
   getFriendList,
   getFriendshipStatus,
-  getPendingFriendRequests,
-  getSocialSdkVersion,
-  isSocialAvailable,
-  removeFriend,
   sendFriendRequest,
   sendInvites,
   setPresence,
-  unblockUser,
 } from '@expo-pico/social';
 import {
   addAchievementBitfield,
   addAchievementCount,
   addAchievementUnlockedListener,
   getAchievementProgress,
-  getAchievementsSdkVersion,
   getAllAchievements,
   getUnlockedAchievements,
-  isAchievementsAvailable,
   unlockAchievement,
 } from '@expo-pico/achievements';
 import {
   getAllLeaderboards,
   getEntries,
   getEntriesAfterRank,
-  getLeaderboardsSdkVersion,
   getUserEntry,
-  isLeaderboardsAvailable,
   writeScore,
 } from '@expo-pico/leaderboards';
 
 import { packageCatalog, validationEnvironmentLabels, type ValidationEnvironment } from './catalog';
-
-type EvidenceStatus = 'pass' | 'block' | 'deferred';
-
-type ActionState = {
-  status: 'idle' | 'running' | EvidenceStatus;
-  summary: string;
-  detail?: string;
-  at?: string;
-};
-
-type EvidenceEntry = {
-  id: string;
-  packageId: string;
-  action: string;
-  runtime: ValidationEnvironment;
-  status: EvidenceStatus;
-  summary: string;
-  detail?: string;
-  at: string;
-};
-
-type EnvironmentSnapshot = {
-  runtimeInfo: ReturnType<typeof getPicoRuntimeInfo>;
-  spatial: {
-    mode: ReturnType<typeof getSpatialMode>;
-    targetProfile: ReturnType<typeof getPicoTargetProfile>;
-    spaceState: ReturnType<typeof getSpaceState>;
-    containerType: ReturnType<typeof getContainerType>;
-    capabilities: ReturnType<typeof getSpatialCapabilities>;
-    sdkVersion: ReturnType<typeof getSpatialSdkVersion>;
-  };
-  availability: {
-    account: boolean;
-    iap: boolean;
-    notifications: boolean;
-    subscription: boolean;
-    rooms: boolean;
-    storage: boolean;
-    social: boolean;
-    achievements: boolean;
-    leaderboards: boolean;
-  };
-  versions: {
-    account: string;
-    iap: string;
-    notifications: string;
-    subscription: string;
-    rtc: string | null;
-    rooms: string;
-    storage: string;
-    social: string;
-    achievements: string;
-    leaderboards: string;
-  };
-  notificationPermission: string;
-  rtcServiceStatus: string;
-  roomSessionState: ReturnType<typeof getRoomSessionState>;
-  storageStatus: ReturnType<typeof getStorageStatus>;
-};
-
-type InputState = {
-  iapSkus: string;
-  purchaseToken: string;
-  subscriptionSkus: string;
-  entitlementSku: string;
-  rtcChannelId: string;
-  rtcToken: string;
-  rtcUid: string;
-  roomId: string;
-  roomKickUserId: string;
-  roomData: string;
-  storageKey: string;
-  storageValue: string;
-  socialUserId: string;
-  socialRequestId: string;
-  presenceRichText: string;
-  presenceDestination: string;
-  inviteDestination: string;
-  inviteUserIds: string;
-  achievementIds: string;
-  achievementApiName: string;
-  achievementCount: string;
-  achievementBits: string;
-  leaderboardApiName: string;
-  leaderboardAfterRank: string;
-  leaderboardScore: string;
-};
-
-const defaultInputs: InputState = {
-  iapSkus: 'coins_100,premium_upgrade',
-  purchaseToken: 'purchase-token-demo',
-  subscriptionSkus: 'premium_monthly,premium_yearly',
-  entitlementSku: 'premium_monthly',
-  rtcChannelId: 'phase6-voice-room',
-  rtcToken: 'rtc-demo-token',
-  rtcUid: '1001',
-  roomId: 'room-demo',
-  roomKickUserId: 'user-demo',
-  roomData: '{"mode":"phase6","owner":"host-a"}',
-  storageKey: 'phase6/demo-key',
-  storageValue: 'hello-from-expo-pico',
-  socialUserId: 'friend-demo',
-  socialRequestId: 'request-demo',
-  presenceRichText: 'Validation in progress',
-  presenceDestination: 'demo-destination',
-  inviteDestination: 'demo-destination',
-  inviteUserIds: 'friend-a,friend-b',
-  achievementIds: 'first_win,combo_count,bitfield_master',
-  achievementApiName: 'first_win',
-  achievementCount: '1',
-  achievementBits: '1010',
-  leaderboardApiName: 'daily-score',
-  leaderboardAfterRank: '10',
-  leaderboardScore: '42',
-};
-
-function collectEnvironmentSnapshot(): EnvironmentSnapshot {
-  return {
-    runtimeInfo: getPicoRuntimeInfo(),
-    spatial: {
-      mode: getSpatialMode(),
-      targetProfile: getPicoTargetProfile(),
-      spaceState: getSpaceState(),
-      containerType: getContainerType(),
-      capabilities: getSpatialCapabilities(),
-      sdkVersion: getSpatialSdkVersion(),
-    },
-    availability: {
-      account: isAccountAvailable(),
-      iap: isIapAvailable(),
-      notifications: isNotificationsAvailable(),
-      subscription: isSubscriptionAvailable(),
-      rooms: isRoomsAvailable(),
-      storage: isStorageAvailable(),
-      social: isSocialAvailable(),
-      achievements: isAchievementsAvailable(),
-      leaderboards: isLeaderboardsAvailable(),
-    },
-    versions: {
-      account: getAccountSdkVersion(),
-      iap: getIapSdkVersion(),
-      notifications: getNotificationsSdkVersion(),
-      subscription: getSubscriptionSdkVersion(),
-      rtc: getRtcSdkVersion(),
-      rooms: getRoomsSdkVersion(),
-      storage: getStorageSdkVersion(),
-      social: getSocialSdkVersion(),
-      achievements: getAchievementsSdkVersion(),
-      leaderboards: getLeaderboardsSdkVersion(),
-    },
-    notificationPermission: getNotificationPermissionStatus(),
-    rtcServiceStatus: getRtcServiceStatus(),
-    roomSessionState: getRoomSessionState(),
-    storageStatus: getStorageStatus(),
-  };
-}
+import {
+  useValidationStore,
+  type ActionState,
+  type EvidenceEntry,
+  type EvidenceStatus,
+} from './validationHarness.store';
 
 function parseCsv(value: string): string[] {
   return value
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean);
-}
-
-function parseRecord(value: string): Record<string, string> {
-  if (!value.trim()) {
-    return {};
-  }
-  const parsed = JSON.parse(value) as Record<string, string>;
-  return parsed ?? {};
 }
 
 function stringifyDetail(value: unknown): string {
@@ -358,162 +108,19 @@ function getStatusColor(status: ActionState['status'] | EvidenceStatus): string 
   }
 }
 
+// Store actions never change identity, so they are read once.
+const { refreshEnvironment, setActionState, appendEvidence, clearEvidence, updateInput } =
+  useValidationStore.getState();
+
 export function ValidationHarness() {
-  const [environment, setEnvironment] = React.useState<EnvironmentSnapshot>(() =>
-    collectEnvironmentSnapshot()
-  );
-  const [inputs, setInputs] = React.useState<InputState>(defaultInputs);
-  const [actionStates, setActionStates] = React.useState<Record<string, ActionState>>({});
-  const [evidenceLog, setEvidenceLog] = React.useState<EvidenceEntry[]>([]);
-  const nextEvidenceId = React.useRef(0);
-
-  const appendEvidenceRef = React.useRef((_entry: Omit<EvidenceEntry, 'id' | 'at'>) => undefined);
-
-  appendEvidenceRef.current = (entry) => {
-    setEvidenceLog((current) => {
-      const nextEntry: EvidenceEntry = {
-        ...entry,
-        id: `e-${nextEvidenceId.current++}`,
-        at: new Date().toISOString(),
-      };
-      return [nextEntry, ...current].slice(0, 120);
-    });
-  };
-
+  const environment = useValidationStore((state) => state.environment);
+  const inputs = useValidationStore((state) => state.inputs);
+  const actionStates = useValidationStore((state) => state.actionStates);
+  const evidenceLog = useValidationStore((state) => state.evidenceLog);
   React.useEffect(() => {
     const subscriptions = [
-      addRtcStateChangeListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'rtc',
-          action: 'onRtcStateChange',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `RTC state change: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addUserJoinedListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'rtc',
-          action: 'onRtcUserJoined',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `RTC user joined: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addUserLeftListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'rtc',
-          action: 'onRtcUserLeft',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `RTC user left: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addRoomUpdatedListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'rooms',
-          action: 'onRoomUpdated',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `Room updated: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addRoomUserJoinedListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'rooms',
-          action: 'onRoomUserJoined',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `Room user joined: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addRoomUserLeftListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'rooms',
-          action: 'onRoomUserLeft',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `Room user left: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addMatchmakingFoundListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'rooms',
-          action: 'onMatchmakingFound',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `Matchmaking found: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addStorageConflictListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'storage',
-          action: 'onStorageConflict',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `Storage conflict: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addStorageSyncProgressListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'storage',
-          action: 'onStorageSyncProgress',
-          runtime: 'device',
-          status: 'pass',
-          summary: `Storage sync progress: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addStorageSyncCompleteListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'storage',
-          action: 'onStorageSyncComplete',
-          runtime: 'device',
-          status: 'pass',
-          summary: `Storage sync complete: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addFriendPresenceChangedListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'social',
-          action: 'onFriendPresenceChanged',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `Presence changed: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addFriendRequestReceivedListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'social',
-          action: 'onFriendRequestReceived',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `Friend request received: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
-      addInviteReceivedListener((event) =>
-        appendEvidenceRef.current({
-          packageId: 'social',
-          action: 'onInviteReceived',
-          runtime: 'multi-user',
-          status: 'pass',
-          summary: `Invite received: ${stringifyDetail(event)}`,
-          detail: stringifyDetail(event),
-        })
-      ),
       addAchievementUnlockedListener((event) =>
-        appendEvidenceRef.current({
+        appendEvidence({
           packageId: 'achievements',
           action: 'onAchievementUnlocked',
           runtime: 'device',
@@ -537,21 +144,23 @@ export function ValidationHarness() {
     fn: () => Promise<T> | T;
     onSuccess?: (value: T) => string;
   }) {
-    const now = new Date().toISOString();
-    setActionStates((current) => ({
-      ...current,
-      [params.key]: { status: 'running', summary: 'Running...', at: now },
-    }));
+    setActionState(params.key, {
+      status: 'running',
+      summary: 'Running...',
+      at: new Date().toISOString(),
+    });
 
     try {
       const value = await params.fn();
       const summary = params.onSuccess?.(value) ?? 'Completed successfully';
       const detail = stringifyDetail(value);
-      setActionStates((current) => ({
-        ...current,
-        [params.key]: { status: 'pass', summary, detail, at: new Date().toISOString() },
-      }));
-      appendEvidenceRef.current({
+      setActionState(params.key, {
+        status: 'pass',
+        summary,
+        detail,
+        at: new Date().toISOString(),
+      });
+      appendEvidence({
         packageId: params.packageId,
         action: params.action,
         runtime: params.runtime,
@@ -559,19 +168,16 @@ export function ValidationHarness() {
         summary,
         detail,
       });
-      setEnvironment(collectEnvironmentSnapshot());
+      refreshEnvironment();
     } catch (error) {
       const normalized = normalizeError(error);
-      setActionStates((current) => ({
-        ...current,
-        [params.key]: {
-          status: normalized.status,
-          summary: normalized.summary,
-          detail: normalized.detail,
-          at: new Date().toISOString(),
-        },
-      }));
-      appendEvidenceRef.current({
+      setActionState(params.key, {
+        status: normalized.status,
+        summary: normalized.summary,
+        detail: normalized.detail,
+        at: new Date().toISOString(),
+      });
+      appendEvidence({
         packageId: params.packageId,
         action: params.action,
         runtime: params.runtime,
@@ -579,12 +185,8 @@ export function ValidationHarness() {
         summary: normalized.summary,
         detail: normalized.detail,
       });
-      setEnvironment(collectEnvironmentSnapshot());
+      refreshEnvironment();
     }
-  }
-
-  function updateInput<K extends keyof InputState>(key: K, value: InputState[K]) {
-    setInputs((current) => ({ ...current, [key]: value }));
   }
 
   function latestPackageEvidence(packageId: string) {
@@ -643,14 +245,6 @@ export function ValidationHarness() {
             label={isPicoDevice() ? 'PICO device' : 'non-PICO runtime'}
             tone={isPicoDevice() ? 'success' : 'neutral'}
           />
-          <Badge
-            label={`RTC ${environment.rtcServiceStatus}`}
-            tone={environment.rtcServiceStatus === 'available' ? 'success' : 'warn'}
-          />
-          <Badge
-            label={`Storage ${environment.storageStatus}`}
-            tone={environment.storageStatus === 'available' ? 'success' : 'warn'}
-          />
         </View>
       </View>
 
@@ -680,19 +274,13 @@ export function ValidationHarness() {
                   packageId: 'core',
                   action: 'refreshEnvironment',
                   runtime: 'device',
-                  fn: () => collectEnvironmentSnapshot(),
+                  fn: () => refreshEnvironment(),
                   onSuccess: () => 'Environment snapshot refreshed',
-                }).then(() => setEnvironment(collectEnvironmentSnapshot()))
+                })
               }
             />
             <ActionButton label="Share evidence" onPress={shareEvidenceReport} />
-            <ActionButton
-              label="Clear evidence"
-              onPress={() => {
-                setEvidenceLog([]);
-                setActionStates({});
-              }}
-            />
+            <ActionButton label="Clear evidence" onPress={clearEvidence} />
           </View>
           <JsonBlock value={environment} />
         </PackageCard>
@@ -713,7 +301,7 @@ export function ValidationHarness() {
                   packageId: 'core',
                   action: 'captureRuntimeInfo',
                   runtime: 'device',
-                  fn: () => collectEnvironmentSnapshot().runtimeInfo,
+                  fn: () => refreshEnvironment().runtimeInfo,
                   onSuccess: () => 'Runtime info captured',
                 })
               }
@@ -740,7 +328,7 @@ export function ValidationHarness() {
                   packageId: 'spatial',
                   action: 'refreshSpatialSnapshot',
                   runtime: 'device',
-                  fn: () => collectEnvironmentSnapshot().spatial,
+                  fn: () => refreshEnvironment().spatial,
                   onSuccess: () => 'Spatial snapshot refreshed',
                 })
               }
@@ -818,20 +406,6 @@ export function ValidationHarness() {
                     const name = p.displayName ?? p.userId ?? 'unknown';
                     return `Signed in as: ${name}`;
                   },
-                })
-              }
-            />
-            <ActionButton
-              label="Link status"
-              state={actionStates['account.link']}
-              onPress={() =>
-                runAction({
-                  key: 'account.link',
-                  packageId: 'account',
-                  action: 'getAccountLinkStatus',
-                  runtime: 'device',
-                  fn: () => getAccountLinkStatus(),
-                  onSuccess: () => 'Account link status loaded',
                 })
               }
             />
@@ -1064,126 +638,14 @@ export function ValidationHarness() {
                 })
               }
             />
-            <ActionButton
-              label="Cancel seam"
-              state={actionStates['subscription.cancel']}
-              onPress={() =>
-                runAction({
-                  key: 'subscription.cancel',
-                  packageId: 'subscription',
-                  action: 'cancelSubscription',
-                  runtime: 'device',
-                  fn: () => cancelSubscription(inputs.entitlementSku),
-                  onSuccess: () => 'Subscription cancelled',
-                })
-              }
-            />
           </View>
         </PackageCardFromCatalog>
       </Section>
 
       <Section
         title="Comms"
-        description="RTC and rooms flows that eventually require two-device proving."
+        description="Friends and the rooms they are in. Needs a second signed-in account to prove."
       >
-        <PackageCardFromCatalog id="rtc" lastEvidence={latestPackageEvidence('rtc')}>
-          <View style={styles.inputGrid}>
-            <Field
-              label="RTC channel"
-              value={inputs.rtcChannelId}
-              onChangeText={(value) => updateInput('rtcChannelId', value)}
-            />
-            <Field
-              label="RTC token"
-              value={inputs.rtcToken}
-              onChangeText={(value) => updateInput('rtcToken', value)}
-            />
-            <Field
-              label="RTC uid"
-              value={inputs.rtcUid}
-              onChangeText={(value) => updateInput('rtcUid', value)}
-            />
-          </View>
-          <View style={styles.buttonRow}>
-            <ActionButton
-              label="Init engine"
-              state={actionStates['rtc.init']}
-              onPress={() =>
-                runAction({
-                  key: 'rtc.init',
-                  packageId: 'rtc',
-                  action: 'initRtcEngine',
-                  runtime: 'device',
-                  fn: () => initRtcEngine(),
-                  onSuccess: () => 'RTC engine initialized',
-                })
-              }
-            />
-            <ActionButton
-              label="Join channel"
-              state={actionStates['rtc.join']}
-              onPress={() =>
-                runAction({
-                  key: 'rtc.join',
-                  packageId: 'rtc',
-                  action: 'joinChannel',
-                  runtime: 'multi-user',
-                  fn: () =>
-                    joinChannel({
-                      channelId: inputs.rtcChannelId,
-                      token: inputs.rtcToken,
-                      uid: Number(inputs.rtcUid) || 0,
-                    }),
-                  onSuccess: () => 'RTC channel joined',
-                })
-              }
-            />
-            <ActionButton
-              label="Mute audio"
-              state={actionStates['rtc.mute']}
-              onPress={() =>
-                runAction({
-                  key: 'rtc.mute',
-                  packageId: 'rtc',
-                  action: 'muteLocalAudio',
-                  runtime: 'multi-user',
-                  fn: () => muteLocalAudio(true),
-                  onSuccess: () => 'RTC audio muted',
-                })
-              }
-            />
-            <ActionButton
-              label="Volume 60"
-              state={actionStates['rtc.volume']}
-              onPress={() =>
-                runAction({
-                  key: 'rtc.volume',
-                  packageId: 'rtc',
-                  action: 'setAudioOutputVolume',
-                  runtime: 'multi-user',
-                  fn: () => setAudioOutputVolume(60),
-                  onSuccess: () => 'RTC volume updated',
-                })
-              }
-            />
-            <ActionButton
-              label="Leave channel"
-              state={actionStates['rtc.leave']}
-              onPress={() =>
-                runAction({
-                  key: 'rtc.leave',
-                  packageId: 'rtc',
-                  action: 'leaveChannel',
-                  runtime: 'multi-user',
-                  fn: () => leaveChannel(),
-                  onSuccess: () => 'RTC channel left',
-                })
-              }
-            />
-          </View>
-          <MetaText>RTC status: {environment.rtcServiceStatus}</MetaText>
-        </PackageCardFromCatalog>
-
         <PackageCardFromCatalog id="rooms" lastEvidence={latestPackageEvidence('rooms')}>
           <View style={styles.inputGrid}>
             <Field
@@ -1191,63 +653,19 @@ export function ValidationHarness() {
               value={inputs.roomId}
               onChangeText={(value) => updateInput('roomId', value)}
             />
-            <Field
-              label="Kick user id"
-              value={inputs.roomKickUserId}
-              onChangeText={(value) => updateInput('roomKickUserId', value)}
-            />
-            <Field
-              label="Room data JSON"
-              value={inputs.roomData}
-              onChangeText={(value) => updateInput('roomData', value)}
-              multiline
-            />
           </View>
           <View style={styles.buttonRow}>
             <ActionButton
-              label="Session snapshot"
-              state={actionStates['rooms.session']}
+              label="Friends and rooms"
+              state={actionStates['rooms.friends']}
               onPress={() =>
                 runAction({
-                  key: 'rooms.session',
+                  key: 'rooms.friends',
                   packageId: 'rooms',
-                  action: 'getRoomSessionState',
-                  runtime: 'device',
-                  fn: () => getRoomSessionState(),
-                  onSuccess: () => 'Room session captured',
-                })
-              }
-            />
-            <ActionButton
-              label="Create room"
-              state={actionStates['rooms.create']}
-              onPress={() =>
-                runAction({
-                  key: 'rooms.create',
-                  packageId: 'rooms',
-                  action: 'createRoom',
+                  action: 'getFriendsAndRooms',
                   runtime: 'multi-user',
-                  fn: () =>
-                    createRoom({
-                      joinPolicy: 'friends-only',
-                      maxMembers: 8,
-                      data: parseRecord(inputs.roomData),
-                    }),
-                  onSuccess: () => 'Room created',
-                })
-              }
-            />
-            <ActionButton
-              label="Join room"
-              state={actionStates['rooms.join']}
-              onPress={() =>
-                runAction({
-                  key: 'rooms.join',
-                  packageId: 'rooms',
-                  action: 'joinRoom',
-                  runtime: 'multi-user',
-                  fn: () => joinRoom(inputs.roomId),
-                  onSuccess: () => 'Room joined',
+                  fn: () => getFriendsAndRooms(),
+                  onSuccess: (page) => `${page.entries.length} entries on the first page`,
                 })
               }
             />
@@ -1265,211 +683,20 @@ export function ValidationHarness() {
                 })
               }
             />
-            <ActionButton
-              label="Update room"
-              state={actionStates['rooms.update']}
-              onPress={() =>
-                runAction({
-                  key: 'rooms.update',
-                  packageId: 'rooms',
-                  action: 'updateRoomData',
-                  runtime: 'multi-user',
-                  fn: () => updateRoomData(parseRecord(inputs.roomData)),
-                  onSuccess: () => 'Room data updated',
-                })
-              }
-            />
-            <ActionButton
-              label="Kick user"
-              state={actionStates['rooms.kick']}
-              onPress={() =>
-                runAction({
-                  key: 'rooms.kick',
-                  packageId: 'rooms',
-                  action: 'kickUser',
-                  runtime: 'multi-user',
-                  fn: () => kickUser(inputs.roomKickUserId),
-                  onSuccess: () => 'User kicked from room',
-                })
-              }
-            />
-            <ActionButton
-              label="Leave room"
-              state={actionStates['rooms.leave']}
-              onPress={() =>
-                runAction({
-                  key: 'rooms.leave',
-                  packageId: 'rooms',
-                  action: 'leaveRoom',
-                  runtime: 'multi-user',
-                  fn: () => leaveRoom(),
-                  onSuccess: () => 'Room left',
-                })
-              }
-            />
-            <ActionButton
-              label="Matchmaking seam"
-              state={actionStates['rooms.matchmaking']}
-              onPress={() =>
-                runAction({
-                  key: 'rooms.matchmaking',
-                  packageId: 'rooms',
-                  action: 'requestMatchmaking',
-                  runtime: 'multi-user',
-                  fn: () => requestMatchmaking({ poolName: 'ranked-4v4' }),
-                  onSuccess: () => 'Matchmaking requested',
-                })
-              }
-            />
-            <ActionButton
-              label="Cancel seam"
-              state={actionStates['rooms.matchmaking-cancel']}
-              onPress={() =>
-                runAction({
-                  key: 'rooms.matchmaking-cancel',
-                  packageId: 'rooms',
-                  action: 'cancelMatchmaking',
-                  runtime: 'multi-user',
-                  fn: () => cancelMatchmaking(),
-                  onSuccess: () => 'Matchmaking cancelled',
-                })
-              }
-            />
           </View>
-          <JsonBlock value={environment.roomSessionState} />
         </PackageCardFromCatalog>
       </Section>
 
       <Section
         title="Social / Game Services"
-        description="Storage, social, achievements, and leaderboard validation flows."
+        description="Social, achievements, and leaderboard validation flows."
       >
-        <PackageCardFromCatalog id="storage" lastEvidence={latestPackageEvidence('storage')}>
-          <View style={styles.inputGrid}>
-            <Field
-              label="Storage key"
-              value={inputs.storageKey}
-              onChangeText={(value) => updateInput('storageKey', value)}
-            />
-            <Field
-              label="Storage value"
-              value={inputs.storageValue}
-              onChangeText={(value) => updateInput('storageValue', value)}
-            />
-          </View>
-          <View style={styles.buttonRow}>
-            <ActionButton
-              label="Save"
-              state={actionStates['storage.save']}
-              onPress={() =>
-                runAction({
-                  key: 'storage.save',
-                  packageId: 'storage',
-                  action: 'saveEntry',
-                  runtime: 'device',
-                  fn: () => saveEntry(inputs.storageKey, inputs.storageValue),
-                  onSuccess: () => 'Storage entry saved',
-                })
-              }
-            />
-            <ActionButton
-              label="Load"
-              state={actionStates['storage.load']}
-              onPress={() =>
-                runAction({
-                  key: 'storage.load',
-                  packageId: 'storage',
-                  action: 'loadEntry',
-                  runtime: 'device',
-                  fn: () => loadEntry(inputs.storageKey),
-                  onSuccess: () => 'Storage entry loaded',
-                })
-              }
-            />
-            <ActionButton
-              label="List keys"
-              state={actionStates['storage.keys']}
-              onPress={() =>
-                runAction({
-                  key: 'storage.keys',
-                  packageId: 'storage',
-                  action: 'listKeys',
-                  runtime: 'device',
-                  fn: () => listKeys(),
-                  onSuccess: () => 'Storage keys listed',
-                })
-              }
-            />
-            <ActionButton
-              label="Delete"
-              state={actionStates['storage.delete']}
-              onPress={() =>
-                runAction({
-                  key: 'storage.delete',
-                  packageId: 'storage',
-                  action: 'deleteEntry',
-                  runtime: 'device',
-                  fn: () => deleteEntry(inputs.storageKey),
-                  onSuccess: () => 'Storage entry deleted',
-                })
-              }
-            />
-            <ActionButton
-              label="Sync"
-              state={actionStates['storage.sync']}
-              onPress={() =>
-                runAction({
-                  key: 'storage.sync',
-                  packageId: 'storage',
-                  action: 'syncStorage',
-                  runtime: 'device',
-                  fn: () => syncStorage(),
-                  onSuccess: () => 'Storage synced',
-                })
-              }
-            />
-            <ActionButton
-              label="Quota"
-              state={actionStates['storage.quota']}
-              onPress={() =>
-                runAction({
-                  key: 'storage.quota',
-                  packageId: 'storage',
-                  action: 'getStorageQuota',
-                  runtime: 'device',
-                  fn: () => getStorageQuota(),
-                  onSuccess: () => 'Storage quota loaded',
-                })
-              }
-            />
-            <ActionButton
-              label="Clear cache"
-              state={actionStates['storage.cache']}
-              onPress={() =>
-                runAction({
-                  key: 'storage.cache',
-                  packageId: 'storage',
-                  action: 'clearLocalCache',
-                  runtime: 'device',
-                  fn: () => clearLocalCache(),
-                  onSuccess: () => 'Storage cache cleared',
-                })
-              }
-            />
-          </View>
-        </PackageCardFromCatalog>
-
         <PackageCardFromCatalog id="social" lastEvidence={latestPackageEvidence('social')}>
           <View style={styles.inputGrid}>
             <Field
               label="User id"
               value={inputs.socialUserId}
               onChangeText={(value) => updateInput('socialUserId', value)}
-            />
-            <Field
-              label="Request id"
-              value={inputs.socialRequestId}
-              onChangeText={(value) => updateInput('socialRequestId', value)}
             />
             <Field
               label="Presence text"
@@ -1545,48 +772,6 @@ export function ValidationHarness() {
               }
             />
             <ActionButton
-              label="Accept request"
-              state={actionStates['social.accept-request']}
-              onPress={() =>
-                runAction({
-                  key: 'social.accept-request',
-                  packageId: 'social',
-                  action: 'acceptFriendRequest',
-                  runtime: 'multi-user',
-                  fn: () => acceptFriendRequest(inputs.socialRequestId),
-                  onSuccess: () => 'Friend request accepted',
-                })
-              }
-            />
-            <ActionButton
-              label="Decline request"
-              state={actionStates['social.decline-request']}
-              onPress={() =>
-                runAction({
-                  key: 'social.decline-request',
-                  packageId: 'social',
-                  action: 'declineFriendRequest',
-                  runtime: 'multi-user',
-                  fn: () => declineFriendRequest(inputs.socialRequestId),
-                  onSuccess: () => 'Friend request declined',
-                })
-              }
-            />
-            <ActionButton
-              label="Pending requests"
-              state={actionStates['social.pending']}
-              onPress={() =>
-                runAction({
-                  key: 'social.pending',
-                  packageId: 'social',
-                  action: 'getPendingFriendRequests',
-                  runtime: 'multi-user',
-                  fn: () => getPendingFriendRequests(),
-                  onSuccess: () => 'Pending requests loaded',
-                })
-              }
-            />
-            <ActionButton
               label="Set presence"
               state={actionStates['social.presence']}
               onPress={() =>
@@ -1635,48 +820,6 @@ export function ValidationHarness() {
                       data: { source: 'validation-harness' },
                     }),
                   onSuccess: () => 'Invites sent',
-                })
-              }
-            />
-            <ActionButton
-              label="Remove friend"
-              state={actionStates['social.remove']}
-              onPress={() =>
-                runAction({
-                  key: 'social.remove',
-                  packageId: 'social',
-                  action: 'removeFriend',
-                  runtime: 'multi-user',
-                  fn: () => removeFriend(inputs.socialUserId),
-                  onSuccess: () => 'Friend removed',
-                })
-              }
-            />
-            <ActionButton
-              label="Block user"
-              state={actionStates['social.block']}
-              onPress={() =>
-                runAction({
-                  key: 'social.block',
-                  packageId: 'social',
-                  action: 'blockUser',
-                  runtime: 'multi-user',
-                  fn: () => blockUser(inputs.socialUserId),
-                  onSuccess: () => 'User blocked',
-                })
-              }
-            />
-            <ActionButton
-              label="Unblock user"
-              state={actionStates['social.unblock']}
-              onPress={() =>
-                runAction({
-                  key: 'social.unblock',
-                  packageId: 'social',
-                  action: 'unblockUser',
-                  runtime: 'multi-user',
-                  fn: () => unblockUser(inputs.socialUserId),
-                  onSuccess: () => 'User unblocked',
                 })
               }
             />
