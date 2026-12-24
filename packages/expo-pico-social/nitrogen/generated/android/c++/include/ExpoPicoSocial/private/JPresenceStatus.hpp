@@ -37,16 +37,6 @@ namespace margelo::nitro::expopico::social {
           return instance_ONLINE;
         }
         case 1: {
-          static const auto field_AWAY = clazz->getStaticField<JPresenceStatus>("AWAY");
-          static const auto instance_AWAY = jni::make_global(clazz->getStaticFieldValue(field_AWAY));
-          return instance_AWAY;
-        }
-        case 2: {
-          static const auto field_BUSY = clazz->getStaticField<JPresenceStatus>("BUSY");
-          static const auto instance_BUSY = jni::make_global(clazz->getStaticFieldValue(field_BUSY));
-          return instance_BUSY;
-        }
-        case 3: {
           static const auto field_OFFLINE = clazz->getStaticField<JPresenceStatus>("OFFLINE");
           static const auto instance_OFFLINE = jni::make_global(clazz->getStaticFieldValue(field_OFFLINE));
           return instance_OFFLINE;

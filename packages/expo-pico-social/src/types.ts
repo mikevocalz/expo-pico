@@ -9,8 +9,6 @@ export type {
   SentInvite,
   InviteOptions,
   PresenceOptions,
-  FriendPresenceChangedEvent,
-  InviteReceivedEvent,
   PicoLaunchType,
   PicoLaunchResult,
   PicoLaunchDetails,

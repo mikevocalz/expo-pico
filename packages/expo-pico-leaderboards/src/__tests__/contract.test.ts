@@ -23,7 +23,6 @@ runPackageContractTests({
     ['writeScore', 'board_1', 1000],
   ],
   listenerMethods: [],
-  seamMethods: [],
 });
 
 describe('native module resolution', () => {

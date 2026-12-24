@@ -21,7 +21,7 @@ package to Nitro V1; the Eskiu pieces below are unchanged by that decision.
 ### Keep in Kotlin
 
 PICO Platform Service SDKs are AAR/Java APIs. Account, IAP, achievements, leaderboards, rooms,
-social, storage, subscription, notifications and RTC call them from their Nitro HybridObjects.
+social, subscription and notifications call them from their Nitro HybridObjects.
 
 ### Android linking
 

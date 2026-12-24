@@ -53,10 +53,6 @@ abstract class HybridPicoSubscriptionSpec: HybridObject() {
   @Keep
   abstract fun subscribe(options: SubscribeOptions): Promise<Unit>
 
-  @DoNotStrip
-  @Keep
-  abstract fun cancelSubscription(sku: String): Promise<Unit>
-
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject PicoSubscription]"

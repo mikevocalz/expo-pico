@@ -22,9 +22,9 @@
 #include <ExpoPicoSocial/private/JFriendListResult.hpp>
 #include <ExpoPicoSocial/private/JFriendshipStatus.hpp>
 #include <ExpoPicoSocial/private/JFriendRequest.hpp>
+#include <ExpoPicoSocial/private/JSentInvite.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <ExpoPicoSocial/private/JSentInvite.hpp>
 #include <ExpoPicoSocial/private/JPicoLaunchDetails.hpp>
 #include <ExpoPicoSocial/private/JDestinationListResult.hpp>
 #include <ExpoPicoSocial/private/JInvitableUsersResult.hpp>
@@ -95,12 +95,6 @@ namespace margelo::nitro::expopico::social {
     jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>> getFriendList(const jni::local_ref<JOptional<jni::JDouble>>& pageSize, const jni::local_ref<JOptional<jni::JString>>& pageToken);
     jni::local_ref<JTypedPromise<jni::local_ref<JFriendshipStatus>>> getFriendshipStatus(const jni::local_ref<jni::JString>& userId);
     jni::local_ref<JTypedPromise<jni::local_ref<JFriendRequest>>> sendFriendRequest(const jni::local_ref<jni::JString>& userId);
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JFriendRequest>>>> getPendingFriendRequests();
-    jni::local_ref<JTypedPromise<void>> acceptFriendRequest(const jni::local_ref<jni::JString>& requestId);
-    jni::local_ref<JTypedPromise<void>> declineFriendRequest(const jni::local_ref<jni::JString>& requestId);
-    jni::local_ref<JTypedPromise<void>> removeFriend(const jni::local_ref<jni::JString>& userId);
-    jni::local_ref<JTypedPromise<void>> blockUser(const jni::local_ref<jni::JString>& userId);
-    jni::local_ref<JTypedPromise<void>> unblockUser(const jni::local_ref<jni::JString>& userId);
     jni::local_ref<JTypedPromise<void>> setPresence(const jni::local_ref<JPresenceOptions>& options);
     jni::local_ref<JTypedPromise<void>> clearPresence();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JSentInvite>>>> sendInvites(const jni::local_ref<JInviteOptions>& options);

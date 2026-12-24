@@ -4,10 +4,8 @@
 '@expo-pico/account': minor
 '@expo-pico/iap': minor
 '@expo-pico/notifications': minor
-'@expo-pico/rtc': minor
 '@expo-pico/rooms': minor
 '@expo-pico/subscription': minor
-'@expo-pico/storage': minor
 '@expo-pico/social': minor
 '@expo-pico/achievements': minor
 '@expo-pico/leaderboards': minor

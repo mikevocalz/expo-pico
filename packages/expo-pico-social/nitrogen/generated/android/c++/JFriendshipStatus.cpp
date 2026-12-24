@@ -24,10 +24,7 @@ namespace margelo::nitro {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
       case hashString("friends"): return 0;
-      case hashString("pending-sent"): return 1;
-      case hashString("pending-received"): return 2;
-      case hashString("not-friends"): return 3;
-      case hashString("blocked"): return 4;
+      case hashString("not-friends"): return 1;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum FriendshipStatus - invalid value!");
     }
@@ -36,10 +33,7 @@ namespace margelo::nitro {
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JFriendshipStatus>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::social::JFriendshipStatus> value) {
     switch (value->value()) {
       case 0: return createJSIString<"friends">(runtime);
-      case 1: return createJSIString<"pending-sent">(runtime);
-      case 2: return createJSIString<"pending-received">(runtime);
-      case 3: return createJSIString<"not-friends">(runtime);
-      case 4: return createJSIString<"blocked">(runtime);
+      case 1: return createJSIString<"not-friends">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert FriendshipStatus to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -50,10 +44,7 @@ namespace margelo::nitro {
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {
       case hashString("friends"): return true;
-      case hashString("pending-sent"): return true;
-      case hashString("pending-received"): return true;
       case hashString("not-friends"): return true;
-      case hashString("blocked"): return true;
       default: return false;
     }
   }

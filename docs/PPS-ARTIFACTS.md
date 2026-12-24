@@ -157,17 +157,17 @@ that were never published.
 
 Derived from the packages actually installed, de-duplicated:
 
-| Package                                                                                               | Services           |
-| ----------------------------------------------------------------------------------------------------- | ------------------ |
-| `@expo-pico/account`                                                                                  | `auth`             |
-| `@expo-pico/achievements`                                                                             | `achievement`      |
-| `@expo-pico/iap`                                                                                      | `iap`              |
-| `@expo-pico/leaderboards`                                                                             | `leaderboard`      |
-| `@expo-pico/notifications`                                                                            | `push`             |
-| `@expo-pico/rooms`                                                                                    | `friend`           |
-| `@expo-pico/social`                                                                                   | `social`, `friend` |
-| `@expo-pico/subscription`                                                                             | `iap`              |
-| `@expo-pico/app-kit`, `@expo-pico/core`, `@expo-pico/rtc`, `@expo-pico/spatial`, `@expo-pico/storage` | none               |
+| Package                                                       | Services           |
+| ------------------------------------------------------------- | ------------------ |
+| `@expo-pico/account`                                          | `auth`             |
+| `@expo-pico/achievements`                                     | `achievement`      |
+| `@expo-pico/iap`                                              | `iap`              |
+| `@expo-pico/leaderboards`                                     | `leaderboard`      |
+| `@expo-pico/notifications`                                    | `push`             |
+| `@expo-pico/rooms`                                            | `friend`           |
+| `@expo-pico/social`                                           | `social`, `friend` |
+| `@expo-pico/subscription`                                     | `iap`              |
+| `@expo-pico/app-kit`, `@expo-pico/core`, `@expo-pico/spatial` | none               |
 
 `social` and `rooms` both need `friend`; installing both emits one
 `friend` line. `iap` and `subscription` both need `iap`; same.

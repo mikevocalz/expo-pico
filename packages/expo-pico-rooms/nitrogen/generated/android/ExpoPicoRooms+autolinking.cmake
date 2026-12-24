@@ -13,25 +13,12 @@ target_include_directories(ExpoPicoRooms PRIVATE
 )
 target_sources(ExpoPicoRooms PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/ExpoPicoRoomsOnLoad.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_MatchmakingFoundEvent.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_RoomUpdatedEvent.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_RoomUserJoinedEvent.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_RoomUserLeftEvent.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCreateRoomOptions.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFriendAndRoom.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFriendsAndRoomsCursor.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFriendsAndRoomsPage.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoRoomsSpec.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JJoinRoomResult.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JMatchmakingFoundEvent.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JMatchmakingOptions.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomConnectionState.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomFriend.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomInfo.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomJoinPolicy.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomLeaveReason.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomMember.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomMemberRole.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomSessionState.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomUpdatedEvent.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomUserJoinedEvent.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRoomUserLeftEvent.cpp"
 )
 
 find_package(fbjni REQUIRED CONFIG)

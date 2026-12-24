@@ -17,10 +17,7 @@ import com.facebook.proguard.annotations.DoNotStrip
 @Keep
 enum class FriendshipStatus(@DoNotStrip @Keep val value: Int) {
   FRIENDS(0),
-  PENDING_SENT(1),
-  PENDING_RECEIVED(2),
-  NOT_FRIENDS(3),
-  BLOCKED(4);
+  NOT_FRIENDS(1);
 
   /**
    * Get the String value this FriendshipStatus represents.
@@ -29,10 +26,7 @@ enum class FriendshipStatus(@DoNotStrip @Keep val value: Int) {
     get() =
       when (this) {
         FRIENDS -> "friends"
-        PENDING_SENT -> "pending-sent"
-        PENDING_RECEIVED -> "pending-received"
         NOT_FRIENDS -> "not-friends"
-        BLOCKED -> "blocked"
       }
 
   override fun toString(): String = stringValue
@@ -45,10 +39,7 @@ enum class FriendshipStatus(@DoNotStrip @Keep val value: Int) {
     fun fromString(value: String): FriendshipStatus? =
       when (value) {
         "friends" -> FRIENDS
-        "pending-sent" -> PENDING_SENT
-        "pending-received" -> PENDING_RECEIVED
         "not-friends" -> NOT_FRIENDS
-        "blocked" -> BLOCKED
         else -> null
       }
   }

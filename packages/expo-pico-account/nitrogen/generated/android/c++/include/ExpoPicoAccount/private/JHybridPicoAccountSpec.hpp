@@ -19,7 +19,6 @@
 #include <ExpoPicoAccount/private/JPicoUserProfile.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <ExpoPicoAccount/private/JPicoAccountLinkStatus.hpp>
 #include <ExpoPicoAccount/private/JPicoLoginResult.hpp>
 #include <ExpoPicoAccount/private/JPicoAdultStatus.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
@@ -83,7 +82,6 @@ namespace margelo::nitro::expopico::account {
   public:
     // Methods
     jni::local_ref<JTypedPromise<jni::local_ref<JPicoUserProfile>>> getUserProfile();
-    jni::local_ref<JTypedPromise<jni::local_ref<JPicoAccountLinkStatus>>> getAccountLinkStatus();
     jni::local_ref<JTypedPromise<jni::local_ref<JPicoLoginResult>>> login();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> getAccessToken();
     jni::local_ref<JTypedPromise<void>> logout();

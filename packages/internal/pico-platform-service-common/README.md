@@ -4,7 +4,7 @@ Internal. Shared utilities for the [`expo-pico`](https://github.com/mikevocalz/e
 
 ## What it provides
 
-Consumed only by the public sibling packages (`expo-pico-account`, `expo-pico-iap`, `expo-pico-rtc`, `expo-pico-rooms`, `expo-pico-subscription`, `expo-pico-storage`, `expo-pico-social`, `expo-pico-achievements`, `expo-pico-leaderboards`, `expo-pico-notifications`). Consumers of the public packages never import from here directly.
+Consumed only by the public sibling packages (`expo-pico-account`, `expo-pico-iap`, `expo-pico-rooms`, `expo-pico-subscription`, `expo-pico-social`, `expo-pico-achievements`, `expo-pico-leaderboards`, `expo-pico-notifications`). Consumers of the public packages never import from here directly.
 
 ### Error taxonomy
 
@@ -68,7 +68,7 @@ dispatching. `__resetHybridCache()` is a test seam that drops the cache.
 import { NULL_SUBSCRIPTION, type Subscription } from '@expo-pico/platform-service-common';
 ```
 
-A `{ remove(): void }` subscription shape used consistently across sibling packages (achievements, rooms, social, storage unlock listeners etc.). `NULL_SUBSCRIPTION` is a no-op handle returned when listeners attach on a build where the native module is absent.
+A `{ remove(): void }` subscription shape used consistently across sibling packages (achievements, social, notifications). `NULL_SUBSCRIPTION` is a no-op handle returned when listeners attach on a build where the native module is absent.
 
 Nitro listeners are id-based rather than emitter-based: `addXListener()` returns
 a numeric id, and each sibling wraps that id in a `Subscription` whose `remove()`

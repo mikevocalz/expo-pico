@@ -1,8 +1,5 @@
 import { Android, type HybridObject } from 'react-native-nitro-modules';
 
-/** Account-linking state reported by PicoSignInClient. */
-export type PicoAccountLinkStatus = 'linked' | 'not-linked' | 'pending' | 'error' | 'unsupported';
-
 export type PicoLoginStatus = 'success' | 'cancelled' | 'error';
 
 /**
@@ -74,7 +71,6 @@ export declare class PicoAccount extends HybridObject {
   readonly sdkStatus: string;
 
   getUserProfile(): Promise<PicoUserProfile>;
-  getAccountLinkStatus(): Promise<PicoAccountLinkStatus>;
   login(): Promise<PicoLoginResult>;
   getAccessToken(): Promise<string>;
   logout(): Promise<void>;

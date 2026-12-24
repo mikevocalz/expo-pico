@@ -33,6 +33,10 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
   Lazy Proxy wrappers over each PPS module. Calling a method when
   the bridge is absent returns a rejected Promise so app code's
   `.catch()` paths get hit deterministically.
+- `picoRtc` / `useRtcChannel`. Voice channels on
+  [Fishjam](https://fishjam.io). See [Voice](#voice).
+- `picoStorage` / `useStorageEntry`. Device-local key/value storage on
+  `react-native-mmkv`. See [Storage](#storage).
 
 ## What it doesn't do
 
@@ -45,6 +49,45 @@ import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-p
   HybridObject calls. This package just composes their JS surfaces.
 - Doesn't render any UI. The example app's `DiagnosticsPanel` shows the
   in-XR diagnostic HUD pattern.
+
+## Voice
+
+PICO publishes no RTC service for Android apps: there is no
+`com.pico.pps` RTC artifact and no Kotlin client. Voice here runs on Fishjam.
+
+Install the optional peers `@fishjam-cloud/react-native-client`,
+`@fishjam-cloud/react-native-webrtc` and `@fishjam-cloud/ts-client`, all at
+`0.32.0`, and declare `android.permission.RECORD_AUDIO` in your app config.
+Your backend holds the Fishjam API key and mints a short-lived peer token per
+room and player. The app only ever sees the peer token.
+
+```ts
+import { rtcJoin, rtcLeave, rtcSetMuted, useRtcChannel } from '@expo-pico/app-kit';
+
+const joined = await rtcJoin({ url, peerToken });
+await rtcSetMuted(true);
+await rtcLeave();
+```
+
+`getPicoCapabilities().rtc` is `true` when the Fishjam client loads.
+`rtcJoin` resolves `false` when it does not.
+
+## Storage
+
+PICO publishes no player cloud-storage service either. `picoStorage` is an
+MMKV store on the device and nothing in it syncs. It needs the optional peer
+`react-native-mmkv` 4.x.
+
+```ts
+import { setString, getString, useStorageEntry } from '@expo-pico/app-kit';
+
+setString('lastLevel', 'canyon');
+const [volume, setVolume] = useStorageEntry('volume', 0.8);
+```
+
+For state that must follow a player across headsets, write it to your own
+backend keyed by `getUserProfile().userId` from `@expo-pico/account`, and
+keep this store as the local cache.
 
 ## Boot wiring
 

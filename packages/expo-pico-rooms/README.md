@@ -1,42 +1,17 @@
 # expo-pico-rooms
 
-[![partial](https://img.shields.io/badge/PPS_1.x-partial-946200?style=flat-square)](../../README.md#packages)
+[![read-only](https://img.shields.io/badge/PPS_1.x-read--only-946200?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
-PICO platform room lifecycle for Expo apps.
+Reads the PICO friends-and-rooms feed: the signed-in user's friends, each with
+the room that friend is in.
 
-Read-only room discovery on top of the PICO Platform SDK friend service.
-Creation, joining and membership management are **not** available — see below.
+> Part of the [`expo-pico`](https://github.com/mikevocalz/expo-pico) package family.
 
-> ## Read-only on PPS 1.x
->
-> **PPS 1.x removed dedicated rooms.** The only surviving surface is
-> _read-only_ and comes from the `friend` service, which is why
-> `ppsArtifacts.ts` maps this package to `['friend']` and nothing else.
->
-> In practice that means two working methods, both reading the same feed:
-> `getFriendsAndRooms()` for the whole feed and `getRoomInfo(roomId)` for one
-> entry. Both only see rooms **a friend is currently in**; `getRoomInfo` throws
-> `ROOM_NOT_FOUND` otherwise, while `getFriendsAndRooms` returns `[]`.
->
-> Read `memberCount` carefully: it counts the friends visible in that room —
-> the same entries as `members` — not the room's true occupancy, which PPS does
-> not report. `maxMembers` is the only real capacity figure, and `data` is
-> always empty because PPS attaches no key/value payload to a room.
->
-> Note that PPS marks `getFriendsAndRooms` `@Deprecated("Legacy")` in the 1.0.0 and 1.1.2
-> artifacts with no named replacement, so even this read path is on notice.
->
-> Everything that mutates room state — `createRoom`, `joinRoom`, `leaveRoom`,
-> `kickUser`, `updateRoomData`, `requestMatchmaking`, `cancelMatchmaking` —
-> rejects with `NOT_IN_PPS_1_0` on device and off. There is no PICO API left to
-> wire them to.
->
-> **For create/join/run state, use a real-time backend:** > [Fishjam](https://fishjam.io) or [Colyseus](https://colyseus.io), keyed off
-> `getUserProfile().userId` from `@expo-pico/account`.
->
-> The mutating methods are kept as typed seams so a future PPS release can wire
-> them without an API break.
+PICO publishes no room service for Android. The Volcengine Maven repo has no
+room, matchmaking or RTC artifact under `com.pico.pps`, and no Kotlin client
+for them. The room data PPS does have sits on the friend service, so this
+package wraps those two calls and exports nothing else.
 
 ## Installation
 
@@ -53,76 +28,109 @@ plugins: [
 ]
 ```
 
+The plugin declares `com.picovr.platform.permission.SOCIAL`, the same
+permission `@expo-pico/social` declares.
+
 ## API
 
-```ts
-import {
-  isRoomsAvailable,
-  createRoom,
-  joinRoom,
-  leaveRoom,
-  getRoomInfo,
-  kickUser,
-  updateRoomData,
-  requestMatchmaking,
-  cancelMatchmaking,
-  addRoomUpdatedListener,
-  addRoomUserJoinedListener,
-  addRoomUserLeftListener,
-  addMatchmakingFoundListener,
-} from '@expo-pico/rooms';
-```
+| Export                           | PPS call (`platform-service-friend` 1.1.2)                             |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| `isRoomsAvailable()`             | `PicoFriendClient.getFriendClient(context)` returned a client          |
+| `getRoomsSdkVersion()`           | The pinned friend-service version, `'unavailable'` without the library |
+| `getFriendsAndRooms()`           | `IFriendClient.getFriendsAndRooms()`                                   |
+| `getNextFriendsAndRooms(cursor)` | `IFriendClient.getNextFriendsAndRooms(NextInfo)`                       |
+| `getRoomInfo(roomId)`            | Both calls above, page by page, until a room id matches                |
 
-### Room lifecycle
+### Reading the feed
 
 ```ts
-const result = await createRoom({ joinPolicy: 'friends-only', maxMembers: 8 });
-if (result.status === 'success') {
-  console.log(result.room.roomId);
+import { getFriendsAndRooms, getNextFriendsAndRooms, type FriendAndRoom } from '@expo-pico/rooms';
+
+const entries: FriendAndRoom[] = [];
+let page = await getFriendsAndRooms();
+entries.push(...page.entries);
+while (page.nextCursor) {
+  page = await getNextFriendsAndRooms(page.nextCursor);
+  entries.push(...page.entries);
+}
+
+for (const { friend, room } of entries) {
+  if (friend && room) console.log(`${friend.displayName} is in ${room.name ?? room.roomId}`);
 }
 ```
 
-### Matchmaking
+A page holds `entries` and, when PPS reports another page, `nextCursor`. The
+cursor is the SDK's `NextInfo` (`nextId` and `bodyParams`); pass it back
+unchanged. `nextId` is a 64-bit id, so it is a decimal string.
 
-Not implemented — `requestMatchmaking()` and `cancelMatchmaking()` throw
-`NOT_IN_PPS_1_0` unconditionally, and `addMatchmakingFoundListener()` never
-fires. PPS 1.x removed the matchmaking surface in the PVR->PPS rewrite.
+### Types
 
-`createRoom()` is not a fallback here — it rejects too. Own the room state in a
-real-time backend and use PICO only for identity and for surfacing the invite:
+`RoomInfo` has the eight fields of the PPS `RoomInfo` message. Only `roomId`
+is always present.
+
+| Field           | PPS field       | Notes                                           |
+| --------------- | --------------- | ----------------------------------------------- |
+| `roomId`        | `id`            | 64-bit id as a decimal string                   |
+| `applicationId` | `applicationId` |                                                 |
+| `name`          | `name`          |                                                 |
+| `description`   | `description`   |                                                 |
+| `type`          | `type`          | Raw integer. PICO publishes no names for values |
+| `maxUsers`      | `maxUser`       |                                                 |
+| `joinPolicy`    | `joinPolicy`    | Raw integer. PICO publishes no names for values |
+| `isLocked`      | `isLocked`      |                                                 |
+
+`RoomFriend` is `userId` (the PPS `openUid`), `displayName` and `avatarUrl`.
+A `FriendAndRoom` entry has `friend` and `room`, both optional: `room` is
+absent when the friend is not in a room, and either is absent when PPS sent
+the record without an id.
+
+PPS does not report who else is in a room, how many people are in it, or any
+key/value room data, so the package has no member list, member count or
+`data` field.
+
+### Looking up one room
 
 ```ts
-import { getUserProfile } from '@expo-pico/account';
-import { sendInvites } from '@expo-pico/social';
+import { getRoomInfo } from '@expo-pico/rooms';
 
-// Your backend (Fishjam / Colyseus) owns the room and returns its id.
-const { userId } = await getUserProfile();
-const roomId = await myBackend.createRoom({ hostUserId: userId });
-
-// PICO social delivers the invite, but it carries no payload: the real PPS
-// call is sendInvites(userIds, destinationApiName) and the `data` map on the
-// TS options is dropped on the floor (see HybridPicoSocial.sendInvites). The
-// room id has to travel out of band — encode it into the destination, or let
-// the invitee ask your backend which room the inviter is in.
-await sendInvites({
-  destinationApiName: destinationForRoom(roomId),
-  userIds: [friendUserId], // up to 8
-});
+const room = await getRoomInfo('7234567890123456789');
 ```
 
-## Extension Seams
+PPS has no lookup by room id. `getRoomInfo` reads the feed page by page and
+stops at the first matching room, so it finds a room only when a friend of
+the signed-in user is in it. Otherwise it rejects with `NOT_FOUND`.
 
-PPS friend / social Maven artifacts (`com.pico.pps:platform-service-friend:1.1.2`, `…:social:1.1.2`) resolve automatically on `picoDebug` builds — no AAR drop is required. Matchmaking is not a partially-wired endpoint: PPS 1.x has no matchmaking API at all, so both matchmaking calls throw `NOT_IMPLEMENTED` regardless of build flavor or hardware.
+### Errors
 
-## Status
+Every call rejects with a `PicoServiceError`. `SERVICE_UNAVAILABLE` means the
+friend service is not in this build (mobile flavor, non-PICO hardware).
+`CANCELLED` means PPS cancelled the request.
 
-- `isRoomsAvailable()`: implemented (SDK presence check)
-- `getFriendsAndRooms()`: backed by the `friend` service; the whole discovery
-  feed, `[]` when no friend is in a room.
-- `getRoomInfo(roomId)`: same feed filtered to one id; throws `ROOM_NOT_FOUND`
-  when no friend is in that room.
-- Every mutating API (`createRoom`, `joinRoom`, `leaveRoom`, `kickUser`,
-  `updateRoomData`, matchmaking): `NOT_IN_PPS_1_0`.
+## Removed in 3.0
+
+These exports had no PPS call behind them. They rejected, or returned a
+constant, on every device.
+
+| Removed                                                                                                                                                                                                    | Use instead                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `createRoom`, `joinRoom`, `leaveRoom`, `kickUser`, `updateRoomData`                                                                                                                                        | Your own room server (Fishjam rooms, Colyseus), keyed on `getUserProfile().userId` from `@expo-pico/account`              |
+| `requestMatchmaking`, `cancelMatchmaking`                                                                                                                                                                  | Matchmaking on your own server                                                                                            |
+| `getRoomSessionState`                                                                                                                                                                                      | Session state from your room server. This always returned `disconnected`                                                  |
+| `addRoomUpdatedListener`, `addRoomUserJoinedListener`, `addRoomUserLeftListener`, `addMatchmakingFoundListener`                                                                                            | Events from your room server. For voice presence, `rtcOnUserJoined` and `rtcOnUserLeft` in `@expo-pico/app-kit` (Fishjam) |
+| `RoomInfo.members`, `memberCount`, `data`                                                                                                                                                                  | Nothing in PPS. `members` listed only the friends seen in the feed                                                        |
+| `RoomInfo.joinPolicy` as `'everyone' \| 'friends-only' \| 'invite-only'`                                                                                                                                   | `joinPolicy` is now the raw integer. The old names were a guess                                                           |
+| `RoomInfo.maxMembers`                                                                                                                                                                                      | `maxUsers`, absent when PPS sends none (it used to read `0`)                                                              |
+| `getFriendsAndRooms(): RoomInfo[]`                                                                                                                                                                         | It now returns a `FriendsAndRoomsPage`. It used to read the first page only and group it by room                          |
+| Types `RoomMember`, `RoomMemberRole`, `RoomJoinPolicy`, `RoomLeaveReason`, `RoomConnectionState`, `RoomSessionState`, `CreateRoomOptions`, `JoinRoomResult`, `MatchmakingOptions` and the four event types | No replacement                                                                                                            |
+
+To send a friend into a room your server owns, `@expo-pico/social` has
+`sendInvites` and `launchInviteUserJoinRoomFlow`.
+
+## Limitations
+
+- `IFriendClient.getFriendsAndRooms()` and `getNextFriendsAndRooms()` carry
+  `@Deprecated("Legacy")` in the 1.1.2 artifact. PICO names no replacement.
+- Not run on a headset.
 
 ## Requirements
 
@@ -133,15 +141,14 @@ PPS friend / social Maven artifacts (`com.pico.pps:platform-service-friend:1.1.2
 
 ## Native artifacts
 
-This package needs `com.pico.pps:platform-service-friend` on the Android classpath.
+This package needs `com.pico.pps:platform-service-friend` on the Android
+classpath and compiles against it as `compileOnly`. `@expo-pico/core`
+declares every `com.pico.pps` coordinate once, in the app module, so
+installing this package next to other `@expo-pico/*` packages never produces
+a second declaration of the same artifact.
 
-**It does not declare it.** `@expo-pico/core` declares every
-`com.pico.pps` coordinate once, in the app module, and this package
-reaches it through `implementation project(':expo-pico-core')`. So
-installing it next to other `@expo-pico/*` packages never produces a
-second declaration of the same artifact.
-
-`platform-service-friend` is shared with `@expo-pico/social`. Installing both emits one line, not two.
+`platform-service-friend` is shared with `@expo-pico/social`. Installing both
+emits one line.
 
 See [docs/PPS-ARTIFACTS.md](https://github.com/mikevocalz/expo-pico/blob/main/docs/PPS-ARTIFACTS.md)
 for the full artifact list and the two cases that can still duplicate

@@ -11,7 +11,6 @@ export type {
   PicoUserProfile,
   PicoLoginResult,
   PicoLoginStatus,
-  PicoAccountLinkStatus,
   PicoAdultStatus,
   PicoAuthType,
   PicoAuthScopeResult,
@@ -55,11 +54,6 @@ function requireAvailable(method: string): PicoAccount {
 export async function getUserProfile() {
   const native = requireAvailable('getUserProfile');
   return wrapNativeCall(PKG, 'getUserProfile', native.getUserProfile());
-}
-
-export async function getAccountLinkStatus() {
-  const native = requireAvailable('getAccountLinkStatus');
-  return wrapNativeCall(PKG, 'getAccountLinkStatus', native.getAccountLinkStatus());
 }
 
 export async function login() {

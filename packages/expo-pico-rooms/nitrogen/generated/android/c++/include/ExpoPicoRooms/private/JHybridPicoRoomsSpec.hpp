@@ -16,28 +16,11 @@
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <ExpoPicoRooms/private/JRoomSessionState.hpp>
-#include <ExpoPicoRooms/private/JRoomInfo.hpp>
+#include <ExpoPicoRooms/private/JFriendsAndRoomsPage.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <ExpoPicoRooms/private/JJoinRoomResult.hpp>
-#include <NitroModules/JNIConverter+Array.hpp>
-#include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <ExpoPicoRooms/private/JCreateRoomOptions.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
-#include <NitroModules/JNIConverter+Map.hpp>
-#include <NitroModules/JSIConverter+JMap.hpp>
-#include <ExpoPicoRooms/private/JMatchmakingOptions.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_RoomUpdatedEvent.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
-#include <ExpoPicoRooms/private/JRoomUpdatedEvent.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_RoomUserJoinedEvent.hpp>
-#include <ExpoPicoRooms/private/JRoomUserJoinedEvent.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_RoomUserLeftEvent.hpp>
-#include <ExpoPicoRooms/private/JRoomUserLeftEvent.hpp>
-#include <ExpoPicoRooms/private/JCallback_void_MatchmakingFoundEvent.hpp>
-#include <ExpoPicoRooms/private/JMatchmakingFoundEvent.hpp>
+#include <ExpoPicoRooms/private/JRoomInfo.hpp>
+#include <ExpoPicoRooms/private/JFriendsAndRoomsCursor.hpp>
 #include <ExpoPicoRooms/private/JHybridPicoRoomsSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -90,24 +73,12 @@ namespace margelo::nitro::expopico::rooms {
     // Properties
     jboolean getAvailable();
     jni::local_ref<jni::JString> getSdkVersion();
-    jni::local_ref<JRoomSessionState> getSessionState();
 
   public:
     // Methods
-    jni::local_ref<JTypedPromise<jni::local_ref<JRoomInfo>>> createRoom(const jni::local_ref<JOptional<JCreateRoomOptions>>& options);
-    jni::local_ref<JTypedPromise<jni::local_ref<JJoinRoomResult>>> joinRoom(const jni::local_ref<jni::JString>& roomId);
-    jni::local_ref<JTypedPromise<void>> leaveRoom();
+    jni::local_ref<JTypedPromise<jni::local_ref<JFriendsAndRoomsPage>>> getFriendsAndRooms();
+    jni::local_ref<JTypedPromise<jni::local_ref<JFriendsAndRoomsPage>>> getNextFriendsAndRooms(const jni::local_ref<JFriendsAndRoomsCursor>& cursor);
     jni::local_ref<JTypedPromise<jni::local_ref<JRoomInfo>>> getRoomInfo(const jni::local_ref<jni::JString>& roomId);
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JRoomInfo>>>> getFriendsAndRooms();
-    jni::local_ref<JTypedPromise<void>> kickUser(const jni::local_ref<jni::JString>& userId);
-    jni::local_ref<JTypedPromise<void>> updateRoomData(const jni::local_ref<jni::JMap<jni::JString, jni::JString>>& data);
-    jni::local_ref<JTypedPromise<void>> requestMatchmaking(const jni::local_ref<JMatchmakingOptions>& options);
-    jni::local_ref<JTypedPromise<void>> cancelMatchmaking();
-    jdouble addRoomUpdatedListener(const jni::local_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_RoomUpdatedEvent::JavaPart>>& listener);
-    jdouble addRoomUserJoinedListener(const jni::local_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_RoomUserJoinedEvent::JavaPart>>& listener);
-    jdouble addRoomUserLeftListener(const jni::local_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_RoomUserLeftEvent::JavaPart>>& listener);
-    jdouble addMatchmakingFoundListener(const jni::local_ref<JCallback<margelo::nitro::expopico::rooms::JCallback_void_MatchmakingFoundEvent::JavaPart>>& listener);
-    void removeListener(jdouble id);
 
   public:
     // Constructor and static members

@@ -23,9 +23,9 @@ namespace margelo::nitro {
   int32_t JSIConverter<jni::local_ref<margelo::nitro::expopico::account::JPicoLoginStatus>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("error"): return 0;
-      case hashString("success"): return 1;
-      case hashString("cancelled"): return 2;
+      case hashString("success"): return 0;
+      case hashString("cancelled"): return 1;
+      case hashString("error"): return 2;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum PicoLoginStatus - invalid value!");
     }
@@ -33,9 +33,9 @@ namespace margelo::nitro {
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::account::JPicoLoginStatus>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::account::JPicoLoginStatus> value) {
     switch (value->value()) {
-      case 0: return createJSIString<"error">(runtime);
-      case 1: return createJSIString<"success">(runtime);
-      case 2: return createJSIString<"cancelled">(runtime);
+      case 0: return createJSIString<"success">(runtime);
+      case 1: return createJSIString<"cancelled">(runtime);
+      case 2: return createJSIString<"error">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert PicoLoginStatus to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -45,9 +45,9 @@ namespace margelo::nitro {
     if (!value.isString()) return false;
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("error"): return true;
       case hashString("success"): return true;
       case hashString("cancelled"): return true;
+      case hashString("error"): return true;
       default: return false;
     }
   }

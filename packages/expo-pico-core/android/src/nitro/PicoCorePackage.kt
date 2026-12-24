@@ -126,10 +126,8 @@ class PicoCorePackage(private val platform: PicoXRPlatform) : ReactPackage {
             "com.margelo.nitro.expopico.leaderboards.ExpoPicoLeaderboardsOnLoad",
             "com.margelo.nitro.expopico.notifications.ExpoPicoNotificationsOnLoad",
             "com.margelo.nitro.expopico.rooms.ExpoPicoRoomsOnLoad",
-            "com.margelo.nitro.expopico.rtc.ExpoPicoRtcOnLoad",
             "com.margelo.nitro.expopico.social.ExpoPicoSocialOnLoad",
             "com.margelo.nitro.expopico.spatial.ExpoPicoSpatialOnLoad",
-            "com.margelo.nitro.expopico.storage.ExpoPicoStorageOnLoad",
             "com.margelo.nitro.expopico.subscription.ExpoPicoSubscriptionOnLoad",
         )
     }

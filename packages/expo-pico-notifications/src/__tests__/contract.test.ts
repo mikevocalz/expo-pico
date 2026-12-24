@@ -21,7 +21,6 @@ runPackageContractTests({
     'unregisterForPushNotifications',
   ],
   listenerMethods: ['addPushMessageListener', 'addPushRevocationListener'],
-  seamMethods: [],
 });
 
 describe('getNotificationPermissionStatus default', () => {
