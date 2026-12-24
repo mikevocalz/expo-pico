@@ -1,9 +1,7 @@
 // Haptics wrapper. Maps semantic feedback names to durations/amplitudes
-// so call sites don't reach for raw millisecond values. No-ops cleanly
-// when expo-pico-core's haptic bridge can't reach the Pico Native SDK's
-// PXR_Plugin.UPxr_VibrateController.
-
-import { getPicoCapabilities } from './picoCapabilities';
+// so call sites don't reach for raw millisecond values. No-ops when
+// @expo-pico/core reports that a pulse cannot be attempted: outside the
+// immersive scene, or on a Viro renderer build without the haptic call.
 
 export type HapticHand = 'left' | 'right' | 'both';
 
@@ -22,32 +20,24 @@ const PATTERNS: Record<string, HapticPattern> = {
   drop: { amplitude: 0.5, durationMs: 50 },
 };
 
-let warned = false;
-function warnOnce() {
-  if (warned) return;
-  warned = true;
-
-  console.warn(
-    '[pico] haptics: bridge unavailable (legacy PVR PXR_Plugin not on classpath). ' +
-      'Haptics rides the legacy PICO Platform SDK 3.x AAR — distinct from the ' +
-      'modern PPS Maven artifacts. Calls will no-op. Drop the legacy AAR ' +
-      '(com.pvr.platform:platform-sdk:3.2.0) into vendor/pico-sdk/ or ' +
-      'android/app/libs/ and rebuild.'
-  );
+// Read on every pulse. The answer changes as the app enters and leaves the
+// immersive scene, so the boot-time snapshot in picoCapabilities would pin it
+// to whatever the 2D panel reported.
+function isAvailable(): boolean {
+  try {
+    return require('@expo-pico/core').isHapticsAvailable?.() === true;
+  } catch {
+    return false;
+  }
 }
 
 async function pulse(hand: HapticHand, p: HapticPattern): Promise<void> {
-  if (!getPicoCapabilities().haptics) {
-    warnOnce();
-    return;
-  }
+  if (!isAvailable()) return;
   try {
-    const core = require('@expo-pico/core');
-    await core.pulseHaptic?.(hand, p.amplitude, p.durationMs);
+    await require('@expo-pico/core').pulseHaptic(hand, p.amplitude, p.durationMs);
   } catch {
-    // bridge rejected — likely SDK absent. Swallow silently after the
-    // boot-time warning; we don't want haptic failures to bubble into
-    // app code.
+    // The immersive view can go away between the check and the call. Haptic
+    // failures must not bubble into app code.
   }
 }
 
@@ -59,5 +49,5 @@ export const haptics = {
   drop: (hand: HapticHand = 'both') => pulse(hand, PATTERNS.drop),
   pulse: (hand: HapticHand, amplitude: number, durationMs: number) =>
     pulse(hand, { amplitude, durationMs }),
-  isAvailable: () => getPicoCapabilities().haptics,
+  isAvailable,
 };
