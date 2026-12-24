@@ -91,9 +91,9 @@ async function setupPush() {
 
   // Register with the PICO push service; returns a PICO-specific token.
   const token = await registerForPushNotifications();
-  console.log('PICO push token:', token.value);
+  console.log('PICO push token:', token.token);
 
-  // Send `token.value` to your backend. Your server delivers through
+  // Send `token.token` to your backend. Your server delivers through
   // the PICO Platform push endpoint using the same picoAppId/picoAppKey
   // the app was built with.
   return token;
@@ -109,6 +109,16 @@ async function setupPush() {
 | `getNotificationPermissionStatus()` | Sync snapshot of the current runtime permission grant state.       |
 | `requestPermissions()`              | Prompts the user for `POST_NOTIFICATIONS` (Android 13+ / API 33+). |
 | `registerForPushNotifications()`    | Returns a PICO push token to forward to your backend.              |
+| `unregisterForPushNotifications()`  | Releases the push token.                                           |
+| `addPushMessageListener(fn)`        | Calls `fn` for each incoming push. Returns `{ remove() }`.         |
+| `addPushRevocationListener(fn)`     | Calls `fn` when the server revokes a push. Returns `{ remove() }`. |
+
+`registerForPushNotifications()` passes the PICO app ID to the push service. It
+reads the ID from the `pvr.app.id` manifest meta-data, which `@expo-pico/core`
+writes when `platformService.picoAppId` (or `picoAppId`) is set. Without it the
+call rejects with `INITIALIZATION_FAILED` and a `PICO_APP_ID_MISSING` message
+that names the option. Registration and token delivery have not been verified
+on a headset.
 
 Types: `NotificationToken`, `NotificationPermissionStatus`, `NotificationPermissionResult`.
 
