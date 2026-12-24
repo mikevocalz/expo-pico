@@ -15,6 +15,7 @@ import { City } from './Environment';
 import { showRoom } from './headset';
 import { onArc } from './layout';
 import { At, ScenesButton } from './parts';
+import { useRiveLoader } from './riveLoader';
 import { SceneLoader } from './SceneLoader';
 import { SelectorScene } from './SelectorScene';
 import { useShowcase, type SceneId } from './showcase.store';
@@ -97,6 +98,7 @@ export function ShowcaseScene(): React.JSX.Element {
   );
 
   useEffect(() => showRoom(room), [room]);
+  useRiveLoader();
 
   const lookDown = useRef(createLookDown()).current;
   useEffect(() => lookDown.reset(), [chrome, lookDown]);

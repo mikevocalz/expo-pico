@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "react-native",
+  "cxxNamespace": ["expopico", "virorive"],
+  "apple": {
+    "moduleName": "ViroRive"
+  },
+  "android": {
+    "namespace": ["expopico", "virorive"],
+    "cxxLibName": "ViroRive"
+  },
+  "ignorePaths": ["**/node_modules", "build"]
+}

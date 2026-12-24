@@ -15,7 +15,8 @@
 - `showcase.store.ts` (Zustand) holds the destination. `ShowcaseScene` is the only `ViroScene` and mounts one destination at a time, so leaving a video releases its decoder. Layout, position in the video and volume survive the trip.
 - Each scene is a `React.lazy` import. Its loader stays up until the scene reports it is ready, which for a video is its first playback report or an error.
 - The spatial screen stores only its width. Height is always `width / (16 / 9)`, so no drag can change its shape. The corner opposite the dragged one stays put.
-- Everything runs on the published `@reactvision/react-viro` 3.6.0. No new native code or Expo Module.
+- Everything runs on the published `@reactvision/react-viro` 3.6.0, with no Expo Module added.
+- The loader is a live Rive file. `example/modules/viro-rive`, a Nitro module private to the example, gives the surface of Viro's `AndroidViewTexture` to Rive's Android runtime. A GIF of the same animation stands in when that is not available.
 
 ## What PICO features show, and where
 
@@ -36,5 +37,7 @@ Gaze only focuses. A pinch, trigger or press selects.
 
 ## Consequences
 
+- `viro-rive` compiles against Viro's Android classes and reaches two package-private members, so a Viro update has to rebuild and recheck it.
+- The example APK gains Rive's native runtime.
 - `SpatialWorkspaceScene` and `sceneSurfaces.ts` are gone. The phone preview keeps `InteractiveCubeScene`.
 - Videos come from `EXPO_PUBLIC_MUX_360_PLAYBACK_ID` and `EXPO_PUBLIC_MUX_PLAYLIST`. Without them the scene says which one is missing. These values ship in the app, so only public Mux playback IDs belong there.

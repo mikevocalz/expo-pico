@@ -16,6 +16,7 @@
     "packages/expo-pico-leaderboards",
     "packages/expo-pico-app-kit",
     "packages/expo-pico-template",
+    "example/modules/viro-rive",
     "example"
   ],
   "scripts": {

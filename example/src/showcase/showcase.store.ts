@@ -61,6 +61,8 @@ interface ShowcaseState {
   destination: Destination;
   /** The open scene has something to show, so its loader can go. */
   ready: boolean;
+  /** The Rive loader is live on its material. False shows its GIF. */
+  riveLoader: boolean;
   /** Controls are showing. Hidden leaves only the picture. */
   chrome: boolean;
   /** Bumped by "Try again" after a scene fails, which remounts it. */
@@ -79,6 +81,7 @@ interface ShowcaseState {
 
   open: (destination: Destination) => void;
   setReady: () => void;
+  setRiveLoader: (riveLoader: boolean) => void;
   setChrome: (chrome: boolean) => void;
   retryScene: () => void;
   setTarget: (target: ShowcaseState['target']) => void;
@@ -100,6 +103,7 @@ interface ShowcaseState {
 export const useShowcase = create<ShowcaseState>((set) => ({
   destination: 'selector',
   ready: false,
+  riveLoader: false,
   chrome: true,
   sceneAttempt: 0,
   target: null,
@@ -128,6 +132,7 @@ export const useShowcase = create<ShowcaseState>((set) => ({
       },
     })),
   setReady: () => set({ ready: true }),
+  setRiveLoader: (riveLoader) => set({ riveLoader }),
   setChrome: (chrome) => set({ chrome, viewMenu: false }),
   retryScene: () => set((s) => ({ sceneAttempt: s.sceneAttempt + 1, ready: false })),
   setTarget: (target) => set({ target }),
