@@ -19,7 +19,7 @@ import com.facebook.proguard.annotations.DoNotStrip
 data class SpatialBodyJoint(
   @DoNotStrip
   @Keep
-  val name: String,
+  val name: BodyJointName,
   @DoNotStrip
   @Keep
   val position: SpatialVec3,
@@ -50,7 +50,7 @@ data class SpatialBodyJoint(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(name: String, position: SpatialVec3, rotation: SpatialQuat): SpatialBodyJoint {
+    private fun fromCpp(name: BodyJointName, position: SpatialVec3, rotation: SpatialQuat): SpatialBodyJoint {
       return SpatialBodyJoint(name, position, rotation)
     }
   }

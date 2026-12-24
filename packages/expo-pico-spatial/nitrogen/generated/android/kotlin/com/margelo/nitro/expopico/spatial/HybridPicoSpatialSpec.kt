@@ -47,19 +47,11 @@ abstract class HybridPicoSpatialSpec: HybridObject() {
 
   @get:DoNotStrip
   @get:Keep
-  abstract val eyeGazeAvailable: Boolean
-
-  @get:DoNotStrip
-  @get:Keep
   abstract val sceneMeshAvailable: Boolean
 
   @get:DoNotStrip
   @get:Keep
   abstract val faceTrackingAvailable: Boolean
-
-  @get:DoNotStrip
-  @get:Keep
-  abstract val bodyTrackingAvailable: Boolean
 
   // Methods
   @DoNotStrip
@@ -92,6 +84,10 @@ abstract class HybridPicoSpatialSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun getEyeGazeSupportState(): TrackingSupportState
+
+  @DoNotStrip
+  @Keep
   abstract fun getGazeSnapshot(): Promise<GazePose?>
 
   @DoNotStrip
@@ -112,7 +108,11 @@ abstract class HybridPicoSpatialSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun addBodyListener(listener: Callback<(joints: Array<SpatialBodyJoint>) -> Unit>): Double
+  abstract fun getBodyTrackingSupportState(): TrackingSupportState
+
+  @DoNotStrip
+  @Keep
+  abstract fun addBodyListener(listener: Callback<(joints: Array<SpatialBodyJoint>, timestamp: Double) -> Unit>): Double
 
   @DoNotStrip
   @Keep
