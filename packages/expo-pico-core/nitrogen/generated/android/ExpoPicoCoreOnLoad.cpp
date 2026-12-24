@@ -17,7 +17,6 @@
 #include <ExpoPicoCore/private/JCallback_void_PanelOpenedEvent.hpp>
 #include <ExpoPicoCore/private/JCallback_void_PanelClosedEvent.hpp>
 #include <ExpoPicoCore/private/JHybridPicoRuntimeSpec.hpp>
-#include <ExpoPicoCore/private/JCallback_void_PassthroughLevelEvent.hpp>
 #include <ExpoPicoCore/private/JHybridPicoWindowsSpec.hpp>
 
 namespace margelo::nitro::expopico::picocore {
@@ -32,7 +31,6 @@ namespace margelo::nitro::expopico::picocore {
     margelo::nitro::expopico::picocore::JCallback_void_PanelOpenedEvent::registerNatives();
     margelo::nitro::expopico::picocore::JCallback_void_PanelClosedEvent::registerNatives();
     margelo::nitro::expopico::picocore::JHybridPicoRuntimeSpec::CxxPart::registerNatives();
-    margelo::nitro::expopico::picocore::JCallback_void_PassthroughLevelEvent::registerNatives();
     margelo::nitro::expopico::picocore::JHybridPicoWindowsSpec::CxxPart::registerNatives();
 
     HybridClassRegistry::registerHybridClass("expopico.picocore.PicoAppFunctions", JHybridPicoAppFunctionsSpec::Class::get());

@@ -22,29 +22,24 @@ namespace margelo::nitro::expopico::spatial {
   struct JWindowContainerProperties final : public jni::JavaClass<JWindowContainerProperties> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/spatial/WindowContainerProperties;";
 
-    static jni::local_ref<JWindowContainerProperties> create(jni::alias_ref<JOptional<jni::JDouble>> width, jni::alias_ref<JOptional<jni::JDouble>> height, jni::alias_ref<JOptional<jni::JDouble>> depthOffset, jni::alias_ref<JOptional<jni::JBoolean>> resizable) {
+    static jni::local_ref<JWindowContainerProperties> create(jni::alias_ref<JOptional<jni::JDouble>> widthDp, jni::alias_ref<JOptional<jni::JDouble>> heightDp, jni::alias_ref<JOptional<jni::JBoolean>> minimized) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JWindowContainerProperties(jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JBoolean>>)>("fromCpp");
-      return create(clazz, width, height, depthOffset, resizable);
+      static const auto create = clazz->getStaticMethod<JWindowContainerProperties(jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JBoolean>>)>("fromCpp");
+      return create(clazz, widthDp, heightDp, minimized);
     }
 
-    jni::local_ref<JOptional<jni::JDouble>> getWidth() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("width");
+    jni::local_ref<JOptional<jni::JDouble>> getWidthDp() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("widthDp");
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<jni::JDouble>> getHeight() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("height");
+    jni::local_ref<JOptional<jni::JDouble>> getHeightDp() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("heightDp");
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<jni::JDouble>> getDepthOffset() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("depthOffset");
-      return getFieldValue(field);
-    }
-
-    jni::local_ref<JOptional<jni::JBoolean>> getResizable() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("resizable");
+    jni::local_ref<JOptional<jni::JBoolean>> getMinimized() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("minimized");
       return getFieldValue(field);
     }
   };

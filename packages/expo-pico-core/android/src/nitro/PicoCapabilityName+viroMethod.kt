@@ -12,5 +12,7 @@ internal val PicoCapabilityName.viroMethod: ViroXrMethod?
     when (this) {
       PicoCapabilityName.PASSTHROUGH -> ViroXrMethod.SET_PASSTHROUGH_ENABLED
       PicoCapabilityName.CONTROLLERHAPTICS -> ViroXrMethod.TRIGGER_HAPTIC
+      PicoCapabilityName.HANDTRACKING -> ViroXrMethod.SET_HAND_TRACKING_ENABLED
+      PicoCapabilityName.FOVEATEDRENDERING -> ViroXrMethod.SET_FOVEATION_LEVEL
       else -> null
     }

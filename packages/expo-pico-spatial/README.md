@@ -3,7 +3,7 @@
 [![partial](https://img.shields.io/badge/Spatial_SDK_6-partial-946200?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
-PICO OS 6 WindowContainer support, configuration diagnostics and typed spatial API contracts.
+PICO OS 6 WindowContainers, Full Space, window size, and eye and body tracking over the public PICO Spatial SDK 6.
 
 > Part of the [`expo-pico`](https://github.com/mikevocalz/expo-pico) package family.
 
@@ -11,12 +11,15 @@ PICO OS 6 WindowContainer support, configuration diagnostics and typed spatial A
 
 This package is alpha and Android-only.
 
-- **Implemented:** WindowContainer open/close through the public Spatial SDK 6, with checks for SDK linkage and a compatible spatial platform. Calls return a result with a reason when unavailable.
-- **Implemented diagnostics:** configured starting space/container values, SDK class probes, capability flags and native bridge status. Configured values are not observations of live space transitions.
-- **Implemented, not run on a headset or emulator:** eye gaze and body tracking streams over `com.pico.spatial.tracking:tracking:6.3.4` (`EyeTrackingProvider`, `BodyTrackingProvider`). The code compiles against that artifact and its listener bookkeeping is tested with fakes. No frame has been observed on a device. See [Eye gaze and body tracking](#eye-gaze-and-body-tracking).
-- **Unimplemented:** anchors, changing container properties, full-space transitions, face tracking and scene mesh retrieval/streaming. The native bridge rejects the asynchronous methods with `NOT_IMPLEMENTED` and does not advertise these capabilities. Scene-mesh and face listener registration does not produce frames.
+Every export calls PICO Spatial SDK 6.3.4 (`com.pico.spatial.core:core`, `com.pico.spatial.tracking:tracking`) or reads the runtime. The signatures were read from those artifacts' bytecode and the listener and validation logic is tested with fakes. **Nothing in this package has been run on a headset or emulator.**
 
-Installing an SDK archive or enabling capability declarations does not implement the unfinished APIs. The WindowContainer bridge is independent of those methods.
+- **WindowContainers:** `openWindowContainer` and `closeWindowContainer` register the container name with the SDK and call `SpatialContainerManager`. They return a result with a reason when unavailable.
+- **Full Space:** `requestFullSpace` opens a Stage with `SpatialContainerManager.openStageForResult` and resolves on the OS's answer. `exitFullSpace` closes it. `getSpaceState` reads the live state and `addSpaceStateListener` reports changes. See [Full Space](#full-space).
+- **Window properties:** `setWindowContainerProperties` resizes, minimizes and restores the window hosting the app, checked against the OS size limits. See [Window size](#window-size).
+- **Tracking:** eye gaze and body tracking streams over `EyeTrackingProvider` and `BodyTrackingProvider`. See [Eye gaze and body tracking](#eye-gaze-and-body-tracking).
+- **Diagnostics:** SDK class probes, runtime capability flags, the linked SDK version and native bridge status.
+
+There is no anchor, scene mesh or face tracking API. SDK 6.3.4 has none to call; see [Removed in 3.0.0](#removed-in-300).
 
 ## Install
 
@@ -80,9 +83,63 @@ if (!result.ok) console.warn(result.reason);
 
 The window hosts the current activity's class. `{ ok: true }` means the SDK call returned successfully. The SDK provides no completion signal, so this result does not confirm a visible window. Inspect the headset and `ExpoPicoSpatial` logcat output when validating behavior.
 
+## Full Space
+
+```ts
+import {
+  addSpaceStateListener,
+  exitFullSpace,
+  getSpaceState,
+  requestFullSpace,
+} from '@expo-pico/spatial';
+
+getSpaceState(); // 'shared-space' | 'full-space' | 'unknown', read from the OS on every call
+
+const subscription = addSpaceStateListener((state) => {});
+
+await requestFullSpace(); // resolves when the OS answers Allowed
+await exitFullSpace();
+subscription.remove();
+```
+
+`requestFullSpace()` registers a Stage named `expo-pico-full-space` that hosts the app's current activity and opens it. The Stage is there so the app is in Full Space and tracking data flows. Viro and OpenXR stay the renderer and the immersive path.
+
+It rejects with a `PicoServiceError`:
+
+| `code`                  | When                                                                   |
+| ----------------------- | ---------------------------------------------------------------------- |
+| `PERMISSION_DENIED`     | The OS answered `OpenResult.NotAllowed`.                               |
+| `UNKNOWN`               | The OS answered `OpenResult.Failure`. The message has the result code. |
+| `CANCELLED`             | A newer `requestFullSpace()` replaced this one before the OS answered. |
+| `NOT_SUPPORTED`         | The device is not PICO OS 6.                                           |
+| `INITIALIZATION_FAILED` | There is no foreground activity.                                       |
+| `SERVICE_UNAVAILABLE`   | The native module or the Spatial SDK is missing (`enableSpatialSdk`).  |
+
+Two limits come from the SDK. It reports the result only when its framework call returns, and swallows a failure of that call, so the promise can stay pending. And it has no space-state callback: `addSpaceStateListener` re-reads the state after `requestFullSpace`, after `exitFullSpace`, and on each state event of the Stage this package opened, and calls you when the value changed. A change from anywhere else shows in `getSpaceState()` only.
+
+`exitFullSpace()` closes the Stage `requestFullSpace()` opened. For a Full Space the app entered another way the SDK returns false and the call rejects with `UNKNOWN`.
+
+## Window size
+
+```ts
+import { getWindowContainerConstraints, setWindowContainerProperties } from '@expo-pico/spatial';
+
+const limits = getWindowContainerConstraints();
+// { minWidthDp, maxWidthDp, minHeightDp, maxHeightDp } | null
+
+await setWindowContainerProperties({ widthDp: 960, heightDp: 720 });
+await setWindowContainerProperties({ minimized: true }); // Full Space only
+```
+
+The call acts on the WindowContainer hosting the app's current activity. `widthDp` and `heightDp` go together, have to be whole numbers, and are checked against `getWindowContainerConstraints()` before `SpatialContainerManager.resizeWindowContainer` runs; anything else rejects with `INVALID_ARGUMENT`. The SDK keeps the window's depth. The limits come from the framework in dp; the SDK does not state the unit of the resize call, and this package passes the same numbers.
+
+`minimized` calls `minimizeWindowContainerById` or `restoreWindowContainerById`. The SDK only does that while a Stage is open, so outside Full Space the call rejects with `NOT_SUPPORTED`.
+
+The SDK finds the window through its own container table. When it holds no entry for the activity the call rejects with `NOT_FOUND` and `getWindowContainerConstraints()` returns `null`.
+
 ## Eye gaze and body tracking
 
-Both streams need `enableSpatialSdk: true`, a pico or dual build, PICO OS 6 and the app in Full Space. `requestFullSpace()` is not implemented here, so the app has to start in Full Space (`spatialMode` in the core plugin). Eye tracking also needs the runtime permission `com.picovr.permission.EYE_TRACKING`: declare it with the core plugin's `eyeTracking` option and request it from the user. Body tracking needs PICO Motion Trackers in Body Tracking mode.
+Both streams need `enableSpatialSdk: true`, a pico or dual build, PICO OS 6 and the app in Full Space. While `getEyeGazeSupportState()` is `not-in-full-space`, call [`requestFullSpace()`](#full-space), or start the app in Full Space with `spatialMode` in the core plugin. Eye tracking also needs the runtime permission `com.picovr.permission.EYE_TRACKING`: declare it with the core plugin's `eyeTracking` option and request it from the user. Body tracking needs PICO Motion Trackers in Body Tracking mode.
 
 ```ts
 import {
@@ -115,37 +172,55 @@ Poses are in the coordinate system of the current Stage. `GazePose.direction` is
 
 ## API
 
-| Function                                                    | Current behavior                                                                                                                                 |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `getSpaceState()`                                           | Configured starting space: `shared-space`, `full-space` or `unknown`; not a live transition query.                                               |
-| `getContainerType()`                                        | Configured container type, or `none`; not a live window query.                                                                                   |
-| `getSpatialCapabilities()`                                  | False for unfinished spatial/tracking methods; reports SDK availability separately.                                                              |
-| `getSpatialSdkVersion()`                                    | Compatibility presence marker `"present"` when the SDK 6 bridge classes are linked, otherwise `null`. It does not report a semantic SDK version. |
-| `getSpatialSdkProbe()`                                      | SDK class presence by stable diagnostic name. Class presence does not imply method support.                                                      |
-| `getLayoutBridgeStatus()`                                   | `sdkLinked`, `spatialPlatform`, `reason` and `lastError`. Use this before WindowContainer calls.                                                 |
-| `openWindowContainer(id, options?)`                         | Calls the SDK 6 bridge, returning `{ ok: true }` or `{ ok: false, reason }`.                                                                     |
-| `closeWindowContainer(id, options?)`                        | Closes the window with the same id/tag through the SDK 6 bridge.                                                                                 |
-| `createSpatialAnchor(pose)`                                 | Rejects with `NOT_IMPLEMENTED` in this release.                                                                                                  |
-| `setWindowContainerProperties(props)`                       | Rejects with `NOT_IMPLEMENTED` in this release.                                                                                                  |
-| `requestFullSpace()`                                        | Rejects with `NOT_IMPLEMENTED` in this release.                                                                                                  |
-| `getSceneMesh()`                                            | Rejects with `NOT_IMPLEMENTED` in this release.                                                                                                  |
-| `getEyeGazeSupportState()`, `getBodyTrackingSupportState()` | The SDK provider's support state, or why it could not be asked.                                                                                  |
-| `isEyeGazeAvailable()`, `isBodyTrackingAvailable()`         | True when the matching support state is `supported`.                                                                                             |
-| `addGazeListener(cb)`, `addBodyListener(cb)`                | Start the provider on the first listener and return a removable subscription. Not run on a headset.                                              |
-| `getGazeSnapshot()`                                         | Latest gaze frame, `null` before the first one or without the native module; rejects with `TrackingUnavailableError` when not `supported`.       |
-| Scene-mesh and face listener APIs                           | Return removable subscriptions; native frame delivery is not implemented.                                                                        |
+| Function                                                    | Behavior                                                                                                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `getSpaceState()`                                           | Live `ContextExt.getSelfSpaceState`: `shared-space`, `full-space` or `unknown`.                                                            |
+| `addSpaceStateListener(cb)`                                 | Reports space-state changes seen after this package's own calls and its Stage's events. Returns a removable subscription.                  |
+| `requestFullSpace()`, `exitFullSpace()`                     | Open and close this package's Stage. See [Full Space](#full-space).                                                                        |
+| `getContainerType()`                                        | The container mode the app was built with, or `none`. A build setting, not a live query.                                                   |
+| `getSpatialCapabilities()`                                  | `spatialSdkAvailable` (SDK classes linked) and `spaceStates` (linked and `SpatialBuild.isSpatialPlatform()`).                              |
+| `getSpatialSdkVersion()`                                    | The linked SDK's `pico.spatial.sdk_version_string` manifest value, for example `6.3.4`, or `null`.                                         |
+| `getSpatialSdkProbe()`                                      | SDK class presence by stable diagnostic name. Class presence does not imply method support.                                                |
+| `getLayoutBridgeStatus()`                                   | `sdkLinked`, `spatialPlatform`, `reason` and `lastError`. Use this before WindowContainer calls.                                           |
+| `openWindowContainer(id, options?)`                         | Registers and opens the container, returning `{ ok: true }` or `{ ok: false, reason }`.                                                    |
+| `closeWindowContainer(id, options?)`                        | Closes the window with the same id/tag.                                                                                                    |
+| `getWindowContainerConstraints()`                           | OS size limits for the app's window in dp, or `null`.                                                                                      |
+| `setWindowContainerProperties(props)`                       | Resize, minimize or restore the app's window. See [Window size](#window-size).                                                             |
+| `getEyeGazeSupportState()`, `getBodyTrackingSupportState()` | The SDK provider's support state, or why it could not be asked.                                                                            |
+| `isEyeGazeAvailable()`, `isBodyTrackingAvailable()`         | True when the matching support state is `supported`.                                                                                       |
+| `addGazeListener(cb)`, `addBodyListener(cb)`                | Start the provider on the first listener and return a removable subscription.                                                              |
+| `getGazeSnapshot()`                                         | Latest gaze frame, `null` before the first one or without the native module; rejects with `TrackingUnavailableError` when not `supported`. |
 
-When the native module itself is absent, the throwing asynchronous wrappers retain `SERVICE_UNAVAILABLE`. This differs from an installed module whose method rejects with `NOT_IMPLEMENTED`.
+When the native module itself is absent, the asynchronous wrappers reject with `SERVICE_UNAVAILABLE`, the getters return `unknown`, `none`, `null` or all-false, and listeners return a subscription that never fires.
 
-Types include `PicoSpaceState`, `PicoContainerType`, `SpatialCapabilities`, `SpatialPose`, `SpatialAnchorHandle`, `WindowContainerProperties`, `WindowContainerResult`, `PicoSpatialLayoutBridgeStatus`, `TrackingSupportState`, `GazePose`, `BodyJoint` and `BodyJointName`.
+Types include `PicoSpaceState`, `PicoContainerType`, `SpatialCapabilities`, `WindowContainerProperties`, `WindowContainerConstraints`, `WindowContainerResult`, `PicoSpatialLayoutBridgeStatus`, `TrackingSupportState`, `GazePose`, `BodyJoint` and `BodyJointName`.
+
+The plugin options `anchorPersistence` and `sceneMeshEnabled` only write `<uses-feature>` entries to the manifest. No API in this package depends on them.
+
+## Removed in 3.0.0
+
+These exports had no native code behind them. The 6.3.4 `core`, `foundation` and `tracking` artifacts were searched class by class for face, blend-shape, mesh, plane, scene, anchor and persistence APIs. The tracking artifact has `body`, `controller`, `eye`, `hand`, `hmd` and `motion` packages only, and the matches in `core` are rendering classes (`MeshResource`, `AnchorEntity`, `BlendShapeControllerComponent`).
+
+| Removed                                                                                                     | Use instead                                                                                      |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `createSpatialAnchor`, `SpatialAnchorHandle`, `SpatialPose`                                                 | Nothing in this package. It always rejected.                                                     |
+| `getSceneMesh`, `addSceneMeshUpdateListener`, `isSceneMeshAvailable`, `SceneMesh`, `SceneMeshRaw`           | Nothing in this package. The call rejected and the listener never fired.                         |
+| `addFaceListener`, `isFaceTrackingAvailable`, `FaceBlendShapes`                                             | Nothing in this package. The listener never fired.                                               |
+| `SpatialCapabilities.spatialAnchors`, `sceneUnderstanding`, `passthrough`, `handTracking`                   | They were hard-coded `false`. Hand tracking and passthrough are `@expo-pico/core` settings.      |
+| `WindowContainerProperties.width`, `height`, `depthOffset`, `resizable`                                     | `widthDp` and `heightDp`. The SDK has no runtime setter for depth offset or resizability.        |
+| `ExpoPicoSpatialModuleInterface`, `ExpoPicoSceneMeshModuleInterface`, `ExpoPicoFaceTrackingModuleInterface` | Unused leftovers from the Expo Modules bridge.                                                   |
+| `getSpatialSdkVersion()` returning `"present"`                                                              | It now returns the version string.                                                               |
+| `getSpaceState()` returning the configured `spatialMode`                                                    | It now returns the live state. `getSpatialMode()` in `@expo-pico/core` has the configured value. |
+
+If PICO's OpenXR runtime offers anchors, scene meshes or face tracking as extensions, the Viro/OpenXR immersive path is where an app would reach them. This repository does not bind them.
 
 ## Native dependencies and diagnostics
 
-The WindowContainer bridge uses the public Spatial SDK 6 core and foundation libraries, and the tracking streams use its tracking library. They are optional runtime dependencies enabled by this package's plugin. This is separate from PICO Platform Services (PPS); installing an account or purchases package does not enable spatial windows.
+Containers, Full Space and window properties use the public Spatial SDK 6 core and foundation libraries, and the tracking streams use its tracking library. They are optional runtime dependencies enabled by this package's plugin. This is separate from PICO Platform Services (PPS); installing an account or purchases package does not enable spatial windows.
 
 - `sdkLinked: false`: enable the spatial plugin's `enableSpatialSdk` option and rebuild the PICO flavor. Check Gradle dependency-resolution errors if needed.
 - `sdkLinked: true`, `spatialPlatform: false`: the SDK classes are present, but the device cannot run the OS 6 bridge. Read `reason` for the platform result.
-- `NOT_IMPLEMENTED` from an anchor, transition or scene method: native wiring is unfinished. Reinstalling SDKs or changing manifest flags will not enable it.
+- `getSpaceState()` is `unknown` on a PICO OS 6 headset: read `getLayoutBridgeStatus().lastError` and the `ExpoPicoSpatial` logcat tag.
 
 ## Links
 

@@ -1,5 +1,5 @@
 /**
- * Finds platform-service surface that cannot do what its name says: a method
+ * Finds platform-service and spatial surface that cannot do what its name says: a method
  * that rejects with `NOT_IMPLEMENTED` / `NOT_IN_PPS_1_0`, or a listener that
  * hands back `NULL_SUBSCRIPTION` without ever subscribing.
  *
@@ -8,11 +8,11 @@
  */
 
 /**
- * Packages held to the rule. `core` and `spatial` still carry unimplemented
- * XR paths and are out of scope until their own work lands; add a package here
- * once its surface is clean.
+ * Packages held to the rule: `core`, the platform-service packages and
+ * `spatial`. Add a package here once its surface is clean.
  */
-export const PPS_SERVICE_PACKAGES = [
+export const GUARDED_PACKAGES = [
+  'core',
   'account',
   'iap',
   'subscription',
@@ -21,19 +21,20 @@ export const PPS_SERVICE_PACKAGES = [
   'social',
   'notifications',
   'rooms',
+  'spatial',
 ];
 
 const REJECTION = /\b(NOT_IMPLEMENTED|NOT_IN_PPS_1_0)\b/;
 const SCOPED_FILE = new RegExp(
-  `^packages/expo-pico-(${PPS_SERVICE_PACKAGES.join('|')})/` +
-    String.raw`(android/src/nitro/.+\.kt|src/.+\.tsx?)$`
+  `^packages/expo-pico-(${GUARDED_PACKAGES.join('|')})/` +
+    String.raw`(android/src/nitro/.+\.(kt|java)|src/.+\.tsx?)$`
 );
 
 function stripComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 }
 
-/** True for the Kotlin and TypeScript sources the rule covers. Tests are not. */
+/** True for the Kotlin, Java and TypeScript sources the rule covers. Tests are not. */
 export function isUnbackedSurfaceScope(rel) {
   const path = rel.split('\\').join('/');
   if (path.includes('__tests__') || path.includes('__jest_stubs__')) return false;

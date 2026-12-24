@@ -5,8 +5,8 @@
 
 Passthrough and controller haptics in `@expo-pico/core` now call the Viro renderer's OpenXR view (`com.viro.core.ViroViewOpenXR`) in the immersive activity. They used to reject with `NOT_IMPLEMENTED`.
 
-- `setPassthrough()`, `capabilities.display.setPassthroughEnabled()` and `PicoRuntime.setPassthroughLevel()` work with the `@reactvision/react-viro` 3.5.0 renderer and the `mikevocalz/virocore` fork.
-- `pulseHaptic()` and `capabilities.controllers.triggerHaptic()` work with the `mikevocalz/virocore` fork. The 3.5.0 renderer has no `ViroViewOpenXR.triggerHaptic`, so they reject there.
+- `setPassthrough()`, `capabilities.display.setPassthroughEnabled()` and `PicoRuntime.setPassthroughLevel()` work with the `@reactvision/react-viro` 3.6.0 renderer and the `mikevocalz/virocore` fork.
+- `pulseHaptic()` and `capabilities.controllers.triggerHaptic()` work with the `mikevocalz/virocore` fork. The 3.6.0 renderer has no `ViroViewOpenXR.triggerHaptic`, so they reject there.
 - Not run on a headset yet. The reflection lookup and the haptic argument mapping are covered by JVM tests against fake view classes.
 
 Behaviour changes to check in your app:

@@ -279,7 +279,7 @@ class HybridPicoCore : HybridPicoCoreSpec() {
     }
     val sdkClass = name.sdkClass
     // A Viro-backed capability needs the method, not only the class: the
-    // @reactvision/react-viro 3.5.0 view has no triggerHaptic.
+    // @reactvision/react-viro 3.6.0 view has no triggerHaptic or setFoveationLevel.
     val sdkAvailable = name.viroMethod?.let { ViroXrSession.has(it) }
       ?: sdkClass?.let { PicoDevice.classPresent(it) }
       ?: true
@@ -316,7 +316,6 @@ class HybridPicoCore : HybridPicoCoreSpec() {
      */
     val PicoCapabilityName.sdkClass: String?
       get() = when (this) {
-        PicoCapabilityName.HANDTRACKING,
         PicoCapabilityName.EYETRACKING,
         PicoCapabilityName.FACETRACKING,
         PicoCapabilityName.BODYTRACKING,
@@ -326,10 +325,11 @@ class HybridPicoCore : HybridPicoCoreSpec() {
         PicoCapabilityName.MOTIONTRACKER,
         PicoCapabilityName.PICOSENSECONTROLLER -> "com.picovr.picovrlib.PXR_Plugin"
         PicoCapabilityName.CONTROLLERHAPTICS,
-        PicoCapabilityName.PASSTHROUGH -> ViroXrSession.VIEW_CLASS_NAME
+        PicoCapabilityName.PASSTHROUGH,
+        PicoCapabilityName.HANDTRACKING,
+        PicoCapabilityName.FOVEATEDRENDERING -> ViroXrSession.VIEW_CLASS_NAME
         PicoCapabilityName.ENTITLEMENTCHECK -> "com.pico.pps.sdk.entitlement.PicoEntitlementClient"
         PicoCapabilityName.SPATIALAUDIO,
-        PicoCapabilityName.FOVEATEDRENDERING,
         PicoCapabilityName.HIGHSAMPLINGRATESENSORS,
         PicoCapabilityName.OPENXRLOADER,
         PicoCapabilityName.DEVELOPERTOOLS -> null

@@ -13,7 +13,7 @@ import {
 import type { ResolvedPicoOptions } from './types';
 import { insertImportAfterPackage, insertLinesAfter } from './util/insertLinesHelper';
 
-// Public Viro 3.5.0 generates the old Fabric flag even under RN 0.89.
+// Public Viro 3.6.0 still generates the old Fabric flag, even under RN 0.89.
 // Limit migration to its known delegate call and leave custom activities intact.
 export function updateViroDelegate(source: string): string {
   const legacy = 'DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)';

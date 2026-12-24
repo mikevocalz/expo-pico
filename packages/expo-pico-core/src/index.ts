@@ -1,5 +1,4 @@
 import 'react-native-nitro-modules';
-import { NULL_SUBSCRIPTION, type Subscription } from './subscription';
 
 import type { PicoRuntime } from './PicoRuntime.nitro';
 
@@ -13,7 +12,6 @@ import type {
   PicoTargetProfileRuntime,
   PicoXRMode,
   HapticHand,
-  PassthroughLevelEvent,
 } from './types';
 
 export type {
@@ -25,10 +23,7 @@ export type {
   HapticHand,
   PicoPlatformSdkProbe,
   ExpoPicoModuleInterface,
-  PassthroughLevelEvent,
 } from './types';
-
-export type { Subscription };
 
 // ─── Controller haptics + passthrough ───────────────────────────────────────
 // Both were separate native modules under Expo Modules (ExpoPicoHaptics,
@@ -49,7 +44,7 @@ function runtime(): PicoRuntime | null {
  *
  * Works inside the immersive scene, on a build whose Viro renderer has
  * `ViroViewOpenXR.triggerHaptic` (the mikevocalz/virocore fork; the
- * @reactvision/react-viro 3.5.0 renderer does not). The rejection message
+ * @reactvision/react-viro 3.6.0 renderer does not). The rejection message
  * starts with `SERVICE_UNAVAILABLE:` when no immersive Viro view exists,
  * `NOT_SUPPORTED:` when the renderer build lacks the call, and
  * `INVALID_ARGUMENT:` for a `durationMs` that is not above 0.
@@ -80,29 +75,12 @@ export function isHapticsAvailable(): boolean {
 }
 
 /**
- * Adds a listener for physical PICO passthrough dial events.
- *
- * On PICO 4 / PICO 4 Ultra the hardware transparency dial fires this callback
- * whenever the user turns it, with `{ level: 0.0-1.0, enabled: boolean }`.
- * Drive a `passthroughTransparency` prop from `level`. Inert on non-PICO
- * devices — the subscription returns but never fires.
- */
-export function addPassthroughDialListener(
-  cb: (event: PassthroughLevelEvent) => void
-): Subscription {
-  const r = runtime();
-  if (!r?.passthroughAvailable) return NULL_SUBSCRIPTION;
-  const id = r.addPassthroughDialListener(cb);
-  return { remove: () => r.removeListener(id) };
-}
-
-/**
  * Programmatically enable/disable passthrough and set the transparency level.
  *
  * @param enabled true = show the real-world background
  * @param level   0.0 fully virtual - 1.0 fully real-world. Defaults to 1.
  *
- * Works inside the immersive scene, with the @reactvision/react-viro 3.5.0
+ * Works inside the immersive scene, with the @reactvision/react-viro 3.6.0
  * renderer and the mikevocalz/virocore fork. The rejection message starts with
  * `SERVICE_UNAVAILABLE:` when no immersive Viro view exists and
  * `NOT_SUPPORTED:` when the renderer build lacks the call.
@@ -203,8 +181,8 @@ export function hasIapIdentity(): boolean {
  * True when any PICO Platform SDK class resolves on the classpath at
  * runtime. Reflection probe — safer than checking for a
  * specific class name because the broad probe covers every known
- * entry point (account, IAP, notifications, RTC, achievements,
- * leaderboards, rooms, social, storage, subscription).
+ * entry point (account, IAP, notifications, achievements,
+ * leaderboards, rooms, social, subscription).
  *
  * Sibling packages can short-circuit here before attempting their own
  * per-surface probe — if this is `false`, no PICO Platform SDK
@@ -246,10 +224,8 @@ export async function getPlatformSdkProbe(): Promise<import('./types').PicoPlatf
     leaderboards: probe.leaderboards ?? false,
     rooms: probe.rooms ?? false,
     social: probe.social ?? false,
-    storage: probe.storage ?? false,
     subscription: probe.subscription ?? false,
     notifications: probe.notifications ?? false,
-    rtc: probe.rtc ?? false,
   };
 }
 
@@ -297,9 +273,8 @@ export type {
   PicoDiagnosticsReport,
 } from './types';
 
-// Capability runtime surface (declared flags + per-capability
-// async APIs covering display, tracking, spatial, controllers, sensors,
-// and spatial audio).
+// Capability runtime surface: declared flags, the capability snapshot, and
+// the display, hand tracking, controller haptics and sensor calls.
 export {
   capabilities,
   getDeclaredCapabilities,
@@ -308,30 +283,16 @@ export {
   getCapabilitySnapshot,
   isCapabilityAvailable,
   display,
-  eye,
-  face,
-  body,
   hand,
-  boundary,
-  scene,
   controllers,
-  motionTracker,
   sensors,
-  spatialAudio,
 } from './capabilities';
 export type {
-  PicoBodyJoint,
   PicoCapabilityName,
   PicoCapabilitySnapshotEntry,
-  PicoController,
   PicoDeclaredCapabilities,
-  PicoDetectedPlane,
-  PicoEyePose,
   PicoFoveationLevel,
-  PicoHandPose,
-  PicoHandPoseSide,
   PicoHighRateSensor,
-  PicoMotionTracker,
 } from './types';
 
 export { getPicoOsVersion, isPicoOsVersionAtLeast } from './osVersion';

@@ -6,7 +6,6 @@
 ///
 
 #include <ExpoPicoSpatial/private/JHybridPicoSpatialSpec.hpp>
-#include <ExpoPicoSpatial/private/JPicoSpaceState.hpp>
 #include <ExpoPicoSpatial/private/JPicoContainerType.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
@@ -17,19 +16,17 @@
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+Map.hpp>
 #include <NitroModules/JSIConverter+JMap.hpp>
-#include <ExpoPicoSpatial/private/JSpatialAnchorResult.hpp>
+#include <ExpoPicoSpatial/private/JPicoSpaceState.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <ExpoPicoSpatial/private/JSpatialLayoutBridgeStatus.hpp>
+#include <ExpoPicoSpatial/private/JWindowContainerConstraints.hpp>
 #include <ExpoPicoSpatial/private/JTrackingSupportState.hpp>
 #include <ExpoPicoSpatial/private/JGazePose.hpp>
-#include <ExpoPicoSpatial/private/JSceneMeshRaw.hpp>
-#include <ExpoPicoSpatial/private/JSpatialPose.hpp>
+#include <ExpoPicoSpatial/private/JCallback_void_PicoSpaceState.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <ExpoPicoSpatial/private/JWindowContainerProperties.hpp>
 #include <ExpoPicoSpatial/private/JCallback_void_GazePose.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
-#include <ExpoPicoSpatial/private/JCallback_void_SceneMeshRaw.hpp>
-#include <ExpoPicoSpatial/private/JCallback_void_std__unordered_map_std__string__double_.hpp>
 #include <ExpoPicoSpatial/private/JCallback_void_std__vector_SpatialBodyJoint__double.hpp>
 #include <ExpoPicoSpatial/private/JSpatialBodyJoint.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
@@ -49,25 +46,22 @@ namespace margelo::nitro::expopico::spatial {
 
   const std::shared_ptr<const HybridClass>& JHybridPicoSpatialSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
-      clazz.registerHybridProperty("spaceState", &JHybridPicoSpatialSpec::getSpaceState);
       clazz.registerHybridProperty("containerType", &JHybridPicoSpatialSpec::getContainerType);
       clazz.registerHybridProperty("spatialSdkVersion", &JHybridPicoSpatialSpec::getSpatialSdkVersion);
       clazz.registerHybridProperty("capabilities", &JHybridPicoSpatialSpec::getCapabilities);
-      clazz.registerHybridProperty("sceneMeshAvailable", &JHybridPicoSpatialSpec::getSceneMeshAvailable);
-      clazz.registerHybridProperty("faceTrackingAvailable", &JHybridPicoSpatialSpec::getFaceTrackingAvailable);
       clazz.registerHybridMethod("getSpatialSdkProbe", &JHybridPicoSpatialSpec::getSpatialSdkProbe);
-      clazz.registerHybridMethod("createSpatialAnchor", &JHybridPicoSpatialSpec::createSpatialAnchor);
-      clazz.registerHybridMethod("setWindowContainerProperties", &JHybridPicoSpatialSpec::setWindowContainerProperties);
+      clazz.registerHybridMethod("getSpaceState", &JHybridPicoSpatialSpec::getSpaceState);
+      clazz.registerHybridMethod("addSpaceStateListener", &JHybridPicoSpatialSpec::addSpaceStateListener);
       clazz.registerHybridMethod("requestFullSpace", &JHybridPicoSpatialSpec::requestFullSpace);
+      clazz.registerHybridMethod("exitFullSpace", &JHybridPicoSpatialSpec::exitFullSpace);
       clazz.registerHybridMethod("getLayoutBridgeStatus", &JHybridPicoSpatialSpec::getLayoutBridgeStatus);
       clazz.registerHybridMethod("openWindowContainer", &JHybridPicoSpatialSpec::openWindowContainer);
       clazz.registerHybridMethod("closeWindowContainer", &JHybridPicoSpatialSpec::closeWindowContainer);
+      clazz.registerHybridMethod("getWindowContainerConstraints", &JHybridPicoSpatialSpec::getWindowContainerConstraints);
+      clazz.registerHybridMethod("setWindowContainerProperties", &JHybridPicoSpatialSpec::setWindowContainerProperties);
       clazz.registerHybridMethod("getEyeGazeSupportState", &JHybridPicoSpatialSpec::getEyeGazeSupportState);
       clazz.registerHybridMethod("getGazeSnapshot", &JHybridPicoSpatialSpec::getGazeSnapshot);
       clazz.registerHybridMethod("addGazeListener", &JHybridPicoSpatialSpec::addGazeListener);
-      clazz.registerHybridMethod("getSceneMesh", &JHybridPicoSpatialSpec::getSceneMesh);
-      clazz.registerHybridMethod("addSceneMeshUpdateListener", &JHybridPicoSpatialSpec::addSceneMeshUpdateListener);
-      clazz.registerHybridMethod("addFaceListener", &JHybridPicoSpatialSpec::addFaceListener);
       clazz.registerHybridMethod("getBodyTrackingSupportState", &JHybridPicoSpatialSpec::getBodyTrackingSupportState);
       clazz.registerHybridMethod("addBodyListener", &JHybridPicoSpatialSpec::addBodyListener);
       clazz.registerHybridMethod("removeListener", &JHybridPicoSpatialSpec::removeListener);
@@ -110,11 +104,6 @@ namespace margelo::nitro::expopico::spatial {
   }
 
   // Properties
-  jni::local_ref<JPicoSpaceState> JHybridPicoSpatialSpec::getSpaceState() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JPicoSpaceState>()>("getSpaceState");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
   jni::local_ref<JPicoContainerType> JHybridPicoSpatialSpec::getContainerType() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JPicoContainerType>()>("getContainerType");
     auto __result = __method(_javaPart, CxxPart::getClass());
@@ -130,16 +119,6 @@ namespace margelo::nitro::expopico::spatial {
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jboolean JHybridPicoSpatialSpec::getSceneMeshAvailable() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getSceneMeshAvailable");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jboolean JHybridPicoSpatialSpec::getFaceTrackingAvailable() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getFaceTrackingAvailable");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
 
   // Methods
   jni::local_ref<jni::JMap<jni::JString, jni::JBoolean>> JHybridPicoSpatialSpec::getSpatialSdkProbe() {
@@ -147,18 +126,23 @@ namespace margelo::nitro::expopico::spatial {
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JSpatialAnchorResult>>> JHybridPicoSpatialSpec::createSpatialAnchor(const jni::local_ref<JSpatialPose>& pose) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JSpatialAnchorResult>>>(jni::alias_ref<JSpatialPose> /* pose */)>("createSpatialAnchor");
-    auto __result = __method(_javaPart, CxxPart::getClass(), pose);
+  jni::local_ref<JPicoSpaceState> JHybridPicoSpatialSpec::getSpaceState() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JPicoSpaceState>()>("getSpaceState");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoSpatialSpec::setWindowContainerProperties(const jni::local_ref<JWindowContainerProperties>& props) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<JWindowContainerProperties> /* props */)>("setWindowContainerProperties");
-    auto __result = __method(_javaPart, CxxPart::getClass(), props);
+  jdouble JHybridPicoSpatialSpec::addSpaceStateListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_PicoSpaceState::JavaPart>>& listener) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_PicoSpaceState::JavaPart>> /* listener */)>("addSpaceStateListener");
+    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
     return __result;
   }
   jni::local_ref<JTypedPromise<void>> JHybridPicoSpatialSpec::requestFullSpace() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>()>("requestFullSpace");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<void>> JHybridPicoSpatialSpec::exitFullSpace() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>()>("exitFullSpace");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
@@ -177,6 +161,16 @@ namespace margelo::nitro::expopico::spatial {
     auto __result = __method(_javaPart, CxxPart::getClass(), id, tag);
     return __result;
   }
+  jni::local_ref<JOptional<JWindowContainerConstraints>> JHybridPicoSpatialSpec::getWindowContainerConstraints() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JWindowContainerConstraints>>()>("getWindowContainerConstraints");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<void>> JHybridPicoSpatialSpec::setWindowContainerProperties(const jni::local_ref<JWindowContainerProperties>& props) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<JWindowContainerProperties> /* props */)>("setWindowContainerProperties");
+    auto __result = __method(_javaPart, CxxPart::getClass(), props);
+    return __result;
+  }
   jni::local_ref<JTrackingSupportState> JHybridPicoSpatialSpec::getEyeGazeSupportState() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTrackingSupportState>()>("getEyeGazeSupportState");
     auto __result = __method(_javaPart, CxxPart::getClass());
@@ -189,21 +183,6 @@ namespace margelo::nitro::expopico::spatial {
   }
   jdouble JHybridPicoSpatialSpec::addGazeListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_GazePose::JavaPart>>& listener) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_GazePose::JavaPart>> /* listener */)>("addGazeListener");
-    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JSceneMeshRaw>>> JHybridPicoSpatialSpec::getSceneMesh() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JSceneMeshRaw>>>()>("getSceneMesh");
-    auto __result = __method(_javaPart, CxxPart::getClass());
-    return __result;
-  }
-  jdouble JHybridPicoSpatialSpec::addSceneMeshUpdateListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_SceneMeshRaw::JavaPart>>& listener) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_SceneMeshRaw::JavaPart>> /* listener */)>("addSceneMeshUpdateListener");
-    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
-    return __result;
-  }
-  jdouble JHybridPicoSpatialSpec::addFaceListener(const jni::local_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_std__unordered_map_std__string__double_::JavaPart>>& listener) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::expopico::spatial::JCallback_void_std__unordered_map_std__string__double_::JavaPart>> /* listener */)>("addFaceListener");
     auto __result = __method(_javaPart, CxxPart::getClass(), listener);
     return __result;
   }
