@@ -23,7 +23,6 @@ export interface PicoSpatialLayoutReadiness {
      * as soon as the SDK is linked.
      */
     modernSpatialUiRuntimePresent: boolean;
-    legacySpatialRuntimePresent: boolean;
     attachmentPanelRuntimePresent: boolean;
     spatialNavigatorRuntimePresent: boolean;
     /** `SpatialBuild.isSpatialPlatform()` returned true on this device. */

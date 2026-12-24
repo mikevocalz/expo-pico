@@ -29,7 +29,6 @@ function layoutReadinessFromProbe(probe, bridge) {
     const spatialPlatform = bridge?.spatialPlatform === true;
     return {
         modernSpatialUiRuntimePresent: spatialPlatform && probe.spatialUiScope === true,
-        legacySpatialRuntimePresent: probe.legacySpatialAnchors === true,
         attachmentPanelRuntimePresent: spatialPlatform && probe.attachmentPanel === true,
         spatialNavigatorRuntimePresent: spatialPlatform && probe.spatialNavigator === true,
         spatialPlatform,

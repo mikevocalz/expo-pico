@@ -279,13 +279,9 @@ class HybridPicoSpatial : HybridPicoSpatialSpec() {
     // One sequence for every listener kind and every instance, because the
     // bridges are process-wide: an id names one listener.
     private val listenerCounter = AtomicLong(0)
-    const val SPATIAL_SDK_CLASS = "com.picovr.spatial.SpatialAnchorManager"
     const val PXR_PLUGIN_CLASS = "com.picovr.picovrlib.PXR_Plugin"
 
     val SDK_PROBES = mapOf(
-      // Classpath probe for the pre-OS 6 SDK. This package has no anchor API.
-      "legacySpatialAnchors" to SPATIAL_SDK_CLASS,
-
       // Public PICO Spatial SDK 6.x runtime probes. Class presence does not
       // mean the layout bridge is usable; JS reads getLayoutBridgeStatus()
       // for that, so apps never confuse the two.
