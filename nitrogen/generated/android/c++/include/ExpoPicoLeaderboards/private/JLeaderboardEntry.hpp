@@ -11,10 +11,10 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::expopico::leaderboards {
 
@@ -24,10 +24,10 @@ namespace margelo::nitro::expopico::leaderboards {
   struct JLeaderboardEntry final : public jni::JavaClass<JLeaderboardEntry> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/leaderboards/LeaderboardEntry;";
 
-    static jni::local_ref<JLeaderboardEntry> create(jdouble rank, jdouble score, jni::alias_ref<JOptional<jni::JDouble>> supplementaryMetric, jni::alias_ref<JOptional<jni::JString>> extraData, jni::alias_ref<jni::JString> userId, jni::alias_ref<jni::JString> displayName, jboolean isCurrentUser, jdouble updatedAtMs) {
+    static jni::local_ref<JLeaderboardEntry> create(jdouble rank, jdouble score, jni::alias_ref<JOptional<jni::JString>> displayScore, jdouble supplementaryMetric, jni::alias_ref<JOptional<jni::JString>> extraData, jni::alias_ref<JOptional<jni::JString>> userId, jni::alias_ref<JOptional<jni::JString>> displayName, jni::alias_ref<JOptional<jni::JDouble>> updatedAtMs) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JLeaderboardEntry(jdouble, jdouble, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jboolean, jdouble)>("fromCpp");
-      return create(clazz, rank, score, supplementaryMetric, extraData, userId, displayName, isCurrentUser, updatedAtMs);
+      static const auto create = clazz->getStaticMethod<JLeaderboardEntry(jdouble, jdouble, jni::alias_ref<JOptional<jni::JString>>, jdouble, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>)>("fromCpp");
+      return create(clazz, rank, score, displayScore, supplementaryMetric, extraData, userId, displayName, updatedAtMs);
     }
 
     jdouble getRank() const {
@@ -40,8 +40,13 @@ namespace margelo::nitro::expopico::leaderboards {
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<jni::JDouble>> getSupplementaryMetric() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("supplementaryMetric");
+    jni::local_ref<JOptional<jni::JString>> getDisplayScore() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("displayScore");
+      return getFieldValue(field);
+    }
+
+    jdouble getSupplementaryMetric() const {
+      static const auto field = javaClassStatic()->getField<jdouble>("supplementaryMetric");
       return getFieldValue(field);
     }
 
@@ -50,23 +55,18 @@ namespace margelo::nitro::expopico::leaderboards {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getUserId() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("userId");
+    jni::local_ref<JOptional<jni::JString>> getUserId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("userId");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDisplayName() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("displayName");
+    jni::local_ref<JOptional<jni::JString>> getDisplayName() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("displayName");
       return getFieldValue(field);
     }
 
-    jboolean getIsCurrentUser() const {
-      static const auto field = javaClassStatic()->getField<jboolean>("isCurrentUser");
-      return getFieldValue(field);
-    }
-
-    jdouble getUpdatedAtMs() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("updatedAtMs");
+    jni::local_ref<JOptional<jni::JDouble>> getUpdatedAtMs() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("updatedAtMs");
       return getFieldValue(field);
     }
   };

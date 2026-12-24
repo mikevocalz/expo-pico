@@ -24,9 +24,9 @@ plugins: [
 
 ## Requires a signed-in PICO account
 
-`@expo-pico/account` is a runtime prerequisite for this package — entries are written against the signed-in user. It is
-**not** a code-level import, so nothing here fails to compile without it; calls
-simply return no data or `SERVICE_UNAVAILABLE` until a PICO account is connected.
+Scores are written and read for the signed-in player, so sign in with `@expo-pico/account` first. This
+package does not import it. Without a signed-in account PPS fails the call
+and it rejects with the PPS error.
 
 ```bash
 yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/account" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
@@ -89,71 +89,97 @@ import {
   getAllLeaderboards,
   writeScore,
   getEntries,
-  getUserEntry,
+  getEntriesByIds,
 } from '@expo-pico/leaderboards';
+import { getUserProfile } from '@expo-pico/account';
 
 if (isLeaderboardsAvailable()) {
-  // Write a score
-  const result = await writeScore('weekly_high_score', 9500, { forceUpdate: false });
-  console.log('Score updated:', result.didUpdate, 'Rank:', result.newRank);
+  // PPS answers a write with one boolean: whether the board was updated.
+  const didUpdate = await writeScore('weekly_high_score', 9500, { forceUpdate: false });
 
-  // Paginate top entries
   const page = await getEntries('weekly_high_score', {
     filter: 'none',
     startAt: 'top',
     pageSize: 20,
   });
-  console.log('Top entries:', page.items);
 
-  // Fetch next page
   if (page.nextPageToken) {
-    const next = await getEntries('weekly_high_score', { pageToken: page.nextPageToken });
+    const next = await getEntries('weekly_high_score', {
+      startAt: 'top',
+      pageToken: page.nextPageToken,
+    });
   }
 
-  // Get the current user's entry
-  const mine = await getUserEntry('weekly_high_score');
+  // The signed-in player's own row.
+  const { userId } = await getUserProfile();
+  const mine = (await getEntriesByIds('weekly_high_score', [userId])).items[0];
   console.log('My rank:', mine?.rank);
 }
 ```
 
 ## API
 
-| Function                                            | Description                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------------- |
-| `isLeaderboardsAvailable()`                         | Returns `true` on a PICO build with the Leaderboards SDK linked     |
-| `getLeaderboardsSdkVersion()`                       | Returns the PICO Platform SDK version string                        |
-| `getAllLeaderboards()`                              | Lists all leaderboard definitions for the app                       |
-| `getEntries(apiName, options?)`                     | Returns a paginated page of leaderboard entries                     |
-| `getEntriesAfterRank(apiName, afterRank, options?)` | Returns entries starting after the given rank                       |
-| `getUserEntry(apiName)`                             | Returns the current user's entry, or `null` if not on the board     |
-| `writeScore(apiName, score, options?)`              | Writes a score; returns `didUpdate`, `previousScore`, and `newRank` |
+Each function is one `ILeaderboardClient` call from
+`com.pico.pps:platform-service-leaderboard` and returns what that call returned.
 
-### `getEntries` options
+| Function                                            | PPS call                                                        |
+| --------------------------------------------------- | --------------------------------------------------------------- |
+| `isLeaderboardsAvailable()`                         | `LeaderboardClient.getLeaderboardClient(context)` gave a client |
+| `getLeaderboardsSdkVersion()`                       | The pinned service version, `'unavailable'` without the library |
+| `getAllLeaderboards()`                              | `getLeaderboardArray("")`                                       |
+| `getEntries(apiName, options?)`                     | `getEntries(name, pageSize, pageIdx, filter, startAt)`          |
+| `getEntriesByIds(apiName, userIds, options?)`       | `getEntriesByIds(name, pageSize, pageIdx, startAt, userIds)`    |
+| `getEntriesAfterRank(apiName, afterRank, options?)` | `getEntriesAfterRank(name, pageSize, pageIdx, afterRank)`       |
+| `writeScore(apiName, score, options?)`              | `writeEntry`, or `writeEntryWithSupplementaryMetric`            |
 
-| Option     | Values                          | Default                |
-| ---------- | ------------------------------- | ---------------------- |
-| `filter`   | `'none'`, `'friends'`           | `'none'`               |
-| `startAt`  | `'top'`, `'centered-on-viewer'` | `'centered-on-viewer'` |
-| `pageSize` | number                          | `20`                   |
+### Options
 
-`filter: 'viewer-and-friends'` is part of the shared type but PICO has no matching filter, so
-`getEntries` rejects it with an error whose message starts with `UNSUPPORTED_FILTER`. Any other
-unrecognised `filter` or `startAt` string is rejected by Nitro's enum conversion before it
-reaches native code, so it never falls back to the global board.
+| Option      | Applies to                      | Values                                                         | Default                                                                |
+| ----------- | ------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `filter`    | `getEntries`                    | `'none'`, `'friends'`                                          | `'none'`                                                               |
+| `startAt`   | `getEntries`, `getEntriesByIds` | `'top'`, `'centered-on-viewer'`, `'centered-on-viewer-or-top'` | `'centered-on-viewer'` for `getEntries`, `'top'` for `getEntriesByIds` |
+| `pageSize`  | all three reads                 | number                                                         | `20`                                                                   |
+| `pageToken` | all three reads                 | `nextPageToken` of the previous page                           | first page                                                             |
+
+`filter` and `startAt` map to `ppfLeaderboardFilterType` and
+`ppfLeaderboardStartAt`. PPS's third filter, by user id, is `getEntriesByIds`.
 
 ### Pagination
 
-All paginated methods return `PicoPage<T>`:
+The three reads resolve a `LeaderboardEntryPage`:
 
 ```ts
-interface PicoPage<T> {
-  items: T[];
-  nextPageToken: string | null;
+interface LeaderboardEntryPage {
+  items: LeaderboardEntry[];
+  nextPageToken?: string;
   totalCount: number;
 }
 ```
 
-Pass `nextPageToken` as `options.pageToken` in the next call to advance pages.
+`nextPageToken` is present when PPS reports another page. Pass it as
+`options.pageToken`, with the same `filter` and `startAt`, to read that page. A
+`pageToken` that did not come from a previous page rejects with
+`INVALID_ARGUMENT`.
+
+### What an entry and a board carry
+
+`LeaderboardEntry` has the fields of the PPS message: `rank`, `score`,
+`displayScore`, `supplementaryMetric`, `extraData`, `userId`, `displayName` and
+`updatedAtMs`. `Leaderboard` has `apiName`, `id` and the three destination
+fields. PPS sends no title, no sort order and no flag for the signed-in
+player's row, so none of those is exported.
+
+## Removed in 3.0
+
+| Removed                                      | Use instead                                                                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `getUserEntry(apiName)`                      | `getEntriesByIds(apiName, [userId])` with the `userId` from `@expo-pico/account`                                                |
+| `Leaderboard.sortOrder`, `Leaderboard.title` | Keep the order and title you set in the PICO developer console in your app. `destinationDisplayName` is the label PPS does send |
+| `LeaderboardEntry.isCurrentUser`             | Compare `entry.userId` with the account `userId`                                                                                |
+| `LeaderboardEntry.updatedAtMs` as required   | It is optional now, absent when PPS sends no timestamp                                                                          |
+| `filter: 'viewer-and-friends'`               | `'friends'`. PPS has no combined filter                                                                                         |
+| `WriteScoreResult`                           | `writeScore` resolves the boolean PPS answers. Read the new rank with `getEntriesByIds`                                         |
+| `GetEntriesOptions` on `getEntriesAfterRank` | `LeaderboardPageOptions` (`pageSize`, `pageToken`). The call never used `filter` or `startAt`                                   |
 
 ## Native artifacts
 
@@ -171,10 +197,16 @@ for the full artifact list and the two cases that can still duplicate
 
 ## Limitations
 
-- Android only (PICO is an Android platform)
-- New Architecture only (`newArchEnabled: true` required)
-- Requires `expo-pico-core` as a peer dependency
-- Some bridge methods may surface `NOT_IMPLEMENTED` until the corresponding PPS endpoint ships in a future PPS release. The PPS Maven deps themselves resolve automatically on `picoDebug` builds; no AAR drop is required.
+- Android only, and New Architecture only (`newArchEnabled: true`).
+- Requires `expo-pico-core` as a peer dependency.
+- Every exported function calls PPS. On a build without the PPS library (the
+  `mobile` flavor, non-PICO hardware) each rejects with `SERVICE_UNAVAILABLE`.
+- `filter` and `startAt` are read from the PPS native library at call time. If
+  it cannot be loaded the read rejects with `SERVICE_UNAVAILABLE`.
+- `score` and `supplementaryMetric` are sent as 64-bit integers.
+- PPS does not state the unit of an entry's timestamp. `updatedAtMs` reads a
+  value below 1e12 as seconds.
+- Not verified on a headset.
 
 ## Links
 

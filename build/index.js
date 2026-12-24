@@ -4,8 +4,8 @@ exports.isLeaderboardsAvailable = isLeaderboardsAvailable;
 exports.getLeaderboardsSdkVersion = getLeaderboardsSdkVersion;
 exports.getAllLeaderboards = getAllLeaderboards;
 exports.getEntries = getEntries;
+exports.getEntriesByIds = getEntriesByIds;
 exports.getEntriesAfterRank = getEntriesAfterRank;
-exports.getUserEntry = getUserEntry;
 exports.writeScore = writeScore;
 const platform_service_common_1 = require("@expo-pico/platform-service-common");
 const PicoLeaderboards_nitro_1 = require("./PicoLeaderboards.nitro");
@@ -27,15 +27,16 @@ async function getEntries(apiName, options) {
     (0, platform_service_common_1.guardService)(isLeaderboardsAvailable(), PKG, 'getEntries');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getEntries', native().getEntries(apiName, options));
 }
+/** One page of a board, limited to the given PICO open user ids. */
+async function getEntriesByIds(apiName, userIds, options) {
+    (0, platform_service_common_1.guardService)(isLeaderboardsAvailable(), PKG, 'getEntriesByIds');
+    return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getEntriesByIds', native().getEntriesByIds(apiName, userIds, options));
+}
 async function getEntriesAfterRank(apiName, afterRank, options) {
     (0, platform_service_common_1.guardService)(isLeaderboardsAvailable(), PKG, 'getEntriesAfterRank');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getEntriesAfterRank', native().getEntriesAfterRank(apiName, afterRank, options));
 }
-/** The viewer's row on the global board, or undefined if they have no score. */
-async function getUserEntry(apiName) {
-    (0, platform_service_common_1.guardService)(isLeaderboardsAvailable(), PKG, 'getUserEntry');
-    return (0, platform_service_common_1.wrapNativeCall)(PKG, 'getUserEntry', native().getUserEntry(apiName));
-}
+/** Resolves what PPS answers: whether the write updated the board. */
 async function writeScore(apiName, score, options) {
     (0, platform_service_common_1.guardService)(isLeaderboardsAvailable(), PKG, 'writeScore');
     return (0, platform_service_common_1.wrapNativeCall)(PKG, 'writeScore', native().writeScore(apiName, score, options));

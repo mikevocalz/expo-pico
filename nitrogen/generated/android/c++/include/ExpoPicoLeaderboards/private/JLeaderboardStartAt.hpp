@@ -41,6 +41,11 @@ namespace margelo::nitro::expopico::leaderboards {
           static const auto instance_CENTERED_ON_VIEWER = jni::make_global(clazz->getStaticFieldValue(field_CENTERED_ON_VIEWER));
           return instance_CENTERED_ON_VIEWER;
         }
+        case 2: {
+          static const auto field_CENTERED_ON_VIEWER_OR_TOP = clazz->getStaticField<JLeaderboardStartAt>("CENTERED_ON_VIEWER_OR_TOP");
+          static const auto instance_CENTERED_ON_VIEWER_OR_TOP = jni::make_global(clazz->getStaticFieldValue(field_CENTERED_ON_VIEWER_OR_TOP));
+          return instance_CENTERED_ON_VIEWER_OR_TOP;
+        }
         default: [[unlikely]]
           throw std::invalid_argument("Invalid LeaderboardStartAt value: " + std::to_string(value));
       }

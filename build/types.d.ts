@@ -1,2 +1,2 @@
-export type { Leaderboard, LeaderboardEntry, LeaderboardEntryPage, LeaderboardSortOrder, LeaderboardFilter, LeaderboardStartAt, GetEntriesOptions, WriteScoreOptions, WriteScoreResult, } from './PicoLeaderboards.nitro';
+export type { Leaderboard, LeaderboardEntry, LeaderboardEntryPage, LeaderboardFilter, LeaderboardStartAt, LeaderboardPageOptions, GetEntriesOptions, GetEntriesByIdsOptions, WriteScoreOptions, } from './PicoLeaderboards.nitro';
 //# sourceMappingURL=types.d.ts.map

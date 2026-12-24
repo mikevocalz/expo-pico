@@ -13,16 +13,16 @@ target_include_directories(ExpoPicoLeaderboards PRIVATE
 )
 target_sources(ExpoPicoLeaderboards PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/ExpoPicoLeaderboardsOnLoad.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JGetEntriesByIdsOptions.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JGetEntriesOptions.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoLeaderboardsSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLeaderboard.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLeaderboardEntry.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLeaderboardEntryPage.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLeaderboardFilter.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLeaderboardSortOrder.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLeaderboardPageOptions.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLeaderboardStartAt.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JWriteScoreOptions.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JWriteScoreResult.cpp"
 )
 
 find_package(fbjni REQUIRED CONFIG)
