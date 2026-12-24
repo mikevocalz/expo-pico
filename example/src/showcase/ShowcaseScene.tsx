@@ -61,21 +61,24 @@ class SceneBoundary extends Component<{ children: React.ReactNode }, { failed: b
   }
 }
 
+function Opening({ id }: { id: SceneId }): React.JSX.Element {
+  return (
+    <>
+      <SceneLoader scene={id} />
+      <ScenesButton pose={onArc(0, 1.6, 0.72)} distance={1.6} />
+    </>
+  );
+}
+
+/** The loader is the Suspense fallback, then stays until the scene has something to show. */
 function OpenScene({ id }: { id: SceneId }): React.JSX.Element {
   const ready = useShowcase((s) => s.ready);
   const Scene = SCENES[id];
   return (
-    <>
-      <Suspense fallback={null}>
-        <Scene />
-      </Suspense>
-      {!ready && (
-        <>
-          <SceneLoader scene={id} />
-          <ScenesButton pose={onArc(0, 1.6, 0.72)} distance={1.6} />
-        </>
-      )}
-    </>
+    <Suspense fallback={<Opening id={id} />}>
+      <Scene />
+      {!ready && <Opening id={id} />}
+    </Suspense>
   );
 }
 
