@@ -15,8 +15,12 @@ runPackageContractTests({
   api: api as unknown as Record<string, unknown>,
   availabilityMethod: 'isNotificationsAvailable',
   versionMethod: 'getNotificationsSdkVersion',
-  asyncMethods: ['requestPermissions', 'registerForPushNotifications'],
-  listenerMethods: [],
+  asyncMethods: [
+    'requestPermissions',
+    'registerForPushNotifications',
+    'unregisterForPushNotifications',
+  ],
+  listenerMethods: ['addPushMessageListener', 'addPushRevocationListener'],
   seamMethods: [],
 });
 

@@ -59,6 +59,8 @@ internal object PicoPps {
  * 1. `Task` has **three** terminal listeners. Cancel is distinct from
  *    failure, and a Promise left unsettled on cancel leaks the JS-side
  *    `await` forever, so cancel is mapped to a rejection of its own.
+ *    `cancelled` builds that rejection; `purchaseProduct` calls pass
+ *    `PicoPurchaseCancelledException` so JS gets `PURCHASE_CANCELLED`.
  * 2. Success does not mean success. `MatrixResult.isSuccess` is a separate
  *    flag, and `getData()` is null on a failed result, so a "successful"
  *    callback still has to be checked before the payload is read.
@@ -68,6 +70,7 @@ internal object PicoPps {
  */
 internal fun <T, R> Task<T>.bridge(
   label: String,
+  cancelled: (String) -> Throwable = ::PicoCancelledException,
   transform: (T) -> R,
 ): Promise<R> {
   val promise = Promise<R>()
@@ -105,7 +108,7 @@ internal fun <T, R> Task<T>.bridge(
   this.addOnCancelListener(
     object : OnCancelListener {
       override fun onCancel() {
-        promise.reject(PicoCancelledException(label))
+        promise.reject(cancelled(label))
       }
     }
   )

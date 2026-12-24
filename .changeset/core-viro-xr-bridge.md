@@ -1,6 +1,5 @@
 ---
 '@expo-pico/core': minor
-'@expo-pico/platform-service-common': patch
 '@expo-pico/app-kit': patch
 ---
 
@@ -17,7 +16,5 @@ Behaviour changes to check in your app:
 - `pulseHaptic()` and `setPassthrough()` no longer throw `surface not available` before reaching native code. They call native and pass its coded rejection through.
 - Haptic `durationMs` must be a finite number above 0. Other values reject with `INVALID_ARGUMENT:`.
 - `capabilities.display.isPassthroughActive()` resolves the value this package last requested for the live immersive view, or `null` when it has requested none. The renderer has no getter for the composited state.
-
-`@expo-pico/platform-service-common`: `nativeRejectionError()` and `wrapNativeCall()` read any `PicoErrorCode` a native message starts with (after an optional `java.lang.<Exception>: `), where they read `NOT_IMPLEMENTED` only before.
 
 `@expo-pico/app-kit`: `haptics.*` and `haptics.isAvailable()` ask `@expo-pico/core` on every call. They read a boot-time snapshot before, which would stay `false` once availability depends on being in the immersive scene.

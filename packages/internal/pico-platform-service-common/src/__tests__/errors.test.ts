@@ -185,22 +185,46 @@ describe('wrapNativeCall', () => {
 
   it.each([
     [
-      'java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now',
+      'java.lang.IllegalStateException: NOT_IMPLEMENTED: no native implementation',
+      'NOT_IMPLEMENTED',
+    ],
+    ['java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no PPS runtime', 'SERVICE_UNAVAILABLE'],
+    ['java.lang.UnsupportedOperationException: NOT_SUPPORTED: no triggerHaptic', 'NOT_SUPPORTED'],
+    ['java.lang.IllegalArgumentException: INVALID_ARGUMENT: durationMs', 'INVALID_ARGUMENT'],
+    ['java.lang.UnsupportedOperationException: NOT_IN_PPS_1_0: no RTC service', 'NOT_SUPPORTED'],
+    ['java.lang.IllegalArgumentException: UNSUPPORTED_FILTER: viewer-and-friends', 'NOT_SUPPORTED'],
+    [
+      'java.lang.IllegalStateException: PPS_ENUM_UNAVAILABLE: could not read',
       'SERVICE_UNAVAILABLE',
     ],
+    ['com.margelo.nitro.expopico.account.PicoCancelledException: CANCELLED: login', 'CANCELLED'],
     [
-      'java.lang.UnsupportedOperationException: NOT_SUPPORTED: no ViroViewOpenXR.triggerHaptic',
-      'NOT_SUPPORTED',
+      'com.margelo.nitro.expopico.iap.PicoPurchaseCancelledException: PURCHASE_CANCELLED: purchase',
+      'PURCHASE_CANCELLED',
+    ],
+    ['java.lang.IllegalStateException: NOT_SIGNED_IN: no user', 'NOT_SIGNED_IN'],
+    ['java.lang.IllegalArgumentException: UNKNOWN_SKU: no product', 'PRODUCT_NOT_FOUND'],
+    ['java.util.NoSuchElementException: ROOM_NOT_FOUND: no friend in room', 'NOT_FOUND'],
+    [
+      'java.lang.IllegalStateException: NO_CONTEXT: React context not ready',
+      'INITIALIZATION_FAILED',
     ],
     [
-      'java.lang.IllegalArgumentException: INVALID_ARGUMENT: durationMs must be above 0',
-      'INVALID_ARGUMENT',
+      'java.lang.IllegalStateException: NO_ACTIVITY: needs a foreground activity',
+      'INITIALIZATION_FAILED',
     ],
-    ['java.lang.IllegalStateException: NOT_A_PICO_CODE: text', 'UNKNOWN'],
-  ])('reads the error code a native message starts with: %s', async (message, code) => {
+    [
+      'java.lang.IllegalStateException: PICO_APP_ID_MISSING: no pvr.app.id',
+      'INITIALIZATION_FAILED',
+    ],
+    ['NOT_SIGNED_IN: message without a class name', 'NOT_SIGNED_IN'],
+    ['java.lang.IllegalStateException: push registration failed (101): appId is empty!', 'UNKNOWN'],
+    ['java.lang.IllegalStateException: SOME_OTHER_PREFIX: detail', 'UNKNOWN'],
+    ['java.lang.IllegalStateException: constructor: detail', 'UNKNOWN'],
+  ])('maps the native rejection %s to %s', async (message, code) => {
     await expect(
-      wrapNativeCall('@expo-pico/core', 'triggerHaptic', Promise.reject(new Error(message)))
-    ).rejects.toMatchObject({ code });
+      wrapNativeCall('pkg', 'method', Promise.reject(new Error(message)))
+    ).rejects.toMatchObject({ name: 'PicoServiceError', code });
   });
 
   it('keeps a recognized structured code ahead of message classification', async () => {
