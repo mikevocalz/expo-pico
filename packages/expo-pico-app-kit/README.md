@@ -153,6 +153,20 @@ hand-written, unfiltered `fileTree` would remove that guard.
 The wrappers detect the new classes on the classpath via reflection.
 No JS-side change required.
 
+## Removed in 3.0
+
+`getPicoCapabilities()` reported these as `true` on every build, including a
+phone build with no renderer. Nothing probed them.
+
+| Removed from `PicoCapabilities` | Use instead                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `spatialAudio`                  | Nothing to probe. react-viro's `ViroSpatialSound` is a renderer component, available wherever Viro is   |
+| `controllers`                   | `haptics`, or `haptics.isAvailable()` in the immersive scene. For input, react-viro's controller events |
+
+`handTracking` and `passthrough` stay, and now hold the answer of
+`isCapabilityAvailable()` from `@expo-pico/core`. Both are `false` until
+`bootPico()` resolves.
+
 ## Peer deps
 
 - `expo` >=58.0.0 <60.0.0
