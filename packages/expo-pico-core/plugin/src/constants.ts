@@ -11,6 +11,28 @@ export const PICO_MAVEN_REPO = 'https://artifact.bytedance.com/repository/Volcen
  */
 export const DEAD_PICO_MAVEN_REPO = 'https://developer.pico-interactive.com/maven';
 
+/**
+ * `<application>` meta-data the PICO runtime reads to switch a feature on for
+ * the app. Each is written with the value `"1"`.
+ *
+ * Names and value come from the manifest writers in PICO's own SDKs, which
+ * agree on all of them:
+ *   github.com/Pico-Developer/PICO-Unity-OpenXR-SDK  Editor/PICOModifyAndroidManifest.cs
+ *   github.com/Pico-Developer/PICO-Unity-Integration-SDK  Editor/PXR_BuildProcessor.cs
+ * Both write `handtracking` together with the HAND_TRACKING permission, and
+ * `controller` beside it when controllers stay in use; without `controller`
+ * the app is declared hands-only.
+ */
+export const PICO_RUNTIME_META = {
+  HAND_TRACKING: 'handtracking',
+  CONTROLLER: 'controller',
+  EYE_TRACKING: 'picovr.software.eye_tracking',
+  BODY_TRACKING: 'PICO.swift.feature',
+  SPATIAL_ANCHOR: 'enable_spatial_anchor',
+  SCENE_ANCHOR: 'enable_scene_anchor',
+  MESH_ANCHOR: 'enable_mesh_anchor',
+} as const;
+
 export const MANIFEST_META = {
   PICO_APP_ID: 'pvr.app.id',
   /**
