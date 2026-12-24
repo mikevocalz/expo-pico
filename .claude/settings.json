@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "pico-xr": {
+      "source": {
+        "source": "github",
+        "repo": "Pico-Developer/PICO-Intelligent-Plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "pico-general-agentic-tools@pico-xr": true
+  }
+}

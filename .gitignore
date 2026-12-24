@@ -43,8 +43,13 @@ patch-package-error.json
 patch-package-error.json.gz
 
 # Editor and agent state
-.claude/
-.cursor/
+# Project-level agent registration is tracked (docs/PICO-AGENT-SKILLS.md); the rest is local state.
+.claude/*
+!.claude/settings.json
+.cursor/*
+!.cursor/rules/
+.cursor/rules/*
+!.cursor/rules/pico-agent-skills.mdc
 .qodo/
 .vscode/
 .idea/
