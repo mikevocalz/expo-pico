@@ -1,0 +1,13 @@
+<Rive version="1" kind="fragment">
+    <!-- The app sets these. ready plays the exit, still is reduced motion. -->
+    <ViewModel defaultInstanceId="0:905" name="Loader" id="0:900">
+        <ViewModelPropertyColor name="primary" id="0:901"/>
+        <ViewModelPropertyBoolean name="ready" id="0:902"/>
+        <ViewModelPropertyBoolean name="still" id="0:903"/>
+        <ViewModelInstance exports="true" name="Default" id="0:905">
+            <ViewModelInstanceColor propertyValue="FF4FE3FF" viewModelPropertyId="0:901"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:902"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:903"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>
