@@ -19,7 +19,7 @@ import com.facebook.proguard.annotations.DoNotStrip
 data class FriendAndRoom(
   @DoNotStrip
   @Keep
-  val friend: RoomFriend?,
+  val user: RoomFriend?,
   @DoNotStrip
   @Keep
   val room: RoomInfo?
@@ -27,12 +27,12 @@ data class FriendAndRoom(
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is FriendAndRoom) return false
-    return (this.friend == null && other.friend == null || this.friend != null && other.friend != null && this.friend == other.friend)
+    return (this.user == null && other.user == null || this.user != null && other.user != null && this.user == other.user)
       && (this.room == null && other.room == null || this.room != null && other.room != null && this.room == other.room)
   }
 
   override fun hashCode(): Int {
-    var result = (if (this.friend != null) this.friend.hashCode() else 0)
+    var result = (if (this.user != null) this.user.hashCode() else 0)
     result = 31 * result + (if (this.room != null) this.room.hashCode() else 0)
     return result
   }
@@ -45,8 +45,8 @@ data class FriendAndRoom(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(friend: RoomFriend?, room: RoomInfo?): FriendAndRoom {
-      return FriendAndRoom(friend, room)
+    private fun fromCpp(user: RoomFriend?, room: RoomInfo?): FriendAndRoom {
+      return FriendAndRoom(user, room)
     }
   }
 }

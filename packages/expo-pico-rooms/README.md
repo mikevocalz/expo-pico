@@ -54,8 +54,8 @@ while (page.nextCursor) {
   entries.push(...page.entries);
 }
 
-for (const { friend, room } of entries) {
-  if (friend && room) console.log(`${friend.displayName} is in ${room.name ?? room.roomId}`);
+for (const { user, room } of entries) {
+  if (user && room) console.log(`${user.displayName} is in ${room.name ?? room.roomId}`);
 }
 ```
 
@@ -80,7 +80,7 @@ is always present.
 | `isLocked`      | `isLocked`      |                                                 |
 
 `RoomFriend` is `userId` (the PPS `openUid`), `displayName` and `avatarUrl`.
-A `FriendAndRoom` entry has `friend` and `room`, both optional: `room` is
+A `FriendAndRoom` entry has `user` (the friend) and `room`, both optional: `room` is
 absent when the friend is not in a room, and either is absent when PPS sent
 the record without an id.
 

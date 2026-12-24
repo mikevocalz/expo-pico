@@ -17,12 +17,12 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::rooms::JFriendAndRoom> JSIConverter<jni::local_ref<margelo::nitro::expopico::rooms::JFriendAndRoom>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::rooms::JFriendAndRoom::create(JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomFriend>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "friend"))), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomInfo>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "room"))));
+    return margelo::nitro::expopico::rooms::JFriendAndRoom::create(JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomFriend>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "user"))), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomInfo>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "room"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::rooms::JFriendAndRoom>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::rooms::JFriendAndRoom> value) {
     jsi::Object object(runtime);
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "friend"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomFriend>>>::toJSI(runtime, value->getFriend()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "user"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomFriend>>>::toJSI(runtime, value->getUser()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "room"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomInfo>>>::toJSI(runtime, value->getRoom()));
     return object;
   }
@@ -31,7 +31,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomFriend>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "friend"))) && JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomInfo>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "room")));
+    return JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomFriend>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "user"))) && JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::rooms::JRoomInfo>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "room")));
   }
 
 } // namespace margelo::nitro

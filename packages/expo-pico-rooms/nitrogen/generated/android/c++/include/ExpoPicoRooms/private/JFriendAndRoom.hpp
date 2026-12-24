@@ -22,14 +22,14 @@ namespace margelo::nitro::expopico::rooms {
   struct JFriendAndRoom final : public jni::JavaClass<JFriendAndRoom> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/rooms/FriendAndRoom;";
 
-    static jni::local_ref<JFriendAndRoom> create(jni::alias_ref<JOptional<JRoomFriend>> friend, jni::alias_ref<JOptional<JRoomInfo>> room) {
+    static jni::local_ref<JFriendAndRoom> create(jni::alias_ref<JOptional<JRoomFriend>> user, jni::alias_ref<JOptional<JRoomInfo>> room) {
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JFriendAndRoom(jni::alias_ref<JOptional<JRoomFriend>>, jni::alias_ref<JOptional<JRoomInfo>>)>("fromCpp");
-      return create(clazz, friend, room);
+      return create(clazz, user, room);
     }
 
-    jni::local_ref<JOptional<JRoomFriend>> getFriend() const {
-      static const auto field = javaClassStatic()->getField<JOptional<JRoomFriend>>("friend");
+    jni::local_ref<JOptional<JRoomFriend>> getUser() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JRoomFriend>>("user");
       return getFieldValue(field);
     }
 
