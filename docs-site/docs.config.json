@@ -1,0 +1,236 @@
+{
+  "title": "expo-pico",
+  "repo": "mikevocalz/expo-pico",
+  "branch": "main",
+  "index": "docs/README.md",
+  "dashboard": "docs/ACCEPTANCE-DASHBOARD.md",
+  "sections": [
+    {
+      "title": "Getting started",
+      "slug": "getting-started",
+      "pages": [
+        {
+          "slug": "quickstart",
+          "source": "docs/QUICKSTART.md"
+        },
+        {
+          "slug": "install-from-github",
+          "source": "docs/INSTALL-FROM-GITHUB.md",
+          "nav": "Install from GitHub"
+        },
+        {
+          "slug": "faq",
+          "source": "docs/FAQ.md"
+        }
+      ]
+    },
+    {
+      "title": "Guides",
+      "slug": "guides",
+      "pages": [
+        {
+          "slug": "viro-on-pico",
+          "source": "docs/VIRO-PICO-INTEGRATION.md",
+          "nav": "Viro on PICO"
+        },
+        {
+          "slug": "migrating-from-viro",
+          "source": "docs/MIGRATING-FROM-VIRO.md",
+          "nav": "Migrating from Viro"
+        },
+        {
+          "slug": "app-functions",
+          "source": "docs/APP-FUNCTIONS.md"
+        },
+        {
+          "slug": "spatial-layout",
+          "source": "docs/PICO-SPATIAL-LAYOUT-6.md",
+          "nav": "Spatial layout"
+        },
+        {
+          "slug": "nitro-android",
+          "source": "docs/NITRO-ANDROID.md",
+          "nav": "Nitro on Android"
+        },
+        {
+          "slug": "example-app",
+          "source": "docs/EXAMPLE-APP.md"
+        },
+        {
+          "slug": "eas",
+          "source": "docs/EAS.md",
+          "nav": "EAS Build"
+        },
+        {
+          "slug": "entitlement-blocks-launch",
+          "source": "docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md",
+          "nav": "App ID and launch"
+        }
+      ]
+    },
+    {
+      "title": "Packages",
+      "slug": "packages",
+      "pages": [
+        {
+          "slug": "core",
+          "source": "packages/expo-pico-core/README.md",
+          "title": "@expo-pico/core"
+        },
+        {
+          "slug": "spatial",
+          "source": "packages/expo-pico-spatial/README.md",
+          "title": "@expo-pico/spatial"
+        },
+        {
+          "slug": "account",
+          "source": "packages/expo-pico-account/README.md",
+          "title": "@expo-pico/account"
+        },
+        {
+          "slug": "iap",
+          "source": "packages/expo-pico-iap/README.md",
+          "title": "@expo-pico/iap"
+        },
+        {
+          "slug": "subscription",
+          "source": "packages/expo-pico-subscription/README.md",
+          "title": "@expo-pico/subscription"
+        },
+        {
+          "slug": "achievements",
+          "source": "packages/expo-pico-achievements/README.md",
+          "title": "@expo-pico/achievements"
+        },
+        {
+          "slug": "leaderboards",
+          "source": "packages/expo-pico-leaderboards/README.md",
+          "title": "@expo-pico/leaderboards"
+        },
+        {
+          "slug": "social",
+          "source": "packages/expo-pico-social/README.md",
+          "title": "@expo-pico/social"
+        },
+        {
+          "slug": "rooms",
+          "source": "packages/expo-pico-rooms/README.md",
+          "title": "@expo-pico/rooms"
+        },
+        {
+          "slug": "notifications",
+          "source": "packages/expo-pico-notifications/README.md",
+          "title": "@expo-pico/notifications"
+        },
+        {
+          "slug": "app-kit",
+          "source": "packages/expo-pico-app-kit/README.md",
+          "title": "@expo-pico/app-kit"
+        },
+        {
+          "slug": "template",
+          "source": "packages/expo-pico-template/README.md",
+          "title": "expo-pico-template"
+        }
+      ]
+    },
+    {
+      "title": "Automation and agent skills",
+      "slug": "automation",
+      "pages": [
+        {
+          "slug": "pico-cli",
+          "source": "docs/PICO-CLI-AUTOMATION.md"
+        },
+        {
+          "slug": "agent-skills",
+          "source": "docs/PICO-AGENT-SKILLS.md"
+        }
+      ]
+    },
+    {
+      "title": "Targets and acceptance",
+      "slug": "targets",
+      "pages": [
+        {
+          "slug": "acceptance-dashboard",
+          "source": "docs/ACCEPTANCE-DASHBOARD.md"
+        },
+        {
+          "slug": "emulator-and-acceptance",
+          "source": "docs/EMULATOR-AND-ACCEPTANCE.md"
+        },
+        {
+          "slug": "release-evidence",
+          "source": "docs/VIRO-PICO-RELEASE-EVIDENCE.md",
+          "nav": "Release evidence"
+        }
+      ]
+    },
+    {
+      "title": "Reference",
+      "slug": "reference",
+      "pages": [
+        {
+          "slug": "pps-api-surface",
+          "source": "docs/PPS-API-SURFACE.md",
+          "nav": "PPS API surface"
+        },
+        {
+          "slug": "pps-artifacts",
+          "source": "docs/PPS-ARTIFACTS.md",
+          "nav": "PPS artifacts"
+        },
+        {
+          "slug": "pps-16kb-blocker",
+          "source": "docs/PPS-16KB-BLOCKER.md",
+          "nav": "PPS 16 KB blocker"
+        },
+        {
+          "slug": "dependency-audit",
+          "source": "docs/DEPENDENCY-AUDIT.md",
+          "optional": true,
+          "nav": "Dependency audit"
+        },
+        {
+          "slug": "adr-0001-spatial-shell",
+          "source": "docs/adr/0001-spatial-shell-rail-main-detail.md",
+          "nav": "ADR 0001: spatial shell"
+        },
+        {
+          "slug": "contributing",
+          "source": "CONTRIBUTING.md"
+        }
+      ]
+    },
+    {
+      "title": "Migration",
+      "slug": "migration",
+      "pages": [
+        {
+          "slug": "migrating-to-3-0",
+          "source": "docs/MIGRATING-TO-3.0.md"
+        },
+        {
+          "slug": "eskiu",
+          "source": "docs/ESKIU-MIGRATION.md",
+          "nav": "Eskiu runtime"
+        },
+        {
+          "slug": "viro-eskiu-abi",
+          "source": "docs/migration/viro-eskiu-abi.md"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "docs/HANDOFF.md",
+      "reason": "Dated internal handoff note; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/PPS-WIRING-GAPS.md",
+      "reason": "Dated internal working note; kept in the repository, not a reader page."
+    }
+  ]
+}

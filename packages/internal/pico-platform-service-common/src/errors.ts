@@ -3,7 +3,6 @@
  *
  * Rules:
  * - SERVICE_UNAVAILABLE: the native module or required SDK service is unavailable.
- * - NOT_IMPLEMENTED: method exists but native wiring is not yet complete (seam pending)
  * - NOT_SUPPORTED: feature is unavailable on this OS version or target profile
  * - BILLING_UNAVAILABLE / PURCHASE_*: shared across expo-pico-iap and expo-pico-subscription
  * - CANCELLED: the user or the system cancelled a call that is not a purchase
@@ -14,7 +13,6 @@
 export const PicoErrorCode = {
   // ─── Service availability ──────────────────────────────────────────────────
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
-  NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
   NOT_SUPPORTED: 'NOT_SUPPORTED',
   // ─── SDK lifecycle ────────────────────────────────────────────────────────
   INITIALIZATION_FAILED: 'INITIALIZATION_FAILED',
@@ -73,7 +71,7 @@ export function isPicoServiceError(err: unknown): err is PicoServiceError {
  * Native module or SDK service not available in this build. Common causes:
  * mobile flavor active, an unavailable service on non-PICO hardware, or a
  * missing native module. Gradle resolves PPS dependencies during the Android
- * build. An unfinished native method must use NOT_IMPLEMENTED instead.
+ * build.
  * Thrown synchronously by guardService(), not by native bridge.
  */
 export function serviceUnavailableError(pkg: string, method: string): PicoServiceError {
@@ -86,21 +84,7 @@ export function serviceUnavailableError(pkg: string, method: string): PicoServic
 }
 
 /**
- * Method exists in public API but native wiring is not yet complete.
- * Used for explicit seams that are deferred by design, not by unavailability.
- */
-export function notImplementedError(pkg: string, method: string, docUrl: string): PicoServiceError {
-  return new PicoServiceError({
-    code: PicoErrorCode.NOT_IMPLEMENTED,
-    packageName: pkg,
-    methodName: method,
-    message: `${pkg}: ${method}() is not yet implemented. See ${docUrl}`,
-  });
-}
-
-/**
  * Feature is unsupported on this OS version, target profile, or device class.
- * Distinct from NOT_IMPLEMENTED — the feature may never be supported here.
  */
 export function notSupportedError(pkg: string, method: string, reason: string): PicoServiceError {
   return new PicoServiceError({
@@ -127,14 +111,11 @@ export function invalidArgumentError(
 
 /**
  * Prefixes Kotlin puts at the start of a rejection message, and the code each
- * one means. A prefix that is already a `PicoErrorCode` name (`NOT_IMPLEMENTED`,
+ * one means. A prefix that is already a `PicoErrorCode` name (`NOT_SUPPORTED`,
  * `SERVICE_UNAVAILABLE`, `CANCELLED`, `PURCHASE_CANCELLED`, ...) maps to itself
  * and needs no row. Add a row only for a native prefix with another name.
  */
 const NATIVE_PREFIX_ALIASES: Readonly<Record<string, PicoErrorCode>> = {
-  // PPS 1.x has no such service or option, so the call can never work here.
-  NOT_IN_PPS_1_0: PicoErrorCode.NOT_SUPPORTED,
-  UNSUPPORTED_FILTER: PicoErrorCode.NOT_SUPPORTED,
   // The PPS native library did not load, so its enum values cannot be read.
   PPS_ENUM_UNAVAILABLE: PicoErrorCode.SERVICE_UNAVAILABLE,
   UNKNOWN_SKU: PicoErrorCode.PRODUCT_NOT_FOUND,

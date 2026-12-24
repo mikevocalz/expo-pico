@@ -1,6 +1,8 @@
 # Viro + Eskiu ABI
 
-Expose a stable versioned C ABI from expo-pico's Eskiu runtime for direct ViroCore consumption.
+expo-pico's Eskiu runtime exposes a versioned C ABI that ViroCore can call directly.
+
+The header is `packages/internal/pico-eskiu-runtime/include/expo_pico_eskiu.h`. It declares `EXPO_PICO_VIRO_ABI_VERSION` 1 with version negotiation, a capability mask and pose, plane and scene-mesh packet validators. This repo holds no ViroCore code that calls them.
 
 Goals:
 
@@ -50,7 +52,7 @@ int32_t expo_pico_svg_arc_center(double x1, double y1, double rx, double ry,
 - Reentrant; working state is about 33 KiB of the caller's stack.
 
 ViroCore can call these directly to build native geometry. Today the only
-consumer is `@expo-pico/core`: Kotlin `PicoRuntimeV2.getIconMesh` returns the
+consumer is `@expo-pico/core`: Kotlin `HybridPicoRuntime.getIconMesh` returns the
 arrays to JS, and `iconMeshToViroGeometry` turns them into `ViroGeometry` props.
 The Lucide markup comes from `scripts/build-lucide-icons.mjs` (ten icons are
 committed; `--all` writes the full set for a build step). Host tests:

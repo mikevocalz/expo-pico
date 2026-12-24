@@ -91,7 +91,8 @@ const PICO_CORE_OPTIONS = {
   // non-system OpenXR loader (rare — Viro uses the system loader).
   ndkAbiFilters: true,
   openXrLoaderDeclaration: true,
-  // Use the installed Viro AARs. The optional renderer was built for 3.0.2.
+  // Use the installed Viro AARs. The bundled renderer overlay was built
+  // against react-viro 3.0.2 and prebuild rejects it with the 3.6.0 pinned here.
   openXrLoaderOverlay: false,
   viroRendererOverlay: false,
   entitlementCheck: false,

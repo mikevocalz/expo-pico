@@ -25,8 +25,8 @@ function spatialOnly(feature) {
   return new PicoError(
     EXIT.UNSUPPORTED,
     'unsupported-for-expo-viro',
-    `${SPATIAL_ONLY[feature]}. This app renders through Viro/OpenXR and has neither. Run it against a separate native Spatial SDK project (the "spatial" profile); see docs/PICO-CLI-AUTOMATION.md.`,
-    { feature, profile: 'spatial' }
+    `${SPATIAL_ONLY[feature]}. This app renders through Viro/OpenXR and has neither. Run it in a separate native Spatial SDK project; the skills for that are the "native-spatial-sdk" profile in scripts/pico/skills-manifest.json. See docs/PICO-CLI-AUTOMATION.md.`,
+    { feature, profile: 'native-spatial-sdk' }
   );
 }
 

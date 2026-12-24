@@ -14,7 +14,6 @@ import {
   PicoServiceError,
   isPicoServiceError,
   serviceUnavailableError,
-  notImplementedError,
   notSupportedError,
   invalidArgumentError,
   nativeRejectionError,
@@ -26,7 +25,6 @@ import {
 Shared error codes. Every sibling throws only from this taxonomy:
 
 - `SERVICE_UNAVAILABLE`: SDK class not found in this build. Typically means the `mobile` flavor is active, the host is not PICO hardware, Gradle could not resolve the PPS Maven artifacts at prebuild time, or — for legacy PVR surfaces only — the legacy PVR AAR was not dropped into `vendor/pico-sdk/` / `android/app/libs/`.
-- `NOT_IMPLEMENTED`: method exists but native wiring is pending (documented seam).
 - `NOT_SUPPORTED`: feature unavailable on this OS version / target profile.
 - `INITIALIZATION_FAILED`, `INVALID_ARGUMENT`, `PERMISSION_DENIED`, `NETWORK_ERROR`, `TIMEOUT`, `UNKNOWN`.
 - `BILLING_UNAVAILABLE`, `PURCHASE_CANCELLED`, `PURCHASE_ALREADY_OWNED`, `PRODUCT_NOT_FOUND`: shared by `expo-pico-iap` and `expo-pico-subscription`.
@@ -42,7 +40,6 @@ follows, and anything else is `UNKNOWN`:
 
 | Native prefix                                      | Code                    |
 | -------------------------------------------------- | ----------------------- |
-| `NOT_IN_PPS_1_0`, `UNSUPPORTED_FILTER`             | `NOT_SUPPORTED`         |
 | `PPS_ENUM_UNAVAILABLE`                             | `SERVICE_UNAVAILABLE`   |
 | `UNKNOWN_SKU`                                      | `PRODUCT_NOT_FOUND`     |
 | `ROOM_NOT_FOUND`                                   | `NOT_FOUND`             |
@@ -106,3 +103,10 @@ If you want to import directly from here in application code, open an issue. The
 ## License
 
 MIT (same as the rest of the monorepo, even though this package isn't published).
+
+## Removed in 3.0
+
+| Removed                                                         | Use instead                                                                              |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `PicoErrorCode.NOT_IMPLEMENTED`, `notImplementedError()`        | Nothing. No package throws it; a method without a native call is left out of the package |
+| `NOT_IN_PPS_1_0` and `UNSUPPORTED_FILTER` native prefix aliases | Nothing. No Kotlin source rejects with either prefix                                     |

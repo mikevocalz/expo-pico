@@ -36,8 +36,9 @@ export interface PicoPluginOptions {
    *
    * - 'mobile': No PICO runtime. Core still autolinks and reports
    *   `xrMode: 'mobile'` from BuildConfig.
-   * - 'pico-os5': Standard PICO OS 6 runtime registration. Default for
-   *   `buildVariant: 'pico'` and `'dual'`.
+   * - 'pico-os5': Standard PICO OS 5 runtime registration, with
+   *   `minSdkVersion` 32. Default for `buildVariant: 'pico'` and `'dual'`.
+   *   The PICO OS 6 build is 'pico-swan', which raises `minSdkVersion` to 33.
    * - 'pico-swan': Project Swan / next-gen spatial runtime. Adds Swan-only
    *   manifest meta-data, an optional Swan SDK Maven dependency, an optional
    *   Swan runtime Gradle subproject inclusion via settings.gradle, and
@@ -78,8 +79,8 @@ export interface PicoPluginOptions {
    * flows bind correctly.
    *
    * All fields are optional. Provide only what your app uses:
-   *   - `account`, `leaderboards`, `achievements`, `rooms`, `rtc`,
-   *     `storage`, `social`: require `picoAppId` + `picoAppKey`.
+   *   - `account`, `leaderboards`, `achievements`, `rooms`, `social`,
+   *     `notifications`, `subscription`: require `picoAppId` + `picoAppKey`.
    *   - `iap`: additionally requires `picoMerchantId` + `picoPayKey`.
    *
    * Regions. PICO ships two SDK variants: CN and Global. Consumers
@@ -263,9 +264,8 @@ export interface PicoPluginOptions {
    * `uses-feature pico.hardware.controller` +
    * `com.picovr.permission.CONTROLLER`.
    * EXTENSION SEAM — both key names are best-known naming patterns,
-   * not yet confirmed in open PICO developer docs. Device validation
-   * is required before shipping this to production — see
-   * `docs/DEVICE-TESTING-REQUIRED.md`. Emitted with
+   * not yet confirmed in open PICO developer docs, and no run on a
+   * headset has checked them. Emitted with
    * `android:required="false"` so install-time damage on a misname is
    * zero (unrecognized features are ignored by the installer).
    * @default false
@@ -277,8 +277,8 @@ export interface PicoPluginOptions {
    * `com.picovr.permission.MOTION_TRACKER`.
    * EXTENSION SEAM — the Motion Tracker dongle may additionally
    * require `android.permission.USB_HOST`. Consumers who enable this
-   * option should verify the full dongle flow on real hardware; see
-   * `docs/DEVICE-TESTING-REQUIRED.md`.
+   * option should verify the full dongle flow on real hardware; this
+   * repository has not.
    * @default false
    */
   motionTracker?: boolean;
@@ -331,7 +331,10 @@ export interface PicoPluginOptions {
    * `@reactvision/react-viro` ships.
    *
    * The bundled build comes from the mikevocalz/virocore fork's `main`
-   * (`d9b833d8`, CI artifact `viro_renderer-release-aar`). Over stock 3.0.2 it:
+   * (`d9b833d8`, CI artifact `viro_renderer-release-aar`), built against
+   * `@reactvision/react-viro` 3.0.2. Prebuild throws when this option is on
+   * and the installed react-viro is any other version, so it cannot be used
+   * with the 3.6.0 the example app pins. Over stock 3.0.2 it:
    *   - defaults PICO to a floor origin (`LOCAL_FLOOR`, else STAGE-emulated),
    *     so y=0 is the real floor instead of eye level, where scenes authored for
    *     a floor sit at waist height;
@@ -341,9 +344,11 @@ export interface PicoPluginOptions {
    *     Native's BackHandler sees it in VRActivity.
    *
    * Its JNI surface is a strict superset of stock 3.0.2's (only added
-   * natives), so it loads against the stock Java classes. An older overlay
-   * built before 3.0 aborted in `VROPlatformRunTask` on XR entry; if the Viro
-   * pin moves, rebuild this from the fork and re-check the native diff.
+   * natives), so it loads against the stock 3.0.2 Java classes. An older
+   * overlay built before 3.0 aborted in `VROPlatformRunTask` on XR entry. To
+   * use an overlay with a newer react-viro, rebuild it from the fork against
+   * that version, re-check the native diff, and move the version check in
+   * `withPicoOpenXrLoaderOverlay.ts`.
    *
    * Staged into the `pico` and `dual` flavors, never `main` or `mobile`. The
    * `quest` copy is set on the `expo-horizon-core` plugin entry.

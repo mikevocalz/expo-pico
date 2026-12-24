@@ -5,7 +5,7 @@
 // their content is invented, so these tests show parsing and exit codes only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { EXIT, ROOT } from './core.mjs';
@@ -285,6 +285,27 @@ const tools = (command) =>
   command === 'java'
     ? { status: 0, stdout: '', stderr: 'openjdk version "17.0.9" 2023-10-17' }
     : { status: 0, stdout: 'Android Debug Bridge version 1.0.41\n', stderr: '' };
+// An Android SDK with an aapt2 in it, and the manifest listing that aapt2 prints
+// for an APK the plugin built with this xrMode.
+function sdkIn(dir) {
+  const sdk = path.join(dir, 'sdk');
+  mkdirSync(path.join(sdk, 'build-tools/35.0.0'), { recursive: true });
+  writeFileSync(path.join(sdk, 'build-tools/35.0.0/aapt2'), '');
+  return sdk;
+}
+const builtFor = (xrMode) => (command) =>
+  path.basename(command) === 'aapt2'
+    ? {
+        status: 0,
+        stdout: [
+          'E: application (line=20)',
+          '  E: meta-data (line=21)',
+          '    A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.pico.xrMode" (Raw: "com.pico.xrMode")',
+          `    A: http://schemas.android.com/apk/res/android:value(0x01010024)="${xrMode}" (Raw: "${xrMode}")`,
+        ].join('\n'),
+        stderr: '',
+      }
+    : tools(command);
 const envReplies = {
   doctor: recorded.doctorFailed,
   '--version': 'pico-cli/1.0.1 (public) linux-x64 node-v22.18.0\n',
@@ -380,7 +401,7 @@ test('mocked emulator: acceptance runs every step, stops the emulator it started
       },
       'emulator stop': stopped,
     },
-    tools
+    builtFor('pico-swan')
   );
   const { exitCode, result } = execute(
     [
@@ -399,7 +420,7 @@ test('mocked emulator: acceptance runs every step, stops the emulator it started
     {
       host: MAC,
       cwd,
-      env: { ANDROID_HOME: ROOT },
+      env: { ANDROID_HOME: sdkIn(cwd) },
       sleep: () => {},
       run: (command, args) => {
         const out = args[args.indexOf('--out') + 1];
@@ -431,6 +452,40 @@ test('mocked emulator: acceptance runs every step, stops the emulator it started
   const report = JSON.parse(readFileSync(result.data.report, 'utf8'));
   assert.deepEqual([report.passed, report.evidenceClass, report.serial], [true, 'emulator', EMU]);
   assert.ok(existsSync(path.join(cwd, 'artifacts/pico-acceptance/emulator-launch.png')));
+  assert.deepEqual(
+    report.steps.find((step) => step.step === 'run').data.steps.map((step) => step.step),
+    ['target', 'apk-xr-mode', 'install', 'launch', 'logs']
+  );
+});
+
+test('mocked emulator: an APK built for pico-os5 is refused before install and the report fails', (t) => {
+  const cwd = tmp(t);
+  const apk = path.join(cwd, 'app.apk');
+  writeFileSync(apk, '');
+  const { run: spawn, seen } = runner(
+    {
+      ...envReplies,
+      'emulator list': installed,
+      'emulator start': started,
+      'shell getprop': booted,
+      ...emulatorTarget,
+      'emulator stop': stopped,
+    },
+    builtFor('pico-os5')
+  );
+  const { exitCode, result } = execute(
+    ['acceptance', '--target', 'emulator', '--avd', AVD, '--skip-build', '--apk', apk, '--json'],
+    { host: MAC, cwd, env: { ANDROID_HOME: sdkIn(cwd) }, sleep: () => {}, run: spawn }
+  );
+  assert.equal(exitCode, EXIT.CHECK_FAILED);
+  assert.equal(result.status, 'apk-xr-mode-mismatch');
+  assert.ok(!seen.some((argv) => argv[0] === 'app'), 'nothing was installed or launched');
+  const report = JSON.parse(readFileSync(result.data.report, 'utf8'));
+  assert.deepEqual([report.passed, report.failedStep], [false, 'run']);
+  assert.match(
+    report.steps.find((step) => step.step === 'run').summary.at(-1),
+    /built for pico-os5/
+  );
 });
 
 test('mocked device: acceptance on a headset reports hardware evidence and refuses an emulator serial', (t) => {
@@ -464,7 +519,7 @@ test('mocked device: acceptance on a headset reports hardware evidence and refus
     ],
     {
       cwd,
-      env: { ANDROID_HOME: ROOT },
+      env: { ANDROID_HOME: sdkIn(cwd) },
       sleep: () => {},
       run: runner(
         {
@@ -480,7 +535,7 @@ test('mocked device: acceptance on a headset reports hardware evidence and refus
           }),
           log: success('log', { lines: [] }),
         },
-        tools
+        builtFor('pico-os5')
       ).run,
     }
   );

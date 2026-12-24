@@ -1,6 +1,6 @@
 # Installing expo-pico from GitHub
 
-expo-pico is not on npm. Every package installs from a branch of this repo instead, the same way the ViroReact fork does.
+expo-pico is not on npm. Every package installs from a branch of this repo.
 
 Each push to `main` runs [`.github/workflows/release-branches.yml`](../.github/workflows/release-branches.yml). It builds the workspace, runs `npm pack` on each package, and commits the packed contents to that package's own `release/<name>` branch. The package root is the branch root, with `build/`, `plugin/build/`, `cli/build/` and `android/` already in place. Library release manifests have no `scripts`, so nothing builds or runs at install time. The app template retains its development commands and dependencies. pnpm needs no `allowBuilds` entry for these packages.
 
@@ -23,7 +23,15 @@ Each push to `main` runs [`.github/workflows/release-branches.yml`](../.github/w
 | `@expo-pico/template`                | `release/template`                |
 | `expo-horizon-core`                  | `release/horizon-core`            |
 
-The rule: drop the `@expo-pico/` scope. `expo-horizon-core` is the one exception and lives on `release/horizon-core`.
+The branch name is the package name without the `@expo-pico/` scope. `expo-horizon-core` is the one exception and lives on `release/horizon-core`.
+
+`release/rtc` and `release/storage` are left over from before those packages were removed (PR #62). Nothing updates them. Use `@expo-pico/app-kit` for voice (Fishjam) and device-local storage (MMKV); see [Migrating to 3.0](./MIGRATING-TO-3.0.md).
+
+### Versions
+
+The library packages read `2.0.0`. The release branches already carry the breaking removals planned for 3.0.0, because the workflow that bumps versions (`.github/workflows/version-pr.yml`) fails on every merge to `main`: the repository setting "Allow GitHub Actions to create and approve pull requests" is off. Identify a release by its source commit and [pin it](#pinning-a-commit).
+
+CI builds these packages into the example app for the `mobile`, `quest` and `pico` flavors and runs unit, script, contract and pack tests. Nothing in the current release branches has been run on a PICO headset or the PICO emulator.
 
 ## pnpm
 
@@ -48,7 +56,7 @@ Inside the monorepo these are regular dependencies. The release manifests turn t
 
 ### Pinning a commit
 
-A branch spec follows the newest release. To lock a version, pin the release commit SHA instead:
+A branch spec follows the newest release. To lock a version, pin the release commit SHA:
 
 ```json
 "@expo-pico/core": "github:mikevocalz/expo-pico#<commit-sha>"
@@ -56,7 +64,7 @@ A branch spec follows the newest release. To lock a version, pin the release com
 
 Find the SHA with `git ls-remote https://github.com/mikevocalz/expo-pico release/core`, or from the branch history on GitHub. Release branches only move forward: each release is committed on top of the previous one and nothing is force-pushed, so a pinned SHA stays reachable. Each release commit's message is `release <name>@<version> from <source-sha>`. The packed `package.json` carries the same source commit in `gitHead` and `expoPico.sourceCommit`.
 
-Each release also gets an annotated tag `<name>@<version>+<source-short-sha>`, for example `@expo-pico/core@1.0.0+57680c9`. The tag points at the release commit, so `#<tag>` works in place of a SHA.
+Each release also gets an annotated tag `<name>@<version>+<source-short-sha>`, for example `@expo-pico/core@2.0.0+e3f0b30`. The tag points at the release commit, so `#<tag>` works in place of a SHA.
 
 ## npm and yarn
 
@@ -73,9 +81,9 @@ npm also reports missing peers, so list the peers the same way as for pnpm.
 
 `release/horizon-core` is the upstream [software-mansion-labs/expo-horizon](https://github.com/software-mansion-labs/expo-horizon) `expo-horizon-core` release that `example/package.json` pins, with this repo's AGP 9 patches and the quest-flavor extras from `packages/expo-horizon-quest`. Every push to `main` runs `.github/workflows/release-branches.yml`, which rebuilds the branch from that pin and commits only when the rebuilt tree differs from the tip. The packed manifest records the upstream version in `expoPico.upstream`.
 
-The branch was first cut from 57.0.3, whose only patch turns on `buildFeatures.buildConfig`: AGP 9 stopped generating `BuildConfig` by default, and the module reads `BuildConfig.META_HORIZON_APP_ID`.
+`example/package.json` pins `expo-horizon-core@59.0.0`, and `release/horizon-core` is at 59.0.0. Its `android/build.gradle` still uses the `lintOptions` block that AGP 9 removed, so `scripts/patches/android/expo-horizon-core@59.0.0.patch` renames it to `lint`. The root postinstall (`scripts/patch-android-deps.js`) and `scripts/build-release-branches.mjs` apply that same file through `scripts/lib/android-patches.cjs`. The release build fails if `lintOptions` is still there after patching.
 
-`example/package.json` now pins `expo-horizon-core@59.0.0`, which turns on `buildConfig` itself. Its `android/build.gradle` still uses the `lintOptions` block that AGP 9 removed, so `scripts/patches/android/expo-horizon-core@59.0.0.patch` renames it to `lint`. The example's postinstall and `scripts/build-release-branches.mjs` apply that same file through `scripts/lib/android-patches.cjs`, so the next `release/horizon-core` cut from 58.0.1 ships with `lint`. The release build fails if `lintOptions` is still there after patching. The first push to `main` that carries the 58.0.1 pin moves the branch from 57.0.3 to 58.0.1. To stay on 57.0.3, pin the last 57.0.3 release commit SHA (see [Pinning a commit](#pinning-a-commit)).
+Older commits on the branch carry earlier upstream releases, such as 57.0.2. To stay on one, pin the last release commit SHA that carried it (see [Pinning a commit](#pinning-a-commit)).
 
 ## Native code
 
@@ -95,8 +103,8 @@ development and the release workflow.
 PICO Platform Services are separate Maven dependencies selected by the config
 plugin and resolved during Gradle builds. They do not need local AAR files.
 Viro's immersive engine is a separate dependency: install a Viro release with
-its matching native artifacts when adding a 3D renderer. A missing native
-implementation is not repaired by supplying an unrelated SDK archive.
+its matching native artifacts when adding a 3D renderer. Adding an unrelated
+SDK archive does not supply a missing native implementation.
 
 Doctor and prebuild check that an installed Viro package contains both Android
 AARs and reject Git LFS pointers in their place. Releases with

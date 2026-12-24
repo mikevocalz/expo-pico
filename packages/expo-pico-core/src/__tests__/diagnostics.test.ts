@@ -72,12 +72,12 @@ describe('buildDiagnosticsReport — clean baseline', () => {
 });
 
 describe('buildDiagnosticsReport — identity', () => {
-  it('errors on immersive build without platform identity', () => {
+  it('reports an immersive build without platform identity as info, like the doctor', () => {
     const report = buildDiagnosticsReport(build({ hasPlatformIdentity: false }), runtime());
     const f = report.findings.find((x) => x.id === 'identity.missing');
     expect(f).toBeDefined();
-    expect(f!.severity).toBe('error');
-    expect(report.summary.hasError).toBe(true);
+    expect(f!.severity).toBe('info');
+    expect(report.summary.hasError).toBe(false);
   });
 
   it('does not error when appType is 2d (identity optional for companion builds)', () => {
@@ -128,12 +128,12 @@ describe('buildDiagnosticsReport — runtime initialization info', () => {
     expect(f?.severity).toBe('info');
   });
 
-  it('emits info when OS6 xrMode but runtime uninitialized', () => {
+  it('emits info when xrMode is pico-os5 but the runtime is uninitialized', () => {
     const report = buildDiagnosticsReport(
       build({ xrMode: 'pico-os5', os5RuntimeInitialized: false }),
       runtime()
     );
-    const f = report.findings.find((x) => x.id === 'os6.uninitialized');
+    const f = report.findings.find((x) => x.id === 'os5.uninitialized');
     expect(f?.severity).toBe('info');
   });
 
@@ -281,7 +281,7 @@ describe('formatDiagnostics', () => {
   it('renders each finding with severity prefix and hint', () => {
     const report = buildDiagnosticsReport(build({ hasPlatformIdentity: false }), runtime());
     const out = formatDiagnostics(report);
-    expect(out).toContain('[ERROR]');
+    expect(out).toContain('[info ]');
     expect(out).toContain('identity.missing');
     expect(out).toContain('platformService.picoAppId');
   });

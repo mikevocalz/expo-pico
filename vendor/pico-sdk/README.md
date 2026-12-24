@@ -21,13 +21,16 @@ not require downloading or rebuilding AARs manually.
 
 ## Missing implementation is different from a missing dependency
 
-The current native bridge does not implement core XR passthrough, haptics or
-tracking controls, or spatial anchors, live space transitions and scene mesh
-retrieval. These methods report unavailable capabilities or reject with
-`NOT_IMPLEMENTED`. Adding a legacy SDK archive does not implement them.
-Capability declarations in `app.config.ts` do not implement them either.
+An API this project does not have stays absent when you add an SDK archive.
+Spatial anchors, scene mesh retrieval and face tracking have no export in
+`@expo-pico/spatial`, and `@expo-pico/core` has no eye, face or body tracking
+calls. Capability declarations in `app.config.ts` write manifest entries; they
+do not add an implementation either.
 
-Spatial SDK 6 WindowContainer open/close has an implemented bridge. Use
+What is implemented: passthrough, hand tracking, foveation and controller
+haptics in `@expo-pico/core` call the Viro renderer's OpenXR view, and each
+needs a renderer build that has the call. `@expo-pico/spatial` bridges Spatial
+SDK 6 window, Full Space, eye gaze and body tracking calls. Use
 `getLayoutBridgeStatus()` to distinguish an unlinked SDK from an unsupported
 device. `getSpatialSdkProbe()` only reports class presence; it is not proof
 that every API is implemented.

@@ -1,5 +1,7 @@
 # ADR 0001: The spatial shell is a rail, a main panel and a detail panel
 
+The example app lays out its spatial windows as a navigation rail, one main panel and one detail panel that opens on demand.
+
 **Status:** Accepted
 **Date:** 2026-11-04
 **Deciders:** Mike Allen (owner of mikevocalz/expo-pico, mikevocalz/Harlem-Might and mikevocalz/moyolearn)

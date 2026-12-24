@@ -1,22 +1,25 @@
 # Wiring audit: TypeScript surface vs. the PPS SDK
 
-Compares each package's public API with the signatures in
-[PPS-API-SURFACE.md](./PPS-API-SURFACE.md), which are `javap` output from the
-published artifacts. Two questions per package: does every export call PPS, and
-does every PPS call have an export.
+Which PPS SDK call backs each export of the platform-service packages, and which PPS calls have no export.
 
-Nothing here has been run on a headset. "Backed" means the Kotlin calls the
+The signatures come from [PPS-API-SURFACE.md](./PPS-API-SURFACE.md), which is
+`javap` output from the published artifacts. Two questions per package: does
+every export call PPS, and does every PPS call have an export.
+
+Status as of 2026-12-23: this matches the code on `main`. Nothing here has been run on a headset or the PICO emulator. "Backed" means the Kotlin calls the
 named PPS method and returns its result; it does not mean the call was seen to
 succeed on a device.
 
 ## Exports with no PPS call behind them
 
 None. `scripts/audit-native-bridge.mjs --strict` fails CI when a
-platform-service package or `@expo-pico/spatial` rejects with `NOT_IMPLEMENTED` / `NOT_IN_PPS_1_0` or
-ships a listener that only returns `NULL_SUBSCRIPTION`. The package list is
+platform-service package, `@expo-pico/core`, `@expo-pico/spatial` or `@expo-pico/app-kit` contains the
+string `NOT_IMPLEMENTED` or `NOT_IN_PPS_1_0`, or ships a listener that only returns `NULL_SUBSCRIPTION`
+(`NULL_SUB` in app-kit). Nothing throws either code, and `PicoErrorCode` no longer has a
+`NOT_IMPLEMENTED` member. The package list is
 `GUARDED_PACKAGES` in `scripts/lib/unbacked-surface.mjs`.
 
-Removed in 3.0.0, because PPS has no call for them:
+Removed for 3.0.0, because PPS has no call for them. The removals are on `main` and on the release branches, whose manifests still read 2.0.0; [Migrating to 3.0](./MIGRATING-TO-3.0.md) has the replacements:
 
 | Package        | Removed                                                                                                                            |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -104,7 +107,7 @@ One conversion is a heuristic: `achievements` and `leaderboards` report
 
 | Artifact                       | Entry point                                                                     | Notes                                                                                                                                                               |
 | ------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `platform-service-entitlement` | `PicoEntitlementClient.getEntitlementClient` → `entitlementCheck(boolean)`      | DRM / ownership verification. `expo-pico-core` already declares an `entitlementCheck` capability flag, so the plugin knows about it while no package implements it. |
+| `platform-service-entitlement` | `PicoEntitlementClient.getEntitlementClient` → `entitlementCheck(boolean)`      | DRM / ownership verification. `expo-pico-core` already has an `entitlementCheck` config plugin option, so the plugin knows about it while no package implements it. |
 | `platform-service-compliance`  | `PicoComplianceClient.getComplianceClient` → `detectSensitive(int, String)`     | Content moderation for UGC.                                                                                                                                         |
 | `platform-service-sport`       | `PicoSportClient.getSportClient` → `getUserInfo / getDailySummary / getSummary` | Fitness data.                                                                                                                                                       |
 | `platform-service-speech`      | `PicoSpeechClient.getSportClient` → ASR engine                                  | On-device speech recognition. Note the misnamed getter.                                                                                                             |

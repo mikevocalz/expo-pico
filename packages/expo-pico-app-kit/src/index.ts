@@ -1,16 +1,18 @@
 // Single import surface for the entire expo-pico-* stack.
 //
-//   import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@/pico';
+//   import { bootPico, getPicoCapabilities, haptics, onGaze, account } from '@expo-pico/app-kit';
 //
-// All wrappers are no-op-safe when the underlying Pico SDK AAR is absent
-// — you can write app code unconditionally and let the boot-time
-// capability table decide what UI to render.
+// A wrapper whose package is not installed, or whose native side is absent
+// from the build, resolves false, returns a no-op subscription or rejects;
+// each wrapper's file says which. getPicoCapabilities() reports what is
+// present.
 
 export { bootPico, type BootOptions } from './picoBoot';
 
 export {
   getPicoCapabilities,
   refreshPicoCapabilities,
+  loadPicoCapabilities,
   logPicoCapabilities,
   type PicoCapabilities,
 } from './picoCapabilities';
