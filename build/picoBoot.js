@@ -15,7 +15,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.bootPico = bootPico;
 const picoCapabilities_1 = require("./picoCapabilities");
 const picoSpatial_1 = require("./picoSpatial");
-const picoStorage_1 = require("./picoStorage");
 let booted = false;
 async function bootPico(options = {}) {
     if (booted) {
@@ -30,19 +29,9 @@ async function bootPico(options = {}) {
     // rejects fast and we don't want to block boot on a network-ish
     // error path. (Distinct from the modern PPS Maven deps, which
     // expo-pico-core resolves automatically.)
-    const { hydrateStorage, ...windowProps } = options;
-    if (Object.keys(windowProps).length > 0) {
-        (0, picoSpatial_1.setWindowContainerProperties)(windowProps).catch(() => {
+    if (Object.keys(options).length > 0) {
+        (0, picoSpatial_1.setWindowContainerProperties)(options).catch(() => {
             /* picoSpatial already warned once */
-        });
-    }
-    // Warm the mmkv cache from Pico cloud storage so synchronous reads at
-    // first render hit. Skipped when the storage capability isn't present
-    // (mobile flavor, non-PICO host, or PPS storage Maven dep didn't
-    // resolve at prebuild time).
-    if (hydrateStorage !== false && caps.storage) {
-        (0, picoStorage_1.hydrateFromCloud)().catch(() => {
-            /* picoStorage swallows internally; this is just defensive */
         });
     }
     return caps;

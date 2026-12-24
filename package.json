@@ -38,10 +38,8 @@
     "@expo-pico/leaderboards": ">=2.0.0",
     "@expo-pico/notifications": ">=2.0.0",
     "@expo-pico/rooms": ">=2.0.0",
-    "@expo-pico/rtc": ">=2.0.0",
     "@expo-pico/social": ">=2.0.0",
     "@expo-pico/spatial": ">=2.0.0",
-    "@expo-pico/storage": ">=2.0.0",
     "@expo-pico/subscription": ">=2.0.0",
     "@fishjam-cloud/react-native-client": "0.32.0",
     "@fishjam-cloud/react-native-webrtc": "0.32.0",
@@ -72,16 +70,10 @@
     "@expo-pico/rooms": {
       "optional": true
     },
-    "@expo-pico/rtc": {
-      "optional": true
-    },
     "@expo-pico/social": {
       "optional": true
     },
     "@expo-pico/spatial": {
-      "optional": true
-    },
-    "@expo-pico/storage": {
       "optional": true
     },
     "@expo-pico/subscription": {
@@ -117,8 +109,8 @@
     "access": "public",
     "provenance": true
   },
-  "gitHead": "56dda82453bddca20fa4985bb7422e4c6362ad7a",
+  "gitHead": "e7c49ab3ead45a6feeb34ee2841bc3a750d21faa",
   "expoPico": {
-    "sourceCommit": "56dda82453bddca20fa4985bb7422e4c6362ad7a"
+    "sourceCommit": "e7c49ab3ead45a6feeb34ee2841bc3a750d21faa"
   }
 }

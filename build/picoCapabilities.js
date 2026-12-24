@@ -25,7 +25,6 @@ const NONE = {
     push: false,
     social: false,
     rtc: false,
-    storage: false,
     subscription: false,
     haptics: false,
     windowContainer: false,
@@ -75,9 +74,8 @@ function buildCapabilities() {
         friend: probeOne('friend', () => require('@expo-pico/rooms'), (m) => safeBoolean(m.isRoomsAvailable)),
         push: probeOne('push', () => require('@expo-pico/notifications'), (m) => safeBoolean(m.isNotificationsAvailable)),
         social: probeOne('social', () => require('@expo-pico/social'), (m) => safeBoolean(m.isSocialAvailable)),
-        // RTC is backed by Fishjam (Software Mansion's open-source RTC,
-        // public Maven Central deps, no auth gate). Pico's PPS RTC AAR is
-        // Unity-only on Android and BytePlus auth-gates its native maven.
+        // Voice runs on Fishjam (Software Mansion's open-source RTC, public
+        // Maven Central deps). PICO publishes no RTC artifact for Android apps.
         // The probe is "is FishjamClient loadable?" — true when
         // @fishjam-cloud/react-native-client + ts-client are installed.
         //
@@ -91,7 +89,6 @@ function buildCapabilities() {
             // eslint-disable-next-line no-eval
             return eval('require')(pkg);
         }, (m) => typeof m?.FishjamClient === 'function'),
-        storage: probeOne('storage', () => require('@expo-pico/storage'), (m) => safeBoolean(m.isStorageAvailable)),
         subscription: probeOne('subscription', () => require('@expo-pico/subscription'), (m) => safeBoolean(m.isSubscriptionAvailable)),
         haptics: probeOne('haptics', () => require('@expo-pico/core'), (m) => safeBoolean(m.isHapticsAvailable)),
         windowContainer: probeOne('windowContainer', () => require('@expo-pico/spatial'), (m) => safeBoolean(m.getSpatialCapabilities)

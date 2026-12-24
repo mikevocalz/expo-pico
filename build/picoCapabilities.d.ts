@@ -7,7 +7,6 @@ export type PicoCapabilities = {
     push: boolean;
     social: boolean;
     rtc: boolean;
-    storage: boolean;
     subscription: boolean;
     haptics: boolean;
     windowContainer: boolean;

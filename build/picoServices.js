@@ -1,5 +1,5 @@
 "use strict";
-// PPS service barrel. Re-exports the seven platform-service modules so
+// PPS service barrel. Re-exports the platform-service modules so
 // app code can do `import { account, iap, social, ... } from '@/pico'`
 // without remembering each individual package name.
 //
@@ -7,7 +7,7 @@
 // each loader is its own static try/require — clunkier than a Proxy but
 // the only shape Metro will accept.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.subscription = exports.storage = exports.rtc = exports.social = exports.push = exports.friend = exports.leaderboard = exports.achievement = exports.iap = exports.account = void 0;
+exports.subscription = exports.social = exports.push = exports.friend = exports.leaderboard = exports.achievement = exports.iap = exports.account = void 0;
 const picoCapabilities_1 = require("./picoCapabilities");
 function loadModule(loader) {
     try {
@@ -40,7 +40,5 @@ exports.leaderboard = makeWrapper(() => require('@expo-pico/leaderboards'), 'lea
 exports.friend = makeWrapper(() => require('@expo-pico/rooms'), 'friend', 'friend');
 exports.push = makeWrapper(() => require('@expo-pico/notifications'), 'push', 'push');
 exports.social = makeWrapper(() => require('@expo-pico/social'), 'social', 'social');
-exports.rtc = makeWrapper(() => require('@expo-pico/rtc'), 'rtc', 'rtc');
-exports.storage = makeWrapper(() => require('@expo-pico/storage'), 'storage', 'storage');
 exports.subscription = makeWrapper(() => require('@expo-pico/subscription'), 'subscription', 'subscription');
 //# sourceMappingURL=picoServices.js.map

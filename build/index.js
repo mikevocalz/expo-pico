@@ -7,8 +7,7 @@
 // — you can write app code unconditionally and let the boot-time
 // capability table decide what UI to render.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerForPush = exports.requestNotificationPermissions = exports.getNotificationPermissionStatus = exports.picoNotifications = exports.useRtcChannel = exports.rtcOnUserLeft = exports.rtcOnUserJoined = exports.rtcSetVolume = exports.rtcSetMuted = exports.rtcLeave = exports.rtcJoin = exports.picoRtc = exports.useStorageEntry = exports.hydrateFromCloud = exports.syncToCloud = exports.getStringFresh = exports.removeStorageEntry = exports.setJSON = exports.getJSON = exports.setBoolean = exports.getBoolean = exports.setNumber = exports.getNumber = exports.setString = exports.getString = exports.picoStorage = exports.subscription = exports.storage = exports.rtc = exports.social = exports.push = exports.friend = exports.leaderboard = exports.achievement = exports.iap = exports.account = exports.createAnchor = exports.requestFullSpace = exports.onBody = exports.onFace = exports.onSceneMeshUpdate = exports.getSceneMesh = exports.getGazeSnapshot = exports.onGaze = exports.setWindowContainerProperties = exports.haptics = exports.logPicoCapabilities = exports.refreshPicoCapabilities = exports.getPicoCapabilities = exports.bootPico = void 0;
-exports.useIncomingNotification = exports.usePushToken = exports.useNotificationPermission = exports.onNotificationOpened = exports.onNotificationReceived = void 0;
+exports.useIncomingNotification = exports.usePushToken = exports.useNotificationPermission = exports.onNotificationOpened = exports.onNotificationReceived = exports.registerForPush = exports.requestNotificationPermissions = exports.getNotificationPermissionStatus = exports.picoNotifications = exports.useRtcChannel = exports.rtcOnUserLeft = exports.rtcOnUserJoined = exports.rtcSetVolume = exports.rtcSetMuted = exports.rtcLeave = exports.rtcJoin = exports.picoRtc = exports.useStorageEntry = exports.removeStorageEntry = exports.setJSON = exports.getJSON = exports.setBoolean = exports.getBoolean = exports.setNumber = exports.getNumber = exports.setString = exports.getString = exports.picoStorage = exports.subscription = exports.social = exports.push = exports.friend = exports.leaderboard = exports.achievement = exports.iap = exports.account = exports.createAnchor = exports.requestFullSpace = exports.onBody = exports.onFace = exports.onSceneMeshUpdate = exports.getSceneMesh = exports.getGazeSnapshot = exports.onGaze = exports.setWindowContainerProperties = exports.haptics = exports.logPicoCapabilities = exports.refreshPicoCapabilities = exports.getPicoCapabilities = exports.bootPico = void 0;
 var picoBoot_1 = require("./picoBoot");
 Object.defineProperty(exports, "bootPico", { enumerable: true, get: function () { return picoBoot_1.bootPico; } });
 var picoCapabilities_1 = require("./picoCapabilities");
@@ -35,12 +34,9 @@ Object.defineProperty(exports, "leaderboard", { enumerable: true, get: function 
 Object.defineProperty(exports, "friend", { enumerable: true, get: function () { return picoServices_1.friend; } });
 Object.defineProperty(exports, "push", { enumerable: true, get: function () { return picoServices_1.push; } });
 Object.defineProperty(exports, "social", { enumerable: true, get: function () { return picoServices_1.social; } });
-Object.defineProperty(exports, "rtc", { enumerable: true, get: function () { return picoServices_1.rtc; } });
-Object.defineProperty(exports, "storage", { enumerable: true, get: function () { return picoServices_1.storage; } });
 Object.defineProperty(exports, "subscription", { enumerable: true, get: function () { return picoServices_1.subscription; } });
-// Typed wrappers + React hooks layered on top of the Proxy services. Prefer
-// these over the raw services for app code — they're capability-gated,
-// statically typed, and hook-friendly.
+// Device-local storage on react-native-mmkv. PICO publishes no player
+// cloud-storage service; see picoStorage.ts.
 var picoStorage_1 = require("./picoStorage");
 Object.defineProperty(exports, "picoStorage", { enumerable: true, get: function () { return picoStorage_1.picoStorage; } });
 Object.defineProperty(exports, "getString", { enumerable: true, get: function () { return picoStorage_1.getString; } });
@@ -52,10 +48,8 @@ Object.defineProperty(exports, "setBoolean", { enumerable: true, get: function (
 Object.defineProperty(exports, "getJSON", { enumerable: true, get: function () { return picoStorage_1.getJSON; } });
 Object.defineProperty(exports, "setJSON", { enumerable: true, get: function () { return picoStorage_1.setJSON; } });
 Object.defineProperty(exports, "removeStorageEntry", { enumerable: true, get: function () { return picoStorage_1.remove; } });
-Object.defineProperty(exports, "getStringFresh", { enumerable: true, get: function () { return picoStorage_1.getStringFresh; } });
-Object.defineProperty(exports, "syncToCloud", { enumerable: true, get: function () { return picoStorage_1.syncToCloud; } });
-Object.defineProperty(exports, "hydrateFromCloud", { enumerable: true, get: function () { return picoStorage_1.hydrateFromCloud; } });
 Object.defineProperty(exports, "useStorageEntry", { enumerable: true, get: function () { return picoStorage_1.useStorageEntry; } });
+// Voice on Fishjam. PICO publishes no RTC service; see picoRtc.ts.
 var picoRtc_1 = require("./picoRtc");
 Object.defineProperty(exports, "picoRtc", { enumerable: true, get: function () { return picoRtc_1.picoRtc; } });
 Object.defineProperty(exports, "rtcJoin", { enumerable: true, get: function () { return picoRtc_1.joinChannel; } });

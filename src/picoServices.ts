@@ -1,4 +1,4 @@
-// PPS service barrel. Re-exports the seven platform-service modules so
+// PPS service barrel. Re-exports the platform-service modules so
 // app code can do `import { account, iap, social, ... } from '@/pico'`
 // without remembering each individual package name.
 //
@@ -57,8 +57,6 @@ export const leaderboard = makeWrapper(
 export const friend = makeWrapper(() => require('@expo-pico/rooms'), 'friend', 'friend');
 export const push = makeWrapper(() => require('@expo-pico/notifications'), 'push', 'push');
 export const social = makeWrapper(() => require('@expo-pico/social'), 'social', 'social');
-export const rtc = makeWrapper(() => require('@expo-pico/rtc'), 'rtc', 'rtc');
-export const storage = makeWrapper(() => require('@expo-pico/storage'), 'storage', 'storage');
 export const subscription = makeWrapper(
   () => require('@expo-pico/subscription'),
   'subscription',
