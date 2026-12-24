@@ -4,10 +4,10 @@ export type {
   Leaderboard,
   LeaderboardEntry,
   LeaderboardEntryPage,
-  LeaderboardSortOrder,
   LeaderboardFilter,
   LeaderboardStartAt,
+  LeaderboardPageOptions,
   GetEntriesOptions,
+  GetEntriesByIdsOptions,
   WriteScoreOptions,
-  WriteScoreResult,
 } from './PicoLeaderboards.nitro';

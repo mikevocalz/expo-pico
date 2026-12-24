@@ -6,7 +6,8 @@
 ///
 
 #include <ExpoPicoSocial/private/JPresenceOptions.hpp>
-#include <ExpoPicoSocial/private/JPresenceStatus.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
@@ -18,14 +19,16 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::social::JPresenceOptions> JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JPresenceOptions>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::social::JPresenceOptions::create(JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JPresenceStatus>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "status"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "richText"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName"))));
+    return margelo::nitro::expopico::social::JPresenceOptions::create(JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isJoinable"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "lobbySessionId"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "matchSessionId"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "extra"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JPresenceOptions>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::social::JPresenceOptions> value) {
     jsi::Object object(runtime);
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "status"), JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JPresenceStatus>>::toJSI(runtime, value->getStatus()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "richText"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getRichText()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "isJoinable"), JSIConverter<jboolean>::toJSI(runtime, value->getIsJoinable()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDestinationApiName()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "lobbySessionId"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getLobbySessionId()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "matchSessionId"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getMatchSessionId()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "extra"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getExtra()));
     return object;
   }
 
@@ -33,7 +36,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JPresenceStatus>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "status"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "richText"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName")));
+    return JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isJoinable"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destinationApiName"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "lobbySessionId"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "matchSessionId"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "extra")));
   }
 
 } // namespace margelo::nitro

@@ -22,18 +22,18 @@ data class DestinationListResult(
   val destinations: Array<PicoDestination>,
   @DoNotStrip
   @Keep
-  val nextPageToken: String?
+  val nextCursor: SocialPageCursor?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is DestinationListResult) return false
     return this.destinations.contentDeepEquals(other.destinations)
-      && (this.nextPageToken == null && other.nextPageToken == null || this.nextPageToken != null && other.nextPageToken != null && this.nextPageToken == other.nextPageToken)
+      && (this.nextCursor == null && other.nextCursor == null || this.nextCursor != null && other.nextCursor != null && this.nextCursor == other.nextCursor)
   }
 
   override fun hashCode(): Int {
     var result = this.destinations.contentDeepHashCode()
-    result = 31 * result + (if (this.nextPageToken != null) this.nextPageToken.hashCode() else 0)
+    result = 31 * result + (if (this.nextCursor != null) this.nextCursor.hashCode() else 0)
     return result
   }
 
@@ -45,8 +45,8 @@ data class DestinationListResult(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(destinations: Array<PicoDestination>, nextPageToken: String?): DestinationListResult {
-      return DestinationListResult(destinations, nextPageToken)
+    private fun fromCpp(destinations: Array<PicoDestination>, nextCursor: SocialPageCursor?): DestinationListResult {
+      return DestinationListResult(destinations, nextCursor)
     }
   }
 }

@@ -16,11 +16,11 @@
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <ExpoPicoLeaderboards/private/JLeaderboardEntryPage.hpp>
-#include <ExpoPicoLeaderboards/private/JLeaderboardEntry.hpp>
+#include <ExpoPicoLeaderboards/private/JGetEntriesOptions.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
-#include <ExpoPicoLeaderboards/private/JWriteScoreResult.hpp>
-#include <ExpoPicoLeaderboards/private/JGetEntriesOptions.hpp>
+#include <ExpoPicoLeaderboards/private/JGetEntriesByIdsOptions.hpp>
+#include <ExpoPicoLeaderboards/private/JLeaderboardPageOptions.hpp>
 #include <ExpoPicoLeaderboards/private/JWriteScoreOptions.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -41,8 +41,8 @@ namespace margelo::nitro::expopico::leaderboards {
       clazz.registerHybridProperty("sdkVersion", &JHybridPicoLeaderboardsSpec::getSdkVersion);
       clazz.registerHybridMethod("getAllLeaderboards", &JHybridPicoLeaderboardsSpec::getAllLeaderboards);
       clazz.registerHybridMethod("getEntries", &JHybridPicoLeaderboardsSpec::getEntries);
+      clazz.registerHybridMethod("getEntriesByIds", &JHybridPicoLeaderboardsSpec::getEntriesByIds);
       clazz.registerHybridMethod("getEntriesAfterRank", &JHybridPicoLeaderboardsSpec::getEntriesAfterRank);
-      clazz.registerHybridMethod("getUserEntry", &JHybridPicoLeaderboardsSpec::getUserEntry);
       clazz.registerHybridMethod("writeScore", &JHybridPicoLeaderboardsSpec::writeScore);
       clazz.registerHybridConstructor(&JHybridPicoLeaderboardsSpec::constructor);
     });
@@ -105,18 +105,18 @@ namespace margelo::nitro::expopico::leaderboards {
     auto __result = __method(_javaPart, CxxPart::getClass(), apiName, options);
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>> JHybridPicoLeaderboardsSpec::getEntriesAfterRank(const jni::local_ref<jni::JString>& apiName, jdouble afterRank, const jni::local_ref<JOptional<JGetEntriesOptions>>& options) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>>(jni::alias_ref<jni::JString> /* apiName */, jdouble /* afterRank */, jni::alias_ref<JOptional<JGetEntriesOptions>> /* options */)>("getEntriesAfterRank");
+  jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>> JHybridPicoLeaderboardsSpec::getEntriesByIds(const jni::local_ref<jni::JString>& apiName, const jni::local_ref<jni::JArrayClass<jni::JString>>& userIds, const jni::local_ref<JOptional<JGetEntriesByIdsOptions>>& options) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>>(jni::alias_ref<jni::JString> /* apiName */, jni::alias_ref<jni::JArrayClass<jni::JString>> /* userIds */, jni::alias_ref<JOptional<JGetEntriesByIdsOptions>> /* options */)>("getEntriesByIds");
+    auto __result = __method(_javaPart, CxxPart::getClass(), apiName, userIds, options);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>> JHybridPicoLeaderboardsSpec::getEntriesAfterRank(const jni::local_ref<jni::JString>& apiName, jdouble afterRank, const jni::local_ref<JOptional<JLeaderboardPageOptions>>& options) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JLeaderboardEntryPage>>>(jni::alias_ref<jni::JString> /* apiName */, jdouble /* afterRank */, jni::alias_ref<JOptional<JLeaderboardPageOptions>> /* options */)>("getEntriesAfterRank");
     auto __result = __method(_javaPart, CxxPart::getClass(), apiName, afterRank, options);
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JLeaderboardEntry>>>> JHybridPicoLeaderboardsSpec::getUserEntry(const jni::local_ref<jni::JString>& apiName) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<JLeaderboardEntry>>>>(jni::alias_ref<jni::JString> /* apiName */)>("getUserEntry");
-    auto __result = __method(_javaPart, CxxPart::getClass(), apiName);
-    return __result;
-  }
-  jni::local_ref<JTypedPromise<jni::local_ref<JWriteScoreResult>>> JHybridPicoLeaderboardsSpec::writeScore(const jni::local_ref<jni::JString>& apiName, jdouble score, const jni::local_ref<JOptional<JWriteScoreOptions>>& options) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JWriteScoreResult>>>(jni::alias_ref<jni::JString> /* apiName */, jdouble /* score */, jni::alias_ref<JOptional<JWriteScoreOptions>> /* options */)>("writeScore");
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoLeaderboardsSpec::writeScore(const jni::local_ref<jni::JString>& apiName, jdouble score, const jni::local_ref<JOptional<JWriteScoreOptions>>& options) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>(jni::alias_ref<jni::JString> /* apiName */, jdouble /* score */, jni::alias_ref<JOptional<JWriteScoreOptions>> /* options */)>("writeScore");
     auto __result = __method(_javaPart, CxxPart::getClass(), apiName, score, options);
     return __result;
   }

@@ -21,7 +21,6 @@
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <ExpoPicoSubscription/private/JActiveSubscription.hpp>
 #include <ExpoPicoSubscription/private/JSubscriptionEntitlement.hpp>
 #include <ExpoPicoSubscription/private/JSubscribeOptions.hpp>
 #include <ExpoPicoSubscription/private/JHybridPicoSubscriptionSpec.hpp>
@@ -80,7 +79,7 @@ namespace margelo::nitro::expopico::subscription {
   public:
     // Methods
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JSubscriptionProduct>>>> getSubscriptionProducts(const jni::local_ref<jni::JArrayClass<jni::JString>>& skus);
-    jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JActiveSubscription>>>> getActiveSubscriptions();
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JSubscriptionEntitlement>>>> getSubscriptions();
     jni::local_ref<JTypedPromise<jni::local_ref<JSubscriptionEntitlement>>> getSubscriptionEntitlement(const jni::local_ref<jni::JString>& sku);
     jni::local_ref<JTypedPromise<void>> subscribe(const jni::local_ref<JSubscribeOptions>& options);
 

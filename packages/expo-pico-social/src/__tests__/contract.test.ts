@@ -9,6 +9,8 @@ jest.mock('react-native-nitro-modules', () => ({
 import * as api from '../index';
 import { runPackageContractTests } from '@expo-pico/platform-service-common/testing';
 
+const CURSOR = { nextId: '42', bodyParams: '' };
+
 runPackageContractTests({
   packageName: '@expo-pico/social',
   api: api as unknown as Record<string, unknown>,
@@ -17,11 +19,20 @@ runPackageContractTests({
   asyncMethods: [
     'getCurrentUser',
     'getFriendList',
+    ['getNextFriendList', CURSOR],
     ['getFriendshipStatus', 'user-123'],
     ['sendFriendRequest', 'user-123'],
-    ['setPresence', { status: 'online' }],
+    ['setPresence', { isJoinable: true }],
     'clearPresence',
     ['sendInvites', { destinationApiName: 'lobby', userIds: ['user-123'] }],
+    'getDestinations',
+    ['getNextDestinations', CURSOR],
+    'getInvitableUsers',
+    ['getNextInvitableUsers', CURSOR],
+    'getSentInvites',
+    ['getNextSentInvites', CURSOR],
+    ['launchInviteUserJoinRoomFlow', 'room-1'],
+    ['launchInviteUserJoinChallengeFlow', 'challenge-1'],
   ],
   listenerMethods: ['addLaunchDetailsListener'],
 });

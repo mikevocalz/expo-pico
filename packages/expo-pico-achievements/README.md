@@ -24,9 +24,9 @@ plugins: [
 
 ## Requires a signed-in PICO account
 
-`@expo-pico/account` is a runtime prerequisite for this package — progress is written against the signed-in user. It is
-**not** a code-level import, so nothing here fails to compile without it; calls
-simply return no data or `SERVICE_UNAVAILABLE` until a PICO account is connected.
+Progress is written and read for the signed-in player, so sign in with `@expo-pico/account` first. This
+package does not import it. Without a signed-in account PPS fails the call
+and it rejects with the PPS error.
 
 ```bash
 yarn add "github:mikevocalz/expo-pico#release/core" "github:mikevocalz/expo-pico#release/platform-service-common" "github:mikevocalz/expo-pico#release/account" react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887
@@ -103,7 +103,7 @@ if (isAchievementsAvailable()) {
   // Increment a count achievement
   await addAchievementCount('kills_total', 1);
 
-  // Listen for real-time unlock events
+  // Called when a write made through this package unlocks an achievement
   const sub = addAchievementUnlockedListener((event) => {
     console.log('Achievement unlocked:', event.apiName);
   });
@@ -113,17 +113,46 @@ if (isAchievementsAvailable()) {
 
 ## API
 
-| Function                                | Description                                                     |
-| --------------------------------------- | --------------------------------------------------------------- |
-| `isAchievementsAvailable()`             | Returns `true` on a PICO build with the Achievements SDK linked |
-| `getAchievementsSdkVersion()`           | Returns the PICO Platform SDK version string                    |
-| `getAllAchievements()`                  | Fetches all achievement definitions and current progress        |
-| `getUnlockedAchievements()`             | Client-side filter; returns only unlocked achievements          |
-| `getAchievementProgress(apiNames)`      | Fetches progress for a subset of achievements by API name       |
-| `unlockAchievement(apiName)`            | Unlocks a simple achievement; returns `justUnlocked` flag       |
-| `addAchievementCount(apiName, count)`   | Increments a count achievement                                  |
-| `addAchievementBitfield(apiName, bits)` | Sets bits on a bitfield achievement                             |
-| `addAchievementUnlockedListener(cb)`    | Subscribes to real-time unlock events; returns `Subscription`   |
+| Function                                | PPS call (`IArchievementClient`)                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `isAchievementsAvailable()`             | `AchievementClient.getArchievementClient(context)` gave a client                   |
+| `getAchievementsSdkVersion()`           | The pinned service version, `'unavailable'` without the library                    |
+| `getAllAchievements()`                  | Every page of `getAllDefinitions` and `getAllProgress`, joined on name             |
+| `getUnlockedAchievements()`             | The same read, keeping rows whose progress is unlocked                             |
+| `getAchievementProgress(apiNames)`      | `getDefinitionsByName` and `getProgressByName`, joined on name                     |
+| `unlockAchievement(apiName)`            | `unlock`, then a read-back for the unlock time                                     |
+| `addAchievementCount(apiName, count)`   | `addCount`, then a read-back for the count and target                              |
+| `addAchievementBitfield(apiName, bits)` | `addFields`, then a read-back for the bits set                                     |
+| `addAchievementUnlockedListener(cb)`    | No PPS call. Fires for unlocks made through this package; returns a `Subscription` |
+
+### Writes and the read-back
+
+`unlock`, `addCount` and `addFields` answer with `justUnlocked` and the name,
+nothing more. The counters and the unlock time in a result come from reading
+the achievement back. If that read fails, the call rejects with the read's
+error. If it returns no row for the achievement, the call rejects with
+`NOT_FOUND`. In both cases the write itself has gone through, and no result
+with placeholder counters is returned.
+
+`unlockedAtMs` is absent when PPS sends no unlock time.
+
+### The unlocked listener
+
+PPS pushes no achievement event: `IArchievementClient` is request and response
+only. `addAchievementUnlockedListener` fires when `unlockAchievement`,
+`addAchievementCount` or `addAchievementBitfield` in this app session reports
+`justUnlocked`. An unlock made on the PICO server, on another device or in
+another session does not reach it. Call `getAllAchievements()` to see those.
+
+### Changed in 3.0
+
+| Changed                                             | What to do                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------ |
+| `UnlockAchievementResult.unlockedAtMs` is optional  | Handle `undefined`. It used to fall back to the current time |
+| `AchievementUnlockedEvent.unlockedAtMs` is optional | Handle `undefined`                                           |
+| `Achievement.title` and `description` are optional  | Handle `undefined`. They used to be `''` when PPS sent none  |
+| `AchievementType` gains `'unknown'`                 | Add a branch. The type used to be guessed from the target    |
+| A failed read-back rejects                          | Catch it. The call used to resolve with counters of `0`      |
 
 ## Native artifacts
 
@@ -141,10 +170,19 @@ for the full artifact list and the two cases that can still duplicate
 
 ## Limitations
 
-- Android only (PICO is an Android platform)
-- New Architecture only (`newArchEnabled: true` required)
-- Requires `expo-pico-core` as a peer dependency
-- Some bridge methods may surface `NOT_IMPLEMENTED` until the corresponding PPS endpoint ships in a future PPS release. The PPS Maven deps themselves resolve automatically on `picoDebug` builds; no AAR drop is required.
+- Android only, and New Architecture only (`newArchEnabled: true`).
+- Requires `expo-pico-core` as a peer dependency.
+- Every exported function except the listener calls PPS. On a build without
+  the PPS library (the `mobile` flavor, non-PICO hardware) each rejects with
+  `SERVICE_UNAVAILABLE`, and the listener returns a subscription that never fires.
+- The unlocked listener covers unlocks made through this package only.
+- Archived definitions are left out of every read.
+- The achievement type is read from the PPS native library at call time. If it
+  cannot be loaded the read rejects with `SERVICE_UNAVAILABLE`.
+- The extra-data blob PPS accepts on a write is not exposed and is sent empty.
+- PPS does not state the unit of `unlockTime`. `unlockedAtMs` reads a value
+  below 1e12 as seconds.
+- Not verified on a headset.
 
 ## Links
 

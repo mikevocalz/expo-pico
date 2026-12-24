@@ -1,6 +1,6 @@
 # expo-pico-social
 
-[![partial](https://img.shields.io/badge/PPS_1.x-partial-946200?style=flat-square)](../../README.md#packages)
+[![live](https://img.shields.io/badge/PPS_1.x-live-1F6F3F?style=flat-square)](../../README.md#packages)
 [![Android](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](../../docs/FAQ.md)
 
 PICO platform social APIs for Expo apps. Friends, presence, invites, and launch details on PICO OS 6 devices.
@@ -88,6 +88,7 @@ import {
   isSocialAvailable,
   getCurrentUser,
   getFriendList,
+  getNextFriendList,
   sendFriendRequest,
   setPresence,
   sendInvites,
@@ -96,23 +97,30 @@ import {
 } from '@expo-pico/social';
 
 if (isSocialAvailable()) {
-  // Get current user profile
   const me = await getCurrentUser();
-  console.log('Logged in as:', me.displayName);
+  console.log('Signed in as:', me.displayName ?? me.userId);
 
-  // Paginate friends list
-  const { friends, nextPageToken } = await getFriendList(20);
+  // Read every page of the friend list.
+  let page = await getFriendList();
+  const friends = [...page.friends];
+  while (page.nextCursor) {
+    page = await getNextFriendList(page.nextCursor);
+    friends.push(...page.friends);
+  }
 
-  // Send a friend request
-  await sendFriendRequest('user-id-123');
+  // Opens the system friend-request flow. `opened` is the boolean PPS returns.
+  const opened = await sendFriendRequest('user-id-123');
 
-  // Update presence
-  await setPresence({ status: 'online', richText: 'In a match', destinationApiName: 'lobby_main' });
+  await setPresence({
+    isJoinable: true,
+    destinationApiName: 'lobby_main',
+    lobbySessionId: 'lobby-42',
+    extra: 'In a match',
+  });
 
-  // Invite friends to a destination
-  await sendInvites({ destinationApiName: 'lobby_main', userIds: ['user-id-123'] });
+  const sent = await sendInvites({ destinationApiName: 'lobby_main', userIds: ['user-id-123'] });
 
-  // An accepted invite reaches the app as a launch, not as an event.
+  // An accepted invite reaches the app as a launch.
   const launch = getLaunchDetails();
   if (launch.launchType === 'invite') joinDestination(launch.destinationApiName);
 
@@ -126,19 +134,64 @@ if (isSocialAvailable()) {
 
 ## API
 
-| Function                               | Description                                                |
-| -------------------------------------- | ---------------------------------------------------------- |
-| `isSocialAvailable()`                  | Returns `true` on a PICO build with the Social SDK linked  |
-| `getSocialSdkVersion()`                | Returns the PICO Platform SDK version string               |
-| `getCurrentUser()`                     | Returns the authenticated user's `SocialUser` profile      |
-| `getFriendList(pageSize?, pageToken?)` | Returns a paginated `FriendListResult`                     |
-| `getFriendshipStatus(userId)`          | Returns the `FriendshipStatus` with a given user           |
-| `sendFriendRequest(userId)`            | Sends a friend request; returns the `FriendRequest` record |
-| `setPresence(options)`                 | Updates the current user's presence status                 |
-| `clearPresence()`                      | Clears the current user's presence                         |
-| `sendInvites(options)`                 | Sends invites to a destination; returns `SentInvite[]`     |
-| `getLaunchDetails()`                   | Why the app was launched (invite, deep link, normal). Sync |
-| `addLaunchDetailsListener(cb)`         | Fires when a new launch intent arrives while running       |
+Every method calls the PPS method named beside it and returns what that call
+returned. The signatures were read with `javap` from
+`platform-service-social` and `platform-service-friend` 1.1.2.
+
+| Function                                         | PPS call                                                                     | Resolves with                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------- |
+| `isSocialAvailable()`                            | `PicoSocialClient.getSocialClient`, `PicoFriendClient.getFriendClient`       | `true` when both clients load                   |
+| `getSocialSdkVersion()`                          | none                                                                         | The pinned artifact version, or `'unavailable'` |
+| `getCurrentUser()`                               | `IFriendClient.loadAccountInfo(emptyList())`                                 | `SocialUser`                                    |
+| `getFriendList()`                                | `IFriendClient.getFriends()`                                                 | `FriendListResult`                              |
+| `getNextFriendList(cursor)`                      | `IFriendClient.getNextFriendList(NextInfo)`                                  | `FriendListResult`                              |
+| `getFriendshipStatus(userId)`                    | `getFriends()` then `getNextFriendList()` until the last page                | `'friends'` or `'not-friends'`                  |
+| `sendFriendRequest(userId)`                      | `IFriendClient.launchFriendRequestFlow(String)`                              | `boolean`                                       |
+| `setPresence(options)`                           | `ISocialClient.setPresence(PresenceOptions)`                                 | `boolean`                                       |
+| `clearPresence()`                                | `ISocialClient.clearPresence()`                                              | `boolean`                                       |
+| `getInvitableUsers(suggestedUserIds?)`           | `ISocialClient.getInvitableUsers(InviteOptions)`                             | `InvitableUsersResult`                          |
+| `getNextInvitableUsers(cursor)`                  | `ISocialClient.getNextInvitableUsersList(NextInfo)`                          | `InvitableUsersResult`                          |
+| `sendInvites(options)`                           | `ISocialClient.sendInvites(List<String>, String)`                            | `SentInvite[]`                                  |
+| `getSentInvites()`                               | `ISocialClient.getSentInvites()`                                             | `SentInviteListResult`                          |
+| `getNextSentInvites(cursor)`                     | `ISocialClient.getNextSentInvitesListPage(NextInfo)`                         | `SentInviteListResult`                          |
+| `getDestinations()`                              | `ISocialClient.getDestinations()`                                            | `DestinationListResult`                         |
+| `getNextDestinations(cursor)`                    | `ISocialClient.getNextDestinationListPage(NextInfo)`                         | `DestinationListResult`                         |
+| `launchPresenceInvitePanel()`                    | `ISocialClient.launchPresenceInvitePanel()`                                  | `boolean`                                       |
+| `launchInviteUserJoinRoomFlow(roomId)`           | `ISocialClient.launchInviteUserJoinRoomFlow(String)`                         | `boolean`                                       |
+| `launchInviteUserJoinChallengeFlow(challengeId)` | `ISocialClient.launchInviteUserJoinChallengeFlow(String)`                    | `boolean`                                       |
+| `launchApp(options)`                             | `ISocialClient.launchAppByAppId` when `targetAppId` is set, else `launchApp` | `string`                                        |
+| `launchStore()`                                  | `ISocialClient.launchStore()`                                                | `string`                                        |
+| `shareVideo(videoPath, description)`             | `ISocialClient.shareVideo(String, String)`                                   | `boolean`                                       |
+| `shareImages(imagePaths)`                        | `ISocialClient.shareImages(List<String>)`                                    | `boolean`                                       |
+| `getLaunchDetails()`                             | `ISocialClient.getLaunchDetails()`. Synchronous                              | `PicoLaunchDetails`                             |
+| `addLaunchDetailsListener(cb)`                   | `ISocialClient.setLaunchIntentChangeCallback`                                | `Subscription`                                  |
+
+### Paging
+
+Friends, invitable users, sent invites and destinations are paged. The first
+call returns a page with `nextCursor` when PPS reports another page. Pass that
+cursor, unchanged, to the matching `getNext…` function. PPS chooses the page
+size; no call takes one.
+
+The cursor is `{ nextId: string; bodyParams: string }`, the two fields of the
+PPS `NextInfo` that the next request reads. `nextId` is a 64-bit integer and
+travels as a decimal string.
+
+### Result types
+
+- `SocialUser`: `userId`, and where PPS sent them `displayName`, `avatarUrl`,
+  `presenceStatus`, `isJoinable`, `presenceDestinationApiName`,
+  `presenceLobbySessionId`, `presenceMatchSessionId`, `presenceExtra`,
+  `presenceDeepLinkMessage`, `presencePackage`. `presenceStatus` is the integer
+  PPS sends. The artifact has no enum for it.
+- `SentInvite`: `id`, `isActive`, `lobbySessionId`, `matchSessionId`,
+  `destination`, `recipient`, all optional. These are the six fields of the PPS
+  `SentInviteInfo`. It has no sent or expiry time.
+- `PicoDestination`: `apiName`, and where PPS sent them `displayName` and
+  `deepLinkMessage`.
+- `PresenceOptions`: `isJoinable`, and optionally `destinationApiName`,
+  `lobbySessionId`, `matchSessionId`, `extra`. These are the five fields of the
+  PPS `PresenceOptions`. A field you leave out is not sent.
 
 ## Events
 
@@ -165,9 +218,13 @@ friend, or block or unblock a user, so this package exports none. The user does
 those in the PICO system UI. `sendFriendRequest(userId)` opens the system flow
 for one user.
 
-`getFriendshipStatus(userId)` returns `'friends'` or `'not-friends'`, and
-`PresenceStatus` is `'online'` or `'offline'`. PPS reports no pending, blocked,
-away or busy state.
+`sendFriendRequest(userId)` resolves with the boolean
+`launchFriendRequestFlow` returns once the flow is on screen. PPS does not
+report whether the user went on to send the request.
+
+`getFriendshipStatus(userId)` returns `'friends'` or `'not-friends'`. It reads
+the whole friend list, one request per page. PPS reports no pending or blocked
+state.
 
 ## Native artifacts
 
@@ -191,6 +248,19 @@ for the full artifact list and the two cases that can still duplicate
 - New Architecture only (`newArchEnabled: true` required)
 - Requires `expo-pico-core` as a peer dependency
 - The PPS Maven dependencies resolve on `picoDebug` builds; no AAR drop is required.
+- PPS has no call to list pending friend requests, accept or decline one,
+  remove a friend, or block or unblock a user. The user does those in the PICO
+  system UI.
+- PPS pushes no friend presence, friend request or received invite events.
+  `addLaunchDetailsListener()` is the only listener.
+- `sendInvites()` sends user ids and a destination api name. PPS takes no
+  custom payload on an invite; put session data on presence (`extra`,
+  `lobbySessionId`, `matchSessionId`).
+- A user or destination PPS returns without an id is left out of the result,
+  because nothing else identifies it.
+- `IFriendClient.loadAccountInfo`, which backs `getCurrentUser()`, is marked
+  `@Deprecated("Legacy")` in the 1.1.2 artifact with no replacement named.
+- Not run on a headset.
 
 ## Links
 

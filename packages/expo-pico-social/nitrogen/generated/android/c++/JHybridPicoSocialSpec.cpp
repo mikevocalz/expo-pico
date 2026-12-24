@@ -15,7 +15,6 @@
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <ExpoPicoSocial/private/JFriendListResult.hpp>
 #include <ExpoPicoSocial/private/JFriendshipStatus.hpp>
-#include <ExpoPicoSocial/private/JFriendRequest.hpp>
 #include <ExpoPicoSocial/private/JSentInvite.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
@@ -23,10 +22,11 @@
 #include <ExpoPicoSocial/private/JDestinationListResult.hpp>
 #include <ExpoPicoSocial/private/JInvitableUsersResult.hpp>
 #include <ExpoPicoSocial/private/JSentInviteListResult.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
+#include <ExpoPicoSocial/private/JSocialPageCursor.hpp>
 #include <ExpoPicoSocial/private/JPresenceOptions.hpp>
 #include <ExpoPicoSocial/private/JInviteOptions.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <ExpoPicoSocial/private/JLaunchAppOptions.hpp>
 #include <ExpoPicoSocial/private/JCallback_void_PicoLaunchDetails.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
@@ -49,6 +49,7 @@ namespace margelo::nitro::expopico::social {
       clazz.registerHybridProperty("sdkVersion", &JHybridPicoSocialSpec::getSdkVersion);
       clazz.registerHybridMethod("getCurrentUser", &JHybridPicoSocialSpec::getCurrentUser);
       clazz.registerHybridMethod("getFriendList", &JHybridPicoSocialSpec::getFriendList);
+      clazz.registerHybridMethod("getNextFriendList", &JHybridPicoSocialSpec::getNextFriendList);
       clazz.registerHybridMethod("getFriendshipStatus", &JHybridPicoSocialSpec::getFriendshipStatus);
       clazz.registerHybridMethod("sendFriendRequest", &JHybridPicoSocialSpec::sendFriendRequest);
       clazz.registerHybridMethod("setPresence", &JHybridPicoSocialSpec::setPresence);
@@ -56,12 +57,16 @@ namespace margelo::nitro::expopico::social {
       clazz.registerHybridMethod("sendInvites", &JHybridPicoSocialSpec::sendInvites);
       clazz.registerHybridMethod("getLaunchDetails", &JHybridPicoSocialSpec::getLaunchDetails);
       clazz.registerHybridMethod("getDestinations", &JHybridPicoSocialSpec::getDestinations);
+      clazz.registerHybridMethod("getNextDestinations", &JHybridPicoSocialSpec::getNextDestinations);
       clazz.registerHybridMethod("getInvitableUsers", &JHybridPicoSocialSpec::getInvitableUsers);
+      clazz.registerHybridMethod("getNextInvitableUsers", &JHybridPicoSocialSpec::getNextInvitableUsers);
       clazz.registerHybridMethod("getSentInvites", &JHybridPicoSocialSpec::getSentInvites);
+      clazz.registerHybridMethod("getNextSentInvites", &JHybridPicoSocialSpec::getNextSentInvites);
       clazz.registerHybridMethod("launchApp", &JHybridPicoSocialSpec::launchApp);
       clazz.registerHybridMethod("addLaunchDetailsListener", &JHybridPicoSocialSpec::addLaunchDetailsListener);
       clazz.registerHybridMethod("launchPresenceInvitePanel", &JHybridPicoSocialSpec::launchPresenceInvitePanel);
       clazz.registerHybridMethod("launchInviteUserJoinRoomFlow", &JHybridPicoSocialSpec::launchInviteUserJoinRoomFlow);
+      clazz.registerHybridMethod("launchInviteUserJoinChallengeFlow", &JHybridPicoSocialSpec::launchInviteUserJoinChallengeFlow);
       clazz.registerHybridMethod("launchStore", &JHybridPicoSocialSpec::launchStore);
       clazz.registerHybridMethod("shareVideo", &JHybridPicoSocialSpec::shareVideo);
       clazz.registerHybridMethod("shareImages", &JHybridPicoSocialSpec::shareImages);
@@ -122,9 +127,14 @@ namespace margelo::nitro::expopico::social {
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>> JHybridPicoSocialSpec::getFriendList(const jni::local_ref<JOptional<jni::JDouble>>& pageSize, const jni::local_ref<JOptional<jni::JString>>& pageToken) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>>(jni::alias_ref<JOptional<jni::JDouble>> /* pageSize */, jni::alias_ref<JOptional<jni::JString>> /* pageToken */)>("getFriendList");
-    auto __result = __method(_javaPart, CxxPart::getClass(), pageSize, pageToken);
+  jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>> JHybridPicoSocialSpec::getFriendList() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>>()>("getFriendList");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>> JHybridPicoSocialSpec::getNextFriendList(const jni::local_ref<JSocialPageCursor>& cursor) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JFriendListResult>>>(jni::alias_ref<JSocialPageCursor> /* cursor */)>("getNextFriendList");
+    auto __result = __method(_javaPart, CxxPart::getClass(), cursor);
     return __result;
   }
   jni::local_ref<JTypedPromise<jni::local_ref<JFriendshipStatus>>> JHybridPicoSocialSpec::getFriendshipStatus(const jni::local_ref<jni::JString>& userId) {
@@ -132,18 +142,18 @@ namespace margelo::nitro::expopico::social {
     auto __result = __method(_javaPart, CxxPart::getClass(), userId);
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JFriendRequest>>> JHybridPicoSocialSpec::sendFriendRequest(const jni::local_ref<jni::JString>& userId) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JFriendRequest>>>(jni::alias_ref<jni::JString> /* userId */)>("sendFriendRequest");
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoSocialSpec::sendFriendRequest(const jni::local_ref<jni::JString>& userId) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>(jni::alias_ref<jni::JString> /* userId */)>("sendFriendRequest");
     auto __result = __method(_javaPart, CxxPart::getClass(), userId);
     return __result;
   }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoSocialSpec::setPresence(const jni::local_ref<JPresenceOptions>& options) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<JPresenceOptions> /* options */)>("setPresence");
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoSocialSpec::setPresence(const jni::local_ref<JPresenceOptions>& options) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>(jni::alias_ref<JPresenceOptions> /* options */)>("setPresence");
     auto __result = __method(_javaPart, CxxPart::getClass(), options);
     return __result;
   }
-  jni::local_ref<JTypedPromise<void>> JHybridPicoSocialSpec::clearPresence() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>()>("clearPresence");
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoSocialSpec::clearPresence() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("clearPresence");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
@@ -157,19 +167,34 @@ namespace margelo::nitro::expopico::social {
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JDestinationListResult>>> JHybridPicoSocialSpec::getDestinations(const jni::local_ref<JOptional<jni::JString>>& pageToken) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JDestinationListResult>>>(jni::alias_ref<JOptional<jni::JString>> /* pageToken */)>("getDestinations");
-    auto __result = __method(_javaPart, CxxPart::getClass(), pageToken);
+  jni::local_ref<JTypedPromise<jni::local_ref<JDestinationListResult>>> JHybridPicoSocialSpec::getDestinations() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JDestinationListResult>>>()>("getDestinations");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JInvitableUsersResult>>> JHybridPicoSocialSpec::getInvitableUsers(const jni::local_ref<JOptional<jni::JArrayClass<jni::JString>>>& suggestedUserIds, const jni::local_ref<JOptional<jni::JString>>& pageToken) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JInvitableUsersResult>>>(jni::alias_ref<JOptional<jni::JArrayClass<jni::JString>>> /* suggestedUserIds */, jni::alias_ref<JOptional<jni::JString>> /* pageToken */)>("getInvitableUsers");
-    auto __result = __method(_javaPart, CxxPart::getClass(), suggestedUserIds, pageToken);
+  jni::local_ref<JTypedPromise<jni::local_ref<JDestinationListResult>>> JHybridPicoSocialSpec::getNextDestinations(const jni::local_ref<JSocialPageCursor>& cursor) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JDestinationListResult>>>(jni::alias_ref<JSocialPageCursor> /* cursor */)>("getNextDestinations");
+    auto __result = __method(_javaPart, CxxPart::getClass(), cursor);
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<JSentInviteListResult>>> JHybridPicoSocialSpec::getSentInvites(const jni::local_ref<JOptional<jni::JString>>& pageToken) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JSentInviteListResult>>>(jni::alias_ref<JOptional<jni::JString>> /* pageToken */)>("getSentInvites");
-    auto __result = __method(_javaPart, CxxPart::getClass(), pageToken);
+  jni::local_ref<JTypedPromise<jni::local_ref<JInvitableUsersResult>>> JHybridPicoSocialSpec::getInvitableUsers(const jni::local_ref<JOptional<jni::JArrayClass<jni::JString>>>& suggestedUserIds) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JInvitableUsersResult>>>(jni::alias_ref<JOptional<jni::JArrayClass<jni::JString>>> /* suggestedUserIds */)>("getInvitableUsers");
+    auto __result = __method(_javaPart, CxxPart::getClass(), suggestedUserIds);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JInvitableUsersResult>>> JHybridPicoSocialSpec::getNextInvitableUsers(const jni::local_ref<JSocialPageCursor>& cursor) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JInvitableUsersResult>>>(jni::alias_ref<JSocialPageCursor> /* cursor */)>("getNextInvitableUsers");
+    auto __result = __method(_javaPart, CxxPart::getClass(), cursor);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JSentInviteListResult>>> JHybridPicoSocialSpec::getSentInvites() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JSentInviteListResult>>>()>("getSentInvites");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JSentInviteListResult>>> JHybridPicoSocialSpec::getNextSentInvites(const jni::local_ref<JSocialPageCursor>& cursor) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JSentInviteListResult>>>(jni::alias_ref<JSocialPageCursor> /* cursor */)>("getNextSentInvites");
+    auto __result = __method(_javaPart, CxxPart::getClass(), cursor);
     return __result;
   }
   jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> JHybridPicoSocialSpec::launchApp(const jni::local_ref<JLaunchAppOptions>& options) {
@@ -190,6 +215,11 @@ namespace margelo::nitro::expopico::social {
   jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoSocialSpec::launchInviteUserJoinRoomFlow(const jni::local_ref<jni::JString>& roomId) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>(jni::alias_ref<jni::JString> /* roomId */)>("launchInviteUserJoinRoomFlow");
     auto __result = __method(_javaPart, CxxPart::getClass(), roomId);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridPicoSocialSpec::launchInviteUserJoinChallengeFlow(const jni::local_ref<jni::JString>& challengeId) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>(jni::alias_ref<jni::JString> /* challengeId */)>("launchInviteUserJoinChallengeFlow");
+    auto __result = __method(_javaPart, CxxPart::getClass(), challengeId);
     return __result;
   }
   jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> JHybridPicoSocialSpec::launchStore() {

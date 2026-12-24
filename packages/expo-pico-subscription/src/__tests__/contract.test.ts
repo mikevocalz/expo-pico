@@ -16,7 +16,7 @@ runPackageContractTests({
   versionMethod: 'getSubscriptionSdkVersion',
   asyncMethods: [
     ['getSubscriptionProducts', ['sku_monthly']],
-    'getActiveSubscriptions',
+    'getSubscriptions',
     ['getSubscriptionEntitlement', 'sku_monthly'],
     ['subscribe', { sku: 'sku_monthly' }],
   ],

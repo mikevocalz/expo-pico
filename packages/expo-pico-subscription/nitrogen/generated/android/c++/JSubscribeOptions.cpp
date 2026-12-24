@@ -8,8 +8,6 @@
 #include <ExpoPicoSubscription/private/JSubscribeOptions.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -17,13 +15,12 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::subscription::JSubscribeOptions> JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JSubscribeOptions>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::subscription::JSubscribeOptions::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "promoCode"))));
+    return margelo::nitro::expopico::subscription::JSubscribeOptions::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::subscription::JSubscribeOptions>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::subscription::JSubscribeOptions> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "sku"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getSku()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "promoCode"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getPromoCode()));
     return object;
   }
 
@@ -31,7 +28,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "promoCode")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "sku")));
   }
 
 } // namespace margelo::nitro

@@ -22,28 +22,53 @@ data class SubscriptionEntitlement(
   val sku: String,
   @DoNotStrip
   @Keep
-  val status: EntitlementStatus,
+  val status: SubscriptionStatus?,
   @DoNotStrip
   @Keep
-  val currentSubscription: ActiveSubscription?,
+  val periodType: SubscriptionPeriodType?,
   @DoNotStrip
   @Keep
-  val expiresAtMs: Double?
+  val cancelReason: SubscriptionCancelReason?,
+  @DoNotStrip
+  @Keep
+  val startTime: Double?,
+  @DoNotStrip
+  @Keep
+  val endTime: Double?,
+  @DoNotStrip
+  @Keep
+  val outerId: String?,
+  @DoNotStrip
+  @Keep
+  val isFreeTrial: Boolean?,
+  @DoNotStrip
+  @Keep
+  val nextPeriod: Double?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is SubscriptionEntitlement) return false
     return this.sku == other.sku
-      && this.status == other.status
-      && (this.currentSubscription == null && other.currentSubscription == null || this.currentSubscription != null && other.currentSubscription != null && this.currentSubscription == other.currentSubscription)
-      && (this.expiresAtMs == null && other.expiresAtMs == null || this.expiresAtMs != null && other.expiresAtMs != null && this.expiresAtMs.toBits() == other.expiresAtMs.toBits())
+      && (this.status == null && other.status == null || this.status != null && other.status != null && this.status == other.status)
+      && (this.periodType == null && other.periodType == null || this.periodType != null && other.periodType != null && this.periodType == other.periodType)
+      && (this.cancelReason == null && other.cancelReason == null || this.cancelReason != null && other.cancelReason != null && this.cancelReason == other.cancelReason)
+      && (this.startTime == null && other.startTime == null || this.startTime != null && other.startTime != null && this.startTime.toBits() == other.startTime.toBits())
+      && (this.endTime == null && other.endTime == null || this.endTime != null && other.endTime != null && this.endTime.toBits() == other.endTime.toBits())
+      && (this.outerId == null && other.outerId == null || this.outerId != null && other.outerId != null && this.outerId == other.outerId)
+      && (this.isFreeTrial == null && other.isFreeTrial == null || this.isFreeTrial != null && other.isFreeTrial != null && this.isFreeTrial == other.isFreeTrial)
+      && (this.nextPeriod == null && other.nextPeriod == null || this.nextPeriod != null && other.nextPeriod != null && this.nextPeriod.toBits() == other.nextPeriod.toBits())
   }
 
   override fun hashCode(): Int {
     var result = this.sku.hashCode()
-    result = 31 * result + this.status.hashCode()
-    result = 31 * result + (if (this.currentSubscription != null) this.currentSubscription.hashCode() else 0)
-    result = 31 * result + (if (this.expiresAtMs != null) this.expiresAtMs.hashCode() else 0)
+    result = 31 * result + (if (this.status != null) this.status.hashCode() else 0)
+    result = 31 * result + (if (this.periodType != null) this.periodType.hashCode() else 0)
+    result = 31 * result + (if (this.cancelReason != null) this.cancelReason.hashCode() else 0)
+    result = 31 * result + (if (this.startTime != null) this.startTime.hashCode() else 0)
+    result = 31 * result + (if (this.endTime != null) this.endTime.hashCode() else 0)
+    result = 31 * result + (if (this.outerId != null) this.outerId.hashCode() else 0)
+    result = 31 * result + (if (this.isFreeTrial != null) this.isFreeTrial.hashCode() else 0)
+    result = 31 * result + (if (this.nextPeriod != null) this.nextPeriod.hashCode() else 0)
     return result
   }
 
@@ -55,8 +80,8 @@ data class SubscriptionEntitlement(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(sku: String, status: EntitlementStatus, currentSubscription: ActiveSubscription?, expiresAtMs: Double?): SubscriptionEntitlement {
-      return SubscriptionEntitlement(sku, status, currentSubscription, expiresAtMs)
+    private fun fromCpp(sku: String, status: SubscriptionStatus?, periodType: SubscriptionPeriodType?, cancelReason: SubscriptionCancelReason?, startTime: Double?, endTime: Double?, outerId: String?, isFreeTrial: Boolean?, nextPeriod: Double?): SubscriptionEntitlement {
+      return SubscriptionEntitlement(sku, status, periodType, cancelReason, startTime, endTime, outerId, isFreeTrial, nextPeriod)
     }
   }
 }

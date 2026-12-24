@@ -47,15 +47,15 @@ abstract class HybridPicoLeaderboardsSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
-  abstract fun getEntriesAfterRank(apiName: String, afterRank: Double, options: GetEntriesOptions?): Promise<LeaderboardEntryPage>
+  abstract fun getEntriesByIds(apiName: String, userIds: Array<String>, options: GetEntriesByIdsOptions?): Promise<LeaderboardEntryPage>
 
   @DoNotStrip
   @Keep
-  abstract fun getUserEntry(apiName: String): Promise<LeaderboardEntry?>
+  abstract fun getEntriesAfterRank(apiName: String, afterRank: Double, options: LeaderboardPageOptions?): Promise<LeaderboardEntryPage>
 
   @DoNotStrip
   @Keep
-  abstract fun writeScore(apiName: String, score: Double, options: WriteScoreOptions?): Promise<WriteScoreResult>
+  abstract fun writeScore(apiName: String, score: Double, options: WriteScoreOptions?): Promise<Boolean>
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

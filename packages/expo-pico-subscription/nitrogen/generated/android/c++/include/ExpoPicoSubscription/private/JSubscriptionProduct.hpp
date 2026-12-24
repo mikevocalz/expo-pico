@@ -11,11 +11,10 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroModules/JNIConverter+Primitives.hpp>
-#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <ExpoPicoSubscription/private/JSubscriptionPeriod.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
 namespace margelo::nitro::expopico::subscription {
 
@@ -25,10 +24,10 @@ namespace margelo::nitro::expopico::subscription {
   struct JSubscriptionProduct final : public jni::JavaClass<JSubscriptionProduct> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/subscription/SubscriptionProduct;";
 
-    static jni::local_ref<JSubscriptionProduct> create(jni::alias_ref<jni::JString> sku, jni::alias_ref<jni::JString> title, jni::alias_ref<jni::JString> description, jni::alias_ref<jni::JString> formattedPrice, jdouble priceMicros, jni::alias_ref<jni::JString> currency, jni::alias_ref<JSubscriptionPeriod> period, jdouble trialDays, jni::alias_ref<JOptional<jni::JString>> introductoryFormattedPrice) {
+    static jni::local_ref<JSubscriptionProduct> create(jni::alias_ref<jni::JString> sku, jni::alias_ref<JOptional<jni::JString>> title, jni::alias_ref<JOptional<jni::JString>> description, jni::alias_ref<JOptional<jni::JString>> formattedPrice, jni::alias_ref<JOptional<jni::JString>> price, jni::alias_ref<JOptional<jni::JDouble>> priceMicros, jni::alias_ref<JOptional<jni::JString>> originalPrice, jni::alias_ref<JOptional<jni::JString>> currency, jni::alias_ref<JOptional<jni::JDouble>> periodType, jni::alias_ref<JOptional<jni::JDouble>> trialPeriodUnit, jni::alias_ref<JOptional<jni::JDouble>> trialPeriodValue) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JSubscriptionProduct(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jdouble, jni::alias_ref<jni::JString>, jni::alias_ref<JSubscriptionPeriod>, jdouble, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
-      return create(clazz, sku, title, description, formattedPrice, priceMicros, currency, period, trialDays, introductoryFormattedPrice);
+      static const auto create = clazz->getStaticMethod<JSubscriptionProduct(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>)>("fromCpp");
+      return create(clazz, sku, title, description, formattedPrice, price, priceMicros, originalPrice, currency, periodType, trialPeriodUnit, trialPeriodValue);
     }
 
     jni::local_ref<jni::JString> getSku() const {
@@ -36,43 +35,53 @@ namespace margelo::nitro::expopico::subscription {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getTitle() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("title");
+    jni::local_ref<JOptional<jni::JString>> getTitle() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("title");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDescription() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("description");
+    jni::local_ref<JOptional<jni::JString>> getDescription() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("description");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getFormattedPrice() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("formattedPrice");
+    jni::local_ref<JOptional<jni::JString>> getFormattedPrice() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("formattedPrice");
       return getFieldValue(field);
     }
 
-    jdouble getPriceMicros() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("priceMicros");
+    jni::local_ref<JOptional<jni::JString>> getPrice() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("price");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getCurrency() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("currency");
+    jni::local_ref<JOptional<jni::JDouble>> getPriceMicros() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("priceMicros");
       return getFieldValue(field);
     }
 
-    jni::local_ref<JSubscriptionPeriod> getPeriod() const {
-      static const auto field = javaClassStatic()->getField<JSubscriptionPeriod>("period");
+    jni::local_ref<JOptional<jni::JString>> getOriginalPrice() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("originalPrice");
       return getFieldValue(field);
     }
 
-    jdouble getTrialDays() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("trialDays");
+    jni::local_ref<JOptional<jni::JString>> getCurrency() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("currency");
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<jni::JString>> getIntroductoryFormattedPrice() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("introductoryFormattedPrice");
+    jni::local_ref<JOptional<jni::JDouble>> getPeriodType() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("periodType");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JDouble>> getTrialPeriodUnit() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("trialPeriodUnit");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JDouble>> getTrialPeriodValue() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("trialPeriodValue");
       return getFieldValue(field);
     }
   };

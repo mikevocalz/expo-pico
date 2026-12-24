@@ -20,7 +20,7 @@ import { getAccessToken, getUserProfile, login, logout } from '@expo-pico/accoun
 import { consumePurchase, getProducts, getPurchaseHistory, purchase } from '@expo-pico/iap';
 import { registerForPushNotifications, requestPermissions } from '@expo-pico/notifications';
 import {
-  getActiveSubscriptions,
+  getSubscriptions,
   getSubscriptionEntitlement,
   getSubscriptionProducts,
   subscribe,
@@ -48,7 +48,7 @@ import {
   getAllLeaderboards,
   getEntries,
   getEntriesAfterRank,
-  getUserEntry,
+  getEntriesByIds,
   writeScore,
 } from '@expo-pico/leaderboards';
 
@@ -410,7 +410,7 @@ export function ValidationHarness() {
               }
             />
             <ActionButton
-              label="Login seam"
+              label="Login"
               state={actionStates['account.login']}
               onPress={() =>
                 runAction({
@@ -424,7 +424,7 @@ export function ValidationHarness() {
               }
             />
             <ActionButton
-              label="Access token seam"
+              label="Access token"
               state={actionStates['account.token']}
               onPress={() =>
                 runAction({
@@ -438,7 +438,7 @@ export function ValidationHarness() {
               }
             />
             <ActionButton
-              label="Logout seam"
+              label="Logout"
               state={actionStates['account.logout']}
               onPress={() =>
                 runAction({
@@ -463,9 +463,9 @@ export function ValidationHarness() {
               onChangeText={(value) => updateInput('iapSkus', value)}
             />
             <Field
-              label="Purchase token"
-              value={inputs.purchaseToken}
-              onChangeText={(value) => updateInput('purchaseToken', value)}
+              label="Consume SKU"
+              value={inputs.consumeSku}
+              onChangeText={(value) => updateInput('consumeSku', value)}
             />
           </View>
           <View style={styles.buttonRow}>
@@ -506,13 +506,13 @@ export function ValidationHarness() {
                   packageId: 'iap',
                   action: 'consumePurchase',
                   runtime: 'device',
-                  fn: () => consumePurchase(inputs.purchaseToken),
+                  fn: () => consumePurchase(inputs.consumeSku),
                   onSuccess: () => 'Purchase consumed',
                 })
               }
             />
             <ActionButton
-              label="Purchase seam"
+              label="Purchase"
               state={actionStates['iap.purchase']}
               onPress={() =>
                 runAction({
@@ -548,7 +548,7 @@ export function ValidationHarness() {
               }
             />
             <ActionButton
-              label="Push token seam"
+              label="Push token"
               state={actionStates['notifications.register']}
               onPress={() =>
                 runAction({
@@ -597,16 +597,16 @@ export function ValidationHarness() {
               }
             />
             <ActionButton
-              label="Active subscriptions"
+              label="Subscriptions"
               state={actionStates['subscription.active']}
               onPress={() =>
                 runAction({
                   key: 'subscription.active',
                   packageId: 'subscription',
-                  action: 'getActiveSubscriptions',
+                  action: 'getSubscriptions',
                   runtime: 'device',
-                  fn: () => getActiveSubscriptions(),
-                  onSuccess: () => 'Active subscriptions fetched',
+                  fn: () => getSubscriptions(),
+                  onSuccess: () => 'Subscriptions fetched',
                 })
               }
             />
@@ -625,7 +625,7 @@ export function ValidationHarness() {
               }
             />
             <ActionButton
-              label="Subscribe seam"
+              label="Subscribe"
               state={actionStates['subscription.subscribe']}
               onPress={() =>
                 runAction({
@@ -767,7 +767,8 @@ export function ValidationHarness() {
                   action: 'sendFriendRequest',
                   runtime: 'multi-user',
                   fn: () => sendFriendRequest(inputs.socialUserId),
-                  onSuccess: () => 'Friend request sent',
+                  onSuccess: (opened) =>
+                    opened ? 'Friend request flow opened' : 'Friend request flow did not open',
                 })
               }
             />
@@ -782,8 +783,8 @@ export function ValidationHarness() {
                   runtime: 'multi-user',
                   fn: () =>
                     setPresence({
-                      status: 'online',
-                      richText: inputs.presenceRichText,
+                      isJoinable: true,
+                      extra: inputs.presenceRichText,
                       destinationApiName: inputs.presenceDestination,
                     }),
                   onSuccess: () => 'Presence updated',
@@ -817,7 +818,6 @@ export function ValidationHarness() {
                     sendInvites({
                       destinationApiName: inputs.inviteDestination,
                       userIds: parseCsv(inputs.inviteUserIds),
-                      data: { source: 'validation-harness' },
                     }),
                   onSuccess: () => 'Invites sent',
                 })
@@ -1014,16 +1014,17 @@ export function ValidationHarness() {
               }
             />
             <ActionButton
-              label="User entry"
+              label="Entries by user id"
               state={actionStates['leaderboards.user']}
               onPress={() =>
                 runAction({
                   key: 'leaderboards.user',
                   packageId: 'leaderboards',
-                  action: 'getUserEntry',
+                  action: 'getEntriesByIds',
                   runtime: 'device',
-                  fn: () => getUserEntry(inputs.leaderboardApiName),
-                  onSuccess: () => 'User leaderboard entry loaded',
+                  fn: () =>
+                    getEntriesByIds(inputs.leaderboardApiName, parseCsv(inputs.socialUserId)),
+                  onSuccess: () => 'Entries for the given user ids loaded',
                 })
               }
             />
@@ -1038,7 +1039,8 @@ export function ValidationHarness() {
                   runtime: 'multi-user',
                   fn: () =>
                     writeScore(inputs.leaderboardApiName, Number(inputs.leaderboardScore) || 0),
-                  onSuccess: () => 'Leaderboard score written',
+                  onSuccess: (written) =>
+                    written ? 'Leaderboard score written' : 'PPS did not record the score',
                 })
               }
             />

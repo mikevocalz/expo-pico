@@ -11,8 +11,12 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <ExpoPicoSocial/private/JPicoDestination.hpp>
+#include <ExpoPicoSocial/private/JSocialUser.hpp>
 
 namespace margelo::nitro::expopico::social {
 
@@ -22,34 +26,39 @@ namespace margelo::nitro::expopico::social {
   struct JSentInvite final : public jni::JavaClass<JSentInvite> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/social/SentInvite;";
 
-    static jni::local_ref<JSentInvite> create(jni::alias_ref<jni::JString> inviteId, jni::alias_ref<jni::JString> toUserId, jni::alias_ref<jni::JString> destinationApiName, jdouble sentAt, jdouble expiresAt) {
+    static jni::local_ref<JSentInvite> create(jni::alias_ref<JOptional<jni::JString>> id, jni::alias_ref<JOptional<jni::JBoolean>> isActive, jni::alias_ref<JOptional<jni::JString>> lobbySessionId, jni::alias_ref<JOptional<jni::JString>> matchSessionId, jni::alias_ref<JOptional<JPicoDestination>> destination, jni::alias_ref<JOptional<JSocialUser>> recipient) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JSentInvite(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jdouble, jdouble)>("fromCpp");
-      return create(clazz, inviteId, toUserId, destinationApiName, sentAt, expiresAt);
+      static const auto create = clazz->getStaticMethod<JSentInvite(jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JBoolean>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<JPicoDestination>>, jni::alias_ref<JOptional<JSocialUser>>)>("fromCpp");
+      return create(clazz, id, isActive, lobbySessionId, matchSessionId, destination, recipient);
     }
 
-    jni::local_ref<jni::JString> getInviteId() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("inviteId");
+    jni::local_ref<JOptional<jni::JString>> getId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("id");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getToUserId() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("toUserId");
+    jni::local_ref<JOptional<jni::JBoolean>> getIsActive() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("isActive");
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDestinationApiName() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("destinationApiName");
+    jni::local_ref<JOptional<jni::JString>> getLobbySessionId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("lobbySessionId");
       return getFieldValue(field);
     }
 
-    jdouble getSentAt() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("sentAt");
+    jni::local_ref<JOptional<jni::JString>> getMatchSessionId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("matchSessionId");
       return getFieldValue(field);
     }
 
-    jdouble getExpiresAt() const {
-      static const auto field = javaClassStatic()->getField<jdouble>("expiresAt");
+    jni::local_ref<JOptional<JPicoDestination>> getDestination() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JPicoDestination>>("destination");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<JSocialUser>> getRecipient() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JSocialUser>>("recipient");
       return getFieldValue(field);
     }
   };

@@ -66,8 +66,9 @@ export async function addAchievementBitfield(apiName: string, bits: string) {
 }
 
 /**
- * Nitro listeners are id-based; the Subscription shape is preserved here so the
- * public API is unchanged from the Expo Modules version.
+ * Calls `listener` when a write made through this package reports that it
+ * unlocked an achievement. PPS pushes no unlock event, so an unlock made
+ * anywhere else never reaches it.
  */
 export function addAchievementUnlockedListener(
   listener: (event: AchievementUnlockedEvent) => void

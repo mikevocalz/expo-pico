@@ -20,6 +20,7 @@
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <ExpoPicoAccount/private/JPicoLoginResult.hpp>
+#include <ExpoPicoAccount/private/JPicoIdTokenInfo.hpp>
 #include <ExpoPicoAccount/private/JPicoAdultStatus.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
@@ -85,6 +86,7 @@ namespace margelo::nitro::expopico::account {
     jni::local_ref<JTypedPromise<jni::local_ref<JPicoLoginResult>>> login();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> getAccessToken();
     jni::local_ref<JTypedPromise<void>> logout();
+    jni::local_ref<JTypedPromise<jni::local_ref<JPicoIdTokenInfo>>> getIDTokenInfo(const jni::local_ref<jni::JString>& idToken, jboolean isOverseas);
     jni::local_ref<JTypedPromise<jni::local_ref<JPicoAdultStatus>>> getAdultStatus();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>> getAuthorizedScopes();
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>> requestAuthScopes(const jni::local_ref<jni::JArrayClass<jni::JString>>& scopes);

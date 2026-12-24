@@ -12,8 +12,7 @@
 #include <ExpoPicoSocial/private/JSentInvite.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
+#include <ExpoPicoSocial/private/JSocialPageCursor.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 
@@ -25,10 +24,10 @@ namespace margelo::nitro::expopico::social {
   struct JSentInviteListResult final : public jni::JavaClass<JSentInviteListResult> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/social/SentInviteListResult;";
 
-    static jni::local_ref<JSentInviteListResult> create(jni::alias_ref<jni::JArrayClass<JSentInvite>> invites, jni::alias_ref<JOptional<jni::JString>> nextPageToken) {
+    static jni::local_ref<JSentInviteListResult> create(jni::alias_ref<jni::JArrayClass<JSentInvite>> invites, jni::alias_ref<JOptional<JSocialPageCursor>> nextCursor) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JSentInviteListResult(jni::alias_ref<jni::JArrayClass<JSentInvite>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
-      return create(clazz, invites, nextPageToken);
+      static const auto create = clazz->getStaticMethod<JSentInviteListResult(jni::alias_ref<jni::JArrayClass<JSentInvite>>, jni::alias_ref<JOptional<JSocialPageCursor>>)>("fromCpp");
+      return create(clazz, invites, nextCursor);
     }
 
     jni::local_ref<jni::JArrayClass<JSentInvite>> getInvites() const {
@@ -36,8 +35,8 @@ namespace margelo::nitro::expopico::social {
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<jni::JString>> getNextPageToken() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("nextPageToken");
+    jni::local_ref<JOptional<JSocialPageCursor>> getNextCursor() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JSocialPageCursor>>("nextCursor");
       return getFieldValue(field);
     }
   };

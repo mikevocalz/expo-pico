@@ -94,27 +94,52 @@ async function buyCurrency() {
   const products = await getProducts(['gold_1000', 'gold_5000']);
   console.log('Available:', products);
 
-  // `purchase()` launches the PICO store UI and resolves with the receipt.
-  const receipt = await purchase('gold_1000');
-  if (receipt.state === 'purchased') {
-    // Server-verify receipt.purchaseToken before granting entitlements!
-    await consumePurchase(receipt.purchaseToken);
-  }
+  // Opens the PICO purchase dialog. Rejects with PURCHASE_CANCELLED when the
+  // user closes it.
+  const purchased = await purchase('gold_1000');
+
+  // Verify purchased.purchaseId with your server before granting anything,
+  // then consume by SKU so the product can be bought again.
+  await consumePurchase(purchased.sku);
 }
 ```
 
 ## API
 
-| Function                         | Description                                                                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `isIapAvailable()`               | `true` when the IAP SDK is linked at runtime.                                                                               |
-| `getIapSdkVersion()`             | SDK version string or `'unavailable'`.                                                                                      |
-| `getProducts(skus)`              | Queries the PICO store for product details.                                                                                 |
-| `purchase(sku)` _(seam)_         | Launches the store UI; returns a receipt. Throws `notImplementedError` until wired. PICO IAP has no headless purchase path. |
-| `consumePurchase(purchaseToken)` | Marks a consumable purchase as consumed so the user can buy again.                                                          |
-| `getPurchaseHistory()`           | Returns the user's prior purchases from the PICO store.                                                                     |
+| Function                  | PPS call                                                         | Result                                                                                   |
+| ------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `isIapAvailable()`        | `PicoIapClient.getIapClient(context)`                            | `true` when the client resolves.                                                         |
+| `getIapSdkVersion()`      | none                                                             | The pinned artifact version, or `'unavailable'`.                                         |
+| `getProducts(skus)`       | `IapClient.getProductList(skus, bodyParams)`, every page         | `IapProduct[]`.                                                                          |
+| `purchase(sku)`           | `getProductList`, then `IapClient.purchaseProduct(Product, Map)` | The `IapPurchase` PPS returns. Rejects with `PRODUCT_NOT_FOUND` or `PURCHASE_CANCELLED`. |
+| `consumePurchase(sku)`    | `IapClient.consumeProduct(sku)`                                  | `void`. `ConsumeProductResponse` has no fields.                                          |
+| `getPurchaseHistory()`    | `IapClient.getPurchasedProductList(bodyParams)`, every page      | `IapPurchase[]`.                                                                         |
+| `isProductPurchased(sku)` | `IapClient.queryProductPurchaseStatus(sku)`                      | `boolean`.                                                                               |
 
-Types: `IapProduct`, `IapPurchase`, `PurchaseResult`, `ConsumeResult`.
+`IapProduct` is `{ sku, title?, description?, formattedPrice?, price?, priceMicros?, currency?, isContinuous? }`.
+`IapPurchase` is `{ sku, purchaseId?, grantTime?, expirationTime?, outerId?, orderComment? }`.
+Every optional field is absent when PPS sent none. `priceMicros` is `price` times
+one million and is absent when `price` does not parse.
+
+Both list calls read page by page: the response carries `hasMore` and a
+`bodyParams` cursor, and the bridge keeps calling until `hasMore` is not true.
+
+## Changed in 3.0
+
+- `consumePurchase()` takes a SKU and resolves `void`. The 1.1.2 client sends
+  its argument as `CommonProductRequest.sku`, so the purchase id the old
+  signature asked for was the wrong value. `ConsumeResult` is gone: its `sku`
+  was an empty string and `consumedAtMs` was the device clock.
+- `purchase()` resolves `IapPurchase`. `PurchaseResult` is gone.
+- `IapPurchase.orderId` and `purchaseToken` were both `purchaseId`. Read
+  `purchaseId`.
+- `IapPurchase.purchasedAtMs` is now `grantTime`, the value PPS sends, with no
+  unit conversion. `isConsumed` is gone: PPS has no such field and the bridge
+  hard-coded `false`.
+- `IapProduct.type` and `IapProductType` are gone: `'consumable'` was a guess
+  from `isContinuous`. Read `isContinuous`.
+- `IapProduct.title`, `description`, `formattedPrice`, `priceMicros` and
+  `currency` are optional. They used to read `''` or `0` when PPS sent nothing.
 
 ## Runtime diagnostics
 
@@ -146,9 +171,19 @@ for the full artifact list and the two cases that can still duplicate
 
 ## Limitations
 
-- `purchase()` is a documented seam because PICO IAP requires the store's UI flow. There is no headless purchase path. The bridge method wraps the PPS `IapClient.startPurchase(...)` call directly — no AAR drop is required; the PPS Maven dep is pulled automatically on `picoDebug` builds.
-- Server-side receipt verification is the app's responsibility; this package does not implement it.
-- Subscription products are handled by [`expo-pico-subscription`](../expo-pico-subscription), not here.
+- `purchase()` always opens the PICO purchase dialog. PPS has no purchase call
+  without it.
+- `purchase()` sends an empty extras map. The client reads six keys from it
+  (`key_order_comment`, `key_user_unique_id`, `key_iap_item_id` and three
+  `key_custom_*` text keys) and this package exposes none of them yet.
+- `grantTime` and `expirationTime` are passed through as PPS sends them. The
+  artifact does not state their unit, and it has not been read on a headset.
+- `Product.addonsType`, `periodType` and the trial fields are not exposed here.
+  [`expo-pico-subscription`](../expo-pico-subscription) reads the period and
+  trial fields.
+- A product or purchase PPS returns without a SKU is left out of the lists.
+- Receipt verification is your server's job. This package does not do it.
+- Not run on a headset.
 
 ## Links
 

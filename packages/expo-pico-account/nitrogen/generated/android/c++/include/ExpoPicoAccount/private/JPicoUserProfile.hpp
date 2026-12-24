@@ -22,9 +22,9 @@ namespace margelo::nitro::expopico::account {
   struct JPicoUserProfile final : public jni::JavaClass<JPicoUserProfile> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/account/PicoUserProfile;";
 
-    static jni::local_ref<JPicoUserProfile> create(jni::alias_ref<jni::JString> userId, jni::alias_ref<jni::JString> displayName, jni::alias_ref<JOptional<jni::JString>> avatarUrl) {
+    static jni::local_ref<JPicoUserProfile> create(jni::alias_ref<jni::JString> userId, jni::alias_ref<JOptional<jni::JString>> displayName, jni::alias_ref<JOptional<jni::JString>> avatarUrl) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JPicoUserProfile(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      static const auto create = clazz->getStaticMethod<JPicoUserProfile(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
       return create(clazz, userId, displayName, avatarUrl);
     }
 
@@ -33,8 +33,8 @@ namespace margelo::nitro::expopico::account {
       return getFieldValue(field);
     }
 
-    jni::local_ref<jni::JString> getDisplayName() const {
-      static const auto field = javaClassStatic()->getField<jni::JString>("displayName");
+    jni::local_ref<JOptional<jni::JString>> getDisplayName() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("displayName");
       return getFieldValue(field);
     }
 

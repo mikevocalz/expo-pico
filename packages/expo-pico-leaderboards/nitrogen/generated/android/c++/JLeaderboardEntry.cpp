@@ -8,10 +8,10 @@
 #include <ExpoPicoLeaderboards/private/JLeaderboardEntry.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -19,19 +19,19 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::leaderboards::JLeaderboardEntry> JSIConverter<jni::local_ref<margelo::nitro::expopico::leaderboards::JLeaderboardEntry>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::leaderboards::JLeaderboardEntry::create(JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rank"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "score"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "supplementaryMetric"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "extraData"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isCurrentUser"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "updatedAtMs"))));
+    return margelo::nitro::expopico::leaderboards::JLeaderboardEntry::create(JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rank"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "score"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayScore"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "supplementaryMetric"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "extraData"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "updatedAtMs"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::leaderboards::JLeaderboardEntry>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::leaderboards::JLeaderboardEntry> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "rank"), JSIConverter<jdouble>::toJSI(runtime, value->getRank()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "score"), JSIConverter<jdouble>::toJSI(runtime, value->getScore()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "supplementaryMetric"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getSupplementaryMetric()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "displayScore"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDisplayScore()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "supplementaryMetric"), JSIConverter<jdouble>::toJSI(runtime, value->getSupplementaryMetric()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "extraData"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getExtraData()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "userId"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getUserId()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "displayName"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getDisplayName()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "isCurrentUser"), JSIConverter<jboolean>::toJSI(runtime, value->getIsCurrentUser()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "updatedAtMs"), JSIConverter<jdouble>::toJSI(runtime, value->getUpdatedAtMs()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "userId"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getUserId()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "displayName"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDisplayName()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "updatedAtMs"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getUpdatedAtMs()));
     return object;
   }
 
@@ -39,7 +39,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rank"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "score"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "supplementaryMetric"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "extraData"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isCurrentUser"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "updatedAtMs")));
+    return JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "rank"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "score"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayScore"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "supplementaryMetric"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "extraData"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "userId"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "displayName"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "updatedAtMs")));
   }
 
 } // namespace margelo::nitro

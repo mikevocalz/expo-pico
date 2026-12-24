@@ -9,12 +9,9 @@
 #include <ExpoPicoSocial/private/JSocialUser.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
+#include <ExpoPicoSocial/private/JSocialPageCursor.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
-#include <NitroModules/JNIConverter+Primitives.hpp>
-#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -22,14 +19,13 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::social::JFriendListResult> JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JFriendListResult>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::social::JFriendListResult::create(JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JSocialUser>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "friends"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextPageToken"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "totalCount"))));
+    return margelo::nitro::expopico::social::JFriendListResult::create(JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JSocialUser>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "friends"))), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::social::JSocialPageCursor>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextCursor"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::social::JFriendListResult>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::social::JFriendListResult> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "friends"), JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JSocialUser>>>::toJSI(runtime, value->getFriends()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "nextPageToken"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getNextPageToken()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "totalCount"), JSIConverter<jdouble>::toJSI(runtime, value->getTotalCount()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "nextCursor"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::social::JSocialPageCursor>>>::toJSI(runtime, value->getNextCursor()));
     return object;
   }
 
@@ -37,7 +33,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JSocialUser>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "friends"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextPageToken"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "totalCount")));
+    return JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::social::JSocialUser>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "friends"))) && JSIConverter<jni::local_ref<JOptional<margelo::nitro::expopico::social::JSocialPageCursor>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "nextCursor")));
   }
 
 } // namespace margelo::nitro

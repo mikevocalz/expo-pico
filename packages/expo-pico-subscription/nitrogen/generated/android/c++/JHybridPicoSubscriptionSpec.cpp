@@ -15,7 +15,6 @@
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <ExpoPicoSubscription/private/JActiveSubscription.hpp>
 #include <ExpoPicoSubscription/private/JSubscriptionEntitlement.hpp>
 #include <ExpoPicoSubscription/private/JSubscribeOptions.hpp>
 #include <memory>
@@ -36,7 +35,7 @@ namespace margelo::nitro::expopico::subscription {
       clazz.registerHybridProperty("available", &JHybridPicoSubscriptionSpec::getAvailable);
       clazz.registerHybridProperty("sdkVersion", &JHybridPicoSubscriptionSpec::getSdkVersion);
       clazz.registerHybridMethod("getSubscriptionProducts", &JHybridPicoSubscriptionSpec::getSubscriptionProducts);
-      clazz.registerHybridMethod("getActiveSubscriptions", &JHybridPicoSubscriptionSpec::getActiveSubscriptions);
+      clazz.registerHybridMethod("getSubscriptions", &JHybridPicoSubscriptionSpec::getSubscriptions);
       clazz.registerHybridMethod("getSubscriptionEntitlement", &JHybridPicoSubscriptionSpec::getSubscriptionEntitlement);
       clazz.registerHybridMethod("subscribe", &JHybridPicoSubscriptionSpec::subscribe);
       clazz.registerHybridConstructor(&JHybridPicoSubscriptionSpec::constructor);
@@ -95,8 +94,8 @@ namespace margelo::nitro::expopico::subscription {
     auto __result = __method(_javaPart, CxxPart::getClass(), skus);
     return __result;
   }
-  jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JActiveSubscription>>>> JHybridPicoSubscriptionSpec::getActiveSubscriptions() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JActiveSubscription>>>>()>("getActiveSubscriptions");
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JSubscriptionEntitlement>>>> JHybridPicoSubscriptionSpec::getSubscriptions() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JSubscriptionEntitlement>>>>()>("getSubscriptions");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }

@@ -25,7 +25,6 @@ namespace margelo::nitro {
     switch (hashString(string)) {
       case hashString("none"): return 0;
       case hashString("friends"): return 1;
-      case hashString("viewer-and-friends"): return 2;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum LeaderboardFilter - invalid value!");
     }
@@ -35,7 +34,6 @@ namespace margelo::nitro {
     switch (value->value()) {
       case 0: return createJSIString<"none">(runtime);
       case 1: return createJSIString<"friends">(runtime);
-      case 2: return createJSIString<"viewer-and-friends">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert LeaderboardFilter to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -47,7 +45,6 @@ namespace margelo::nitro {
     switch (hashString(string)) {
       case hashString("none"): return true;
       case hashString("friends"): return true;
-      case hashString("viewer-and-friends"): return true;
       default: return false;
     }
   }

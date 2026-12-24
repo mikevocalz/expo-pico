@@ -18,7 +18,8 @@ import com.facebook.proguard.annotations.DoNotStrip
 enum class AchievementType(@DoNotStrip @Keep val value: Int) {
   SIMPLE(0),
   COUNT(1),
-  BITFIELD(2);
+  BITFIELD(2),
+  UNKNOWN(3);
 
   /**
    * Get the String value this AchievementType represents.
@@ -29,6 +30,7 @@ enum class AchievementType(@DoNotStrip @Keep val value: Int) {
         SIMPLE -> "simple"
         COUNT -> "count"
         BITFIELD -> "bitfield"
+        UNKNOWN -> "unknown"
       }
 
   override fun toString(): String = stringValue
@@ -43,6 +45,7 @@ enum class AchievementType(@DoNotStrip @Keep val value: Int) {
         "simple" -> SIMPLE
         "count" -> COUNT
         "bitfield" -> BITFIELD
+        "unknown" -> UNKNOWN
         else -> null
       }
   }

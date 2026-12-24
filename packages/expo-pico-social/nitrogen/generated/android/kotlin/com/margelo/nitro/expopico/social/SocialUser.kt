@@ -22,38 +22,63 @@ data class SocialUser(
   val userId: String,
   @DoNotStrip
   @Keep
-  val displayName: String,
+  val displayName: String?,
   @DoNotStrip
   @Keep
   val avatarUrl: String?,
   @DoNotStrip
   @Keep
-  val presenceStatus: PresenceStatus,
+  val presenceStatus: Double?,
   @DoNotStrip
   @Keep
-  val presenceRichText: String?,
+  val isJoinable: Boolean?,
   @DoNotStrip
   @Keep
-  val isInSameApp: Boolean
+  val presenceDestinationApiName: String?,
+  @DoNotStrip
+  @Keep
+  val presenceLobbySessionId: String?,
+  @DoNotStrip
+  @Keep
+  val presenceMatchSessionId: String?,
+  @DoNotStrip
+  @Keep
+  val presenceExtra: String?,
+  @DoNotStrip
+  @Keep
+  val presenceDeepLinkMessage: String?,
+  @DoNotStrip
+  @Keep
+  val presencePackage: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is SocialUser) return false
     return this.userId == other.userId
-      && this.displayName == other.displayName
+      && (this.displayName == null && other.displayName == null || this.displayName != null && other.displayName != null && this.displayName == other.displayName)
       && (this.avatarUrl == null && other.avatarUrl == null || this.avatarUrl != null && other.avatarUrl != null && this.avatarUrl == other.avatarUrl)
-      && this.presenceStatus == other.presenceStatus
-      && (this.presenceRichText == null && other.presenceRichText == null || this.presenceRichText != null && other.presenceRichText != null && this.presenceRichText == other.presenceRichText)
-      && this.isInSameApp == other.isInSameApp
+      && (this.presenceStatus == null && other.presenceStatus == null || this.presenceStatus != null && other.presenceStatus != null && this.presenceStatus.toBits() == other.presenceStatus.toBits())
+      && (this.isJoinable == null && other.isJoinable == null || this.isJoinable != null && other.isJoinable != null && this.isJoinable == other.isJoinable)
+      && (this.presenceDestinationApiName == null && other.presenceDestinationApiName == null || this.presenceDestinationApiName != null && other.presenceDestinationApiName != null && this.presenceDestinationApiName == other.presenceDestinationApiName)
+      && (this.presenceLobbySessionId == null && other.presenceLobbySessionId == null || this.presenceLobbySessionId != null && other.presenceLobbySessionId != null && this.presenceLobbySessionId == other.presenceLobbySessionId)
+      && (this.presenceMatchSessionId == null && other.presenceMatchSessionId == null || this.presenceMatchSessionId != null && other.presenceMatchSessionId != null && this.presenceMatchSessionId == other.presenceMatchSessionId)
+      && (this.presenceExtra == null && other.presenceExtra == null || this.presenceExtra != null && other.presenceExtra != null && this.presenceExtra == other.presenceExtra)
+      && (this.presenceDeepLinkMessage == null && other.presenceDeepLinkMessage == null || this.presenceDeepLinkMessage != null && other.presenceDeepLinkMessage != null && this.presenceDeepLinkMessage == other.presenceDeepLinkMessage)
+      && (this.presencePackage == null && other.presencePackage == null || this.presencePackage != null && other.presencePackage != null && this.presencePackage == other.presencePackage)
   }
 
   override fun hashCode(): Int {
     var result = this.userId.hashCode()
-    result = 31 * result + this.displayName.hashCode()
+    result = 31 * result + (if (this.displayName != null) this.displayName.hashCode() else 0)
     result = 31 * result + (if (this.avatarUrl != null) this.avatarUrl.hashCode() else 0)
-    result = 31 * result + this.presenceStatus.hashCode()
-    result = 31 * result + (if (this.presenceRichText != null) this.presenceRichText.hashCode() else 0)
-    result = 31 * result + this.isInSameApp.hashCode()
+    result = 31 * result + (if (this.presenceStatus != null) this.presenceStatus.hashCode() else 0)
+    result = 31 * result + (if (this.isJoinable != null) this.isJoinable.hashCode() else 0)
+    result = 31 * result + (if (this.presenceDestinationApiName != null) this.presenceDestinationApiName.hashCode() else 0)
+    result = 31 * result + (if (this.presenceLobbySessionId != null) this.presenceLobbySessionId.hashCode() else 0)
+    result = 31 * result + (if (this.presenceMatchSessionId != null) this.presenceMatchSessionId.hashCode() else 0)
+    result = 31 * result + (if (this.presenceExtra != null) this.presenceExtra.hashCode() else 0)
+    result = 31 * result + (if (this.presenceDeepLinkMessage != null) this.presenceDeepLinkMessage.hashCode() else 0)
+    result = 31 * result + (if (this.presencePackage != null) this.presencePackage.hashCode() else 0)
     return result
   }
 
@@ -65,8 +90,8 @@ data class SocialUser(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(userId: String, displayName: String, avatarUrl: String?, presenceStatus: PresenceStatus, presenceRichText: String?, isInSameApp: Boolean): SocialUser {
-      return SocialUser(userId, displayName, avatarUrl, presenceStatus, presenceRichText, isInSameApp)
+    private fun fromCpp(userId: String, displayName: String?, avatarUrl: String?, presenceStatus: Double?, isJoinable: Boolean?, presenceDestinationApiName: String?, presenceLobbySessionId: String?, presenceMatchSessionId: String?, presenceExtra: String?, presenceDeepLinkMessage: String?, presencePackage: String?): SocialUser {
+      return SocialUser(userId, displayName, avatarUrl, presenceStatus, isJoinable, presenceDestinationApiName, presenceLobbySessionId, presenceMatchSessionId, presenceExtra, presenceDeepLinkMessage, presencePackage)
     }
   }
 }

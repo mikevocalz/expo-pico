@@ -22,18 +22,18 @@ data class InvitableUsersResult(
   val users: Array<SocialUser>,
   @DoNotStrip
   @Keep
-  val nextPageToken: String?
+  val nextCursor: SocialPageCursor?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is InvitableUsersResult) return false
     return this.users.contentDeepEquals(other.users)
-      && (this.nextPageToken == null && other.nextPageToken == null || this.nextPageToken != null && other.nextPageToken != null && this.nextPageToken == other.nextPageToken)
+      && (this.nextCursor == null && other.nextCursor == null || this.nextCursor != null && other.nextCursor != null && this.nextCursor == other.nextCursor)
   }
 
   override fun hashCode(): Int {
     var result = this.users.contentDeepHashCode()
-    result = 31 * result + (if (this.nextPageToken != null) this.nextPageToken.hashCode() else 0)
+    result = 31 * result + (if (this.nextCursor != null) this.nextCursor.hashCode() else 0)
     return result
   }
 
@@ -45,8 +45,8 @@ data class InvitableUsersResult(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(users: Array<SocialUser>, nextPageToken: String?): InvitableUsersResult {
-      return InvitableUsersResult(users, nextPageToken)
+    private fun fromCpp(users: Array<SocialUser>, nextCursor: SocialPageCursor?): InvitableUsersResult {
+      return InvitableUsersResult(users, nextCursor)
     }
   }
 }

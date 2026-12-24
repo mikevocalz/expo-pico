@@ -59,6 +59,10 @@ abstract class HybridPicoAccountSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun getIDTokenInfo(idToken: String, isOverseas: Boolean): Promise<PicoIdTokenInfo>
+
+  @DoNotStrip
+  @Keep
   abstract fun getAdultStatus(): Promise<PicoAdultStatus>
 
   @DoNotStrip
