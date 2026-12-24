@@ -1,13 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.NULL_SUBSCRIPTION = exports.__resetHybridCache = exports.resolveHybridObject = exports.wrapNativeCall = exports.guardService = exports.nativeRejectionError = exports.invalidArgumentError = exports.notSupportedError = exports.notImplementedError = exports.serviceUnavailableError = exports.isPicoServiceError = exports.PicoServiceError = exports.PicoErrorCode = void 0;
+exports.NULL_SUBSCRIPTION = exports.__resetHybridCache = exports.resolveHybridObject = exports.wrapNativeCall = exports.guardService = exports.nativeRejectionError = exports.invalidArgumentError = exports.notSupportedError = exports.serviceUnavailableError = exports.isPicoServiceError = exports.PicoServiceError = exports.PicoErrorCode = void 0;
 // ─── Errors ──────────────────────────────────────────────────────────────────
 var errors_1 = require("./errors");
 Object.defineProperty(exports, "PicoErrorCode", { enumerable: true, get: function () { return errors_1.PicoErrorCode; } });
 Object.defineProperty(exports, "PicoServiceError", { enumerable: true, get: function () { return errors_1.PicoServiceError; } });
 Object.defineProperty(exports, "isPicoServiceError", { enumerable: true, get: function () { return errors_1.isPicoServiceError; } });
 Object.defineProperty(exports, "serviceUnavailableError", { enumerable: true, get: function () { return errors_1.serviceUnavailableError; } });
-Object.defineProperty(exports, "notImplementedError", { enumerable: true, get: function () { return errors_1.notImplementedError; } });
 Object.defineProperty(exports, "notSupportedError", { enumerable: true, get: function () { return errors_1.notSupportedError; } });
 Object.defineProperty(exports, "invalidArgumentError", { enumerable: true, get: function () { return errors_1.invalidArgumentError; } });
 Object.defineProperty(exports, "nativeRejectionError", { enumerable: true, get: function () { return errors_1.nativeRejectionError; } });

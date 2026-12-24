@@ -54,15 +54,6 @@ describe('error factories', () => {
             expect(e.message).toContain('createRoom');
         });
     });
-    describe('notImplementedError', () => {
-        it('produces NOT_IMPLEMENTED code', () => {
-            expect((0, errors_1.notImplementedError)('pkg', 'method', 'https://docs.example.com').code).toBe('NOT_IMPLEMENTED');
-        });
-        it('includes docUrl in message', () => {
-            const e = (0, errors_1.notImplementedError)('pkg', 'method', 'https://docs.picoxr.com');
-            expect(e.message).toContain('https://docs.picoxr.com');
-        });
-    });
     describe('notSupportedError', () => {
         it('produces NOT_SUPPORTED code', () => {
             expect((0, errors_1.notSupportedError)('pkg', 'method', 'OS too old').code).toBe('NOT_SUPPORTED');
@@ -132,26 +123,12 @@ describe('wrapNativeCall', () => {
         });
     });
     it.each([
-        'NOT_IMPLEMENTED: createSpatialAnchor has no native implementation',
-        'java.lang.IllegalStateException: NOT_IMPLEMENTED: getSceneMesh has no native implementation',
-    ])('preserves an unfinished native method rejection: %s', async (message) => {
-        await expect((0, errors_1.wrapNativeCall)('@expo-pico/spatial', 'getSceneMesh', Promise.reject(new Error(message)))).rejects.toMatchObject({
-            name: 'PicoServiceError',
-            code: errors_1.PicoErrorCode.NOT_IMPLEMENTED,
-            packageName: '@expo-pico/spatial',
-            methodName: 'getSceneMesh',
-        });
-    });
-    it.each([
-        [
-            'java.lang.IllegalStateException: NOT_IMPLEMENTED: no native implementation',
-            'NOT_IMPLEMENTED',
-        ],
+        // Removed codes and prefixes are no longer recognized.
+        ['java.lang.IllegalStateException: NOT_IMPLEMENTED: no native implementation', 'UNKNOWN'],
+        ['java.lang.UnsupportedOperationException: NOT_IN_PPS_1_0: no RTC service', 'UNKNOWN'],
         ['java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no PPS runtime', 'SERVICE_UNAVAILABLE'],
         ['java.lang.UnsupportedOperationException: NOT_SUPPORTED: no triggerHaptic', 'NOT_SUPPORTED'],
         ['java.lang.IllegalArgumentException: INVALID_ARGUMENT: durationMs', 'INVALID_ARGUMENT'],
-        ['java.lang.UnsupportedOperationException: NOT_IN_PPS_1_0: no RTC service', 'NOT_SUPPORTED'],
-        ['java.lang.IllegalArgumentException: UNSUPPORTED_FILTER: viewer-and-friends', 'NOT_SUPPORTED'],
         [
             'java.lang.IllegalStateException: PPS_ENUM_UNAVAILABLE: could not read',
             'SERVICE_UNAVAILABLE',
@@ -191,11 +168,11 @@ describe('wrapNativeCall', () => {
     it('keeps a recognized structured code ahead of message classification', async () => {
         await expect((0, errors_1.wrapNativeCall)('pkg', 'method', Promise.reject({
             code: 'PERMISSION_DENIED',
-            message: 'NOT_IMPLEMENTED: nested diagnostic',
+            message: 'NOT_SUPPORTED: nested diagnostic',
         }))).rejects.toMatchObject({ code: errors_1.PicoErrorCode.PERMISSION_DENIED });
     });
-    it('does not classify incidental NOT_IMPLEMENTED text as an error code', async () => {
-        await expect((0, errors_1.wrapNativeCall)('pkg', 'method', Promise.reject(new Error('unexpected NOT_IMPLEMENTED: text')))).rejects.toMatchObject({ code: errors_1.PicoErrorCode.UNKNOWN });
+    it('does not classify incidental NOT_SUPPORTED text as an error code', async () => {
+        await expect((0, errors_1.wrapNativeCall)('pkg', 'method', Promise.reject(new Error('unexpected NOT_SUPPORTED: text')))).rejects.toMatchObject({ code: errors_1.PicoErrorCode.UNKNOWN });
     });
     it('wraps rejection from null as UNKNOWN', async () => {
         const rejection = Promise.reject(null);

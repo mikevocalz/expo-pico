@@ -3,7 +3,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PicoServiceError = exports.PicoErrorCode = void 0;
 exports.isPicoServiceError = isPicoServiceError;
 exports.serviceUnavailableError = serviceUnavailableError;
-exports.notImplementedError = notImplementedError;
 exports.notSupportedError = notSupportedError;
 exports.invalidArgumentError = invalidArgumentError;
 exports.nativeRejectionError = nativeRejectionError;
@@ -14,7 +13,6 @@ exports.wrapNativeCall = wrapNativeCall;
  *
  * Rules:
  * - SERVICE_UNAVAILABLE: the native module or required SDK service is unavailable.
- * - NOT_IMPLEMENTED: method exists but native wiring is not yet complete (seam pending)
  * - NOT_SUPPORTED: feature is unavailable on this OS version or target profile
  * - BILLING_UNAVAILABLE / PURCHASE_*: shared across expo-pico-iap and expo-pico-subscription
  * - CANCELLED: the user or the system cancelled a call that is not a purchase
@@ -25,7 +23,6 @@ exports.wrapNativeCall = wrapNativeCall;
 exports.PicoErrorCode = {
     // ─── Service availability ──────────────────────────────────────────────────
     SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
-    NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
     NOT_SUPPORTED: 'NOT_SUPPORTED',
     // ─── SDK lifecycle ────────────────────────────────────────────────────────
     INITIALIZATION_FAILED: 'INITIALIZATION_FAILED',
@@ -68,7 +65,7 @@ function isPicoServiceError(err) {
  * Native module or SDK service not available in this build. Common causes:
  * mobile flavor active, an unavailable service on non-PICO hardware, or a
  * missing native module. Gradle resolves PPS dependencies during the Android
- * build. An unfinished native method must use NOT_IMPLEMENTED instead.
+ * build.
  * Thrown synchronously by guardService(), not by native bridge.
  */
 function serviceUnavailableError(pkg, method) {
@@ -80,20 +77,7 @@ function serviceUnavailableError(pkg, method) {
     });
 }
 /**
- * Method exists in public API but native wiring is not yet complete.
- * Used for explicit seams that are deferred by design, not by unavailability.
- */
-function notImplementedError(pkg, method, docUrl) {
-    return new PicoServiceError({
-        code: exports.PicoErrorCode.NOT_IMPLEMENTED,
-        packageName: pkg,
-        methodName: method,
-        message: `${pkg}: ${method}() is not yet implemented. See ${docUrl}`,
-    });
-}
-/**
  * Feature is unsupported on this OS version, target profile, or device class.
- * Distinct from NOT_IMPLEMENTED — the feature may never be supported here.
  */
 function notSupportedError(pkg, method, reason) {
     return new PicoServiceError({
@@ -114,14 +98,11 @@ function invalidArgumentError(pkg, method, detail) {
 }
 /**
  * Prefixes Kotlin puts at the start of a rejection message, and the code each
- * one means. A prefix that is already a `PicoErrorCode` name (`NOT_IMPLEMENTED`,
+ * one means. A prefix that is already a `PicoErrorCode` name (`NOT_SUPPORTED`,
  * `SERVICE_UNAVAILABLE`, `CANCELLED`, `PURCHASE_CANCELLED`, ...) maps to itself
  * and needs no row. Add a row only for a native prefix with another name.
  */
 const NATIVE_PREFIX_ALIASES = {
-    // PPS 1.x has no such service or option, so the call can never work here.
-    NOT_IN_PPS_1_0: exports.PicoErrorCode.NOT_SUPPORTED,
-    UNSUPPORTED_FILTER: exports.PicoErrorCode.NOT_SUPPORTED,
     // The PPS native library did not load, so its enum values cannot be read.
     PPS_ENUM_UNAVAILABLE: exports.PicoErrorCode.SERVICE_UNAVAILABLE,
     UNKNOWN_SKU: exports.PicoErrorCode.PRODUCT_NOT_FOUND,

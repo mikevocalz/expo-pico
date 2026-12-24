@@ -3,7 +3,6 @@
  *
  * Rules:
  * - SERVICE_UNAVAILABLE: the native module or required SDK service is unavailable.
- * - NOT_IMPLEMENTED: method exists but native wiring is not yet complete (seam pending)
  * - NOT_SUPPORTED: feature is unavailable on this OS version or target profile
  * - BILLING_UNAVAILABLE / PURCHASE_*: shared across expo-pico-iap and expo-pico-subscription
  * - CANCELLED: the user or the system cancelled a call that is not a purchase
@@ -13,7 +12,6 @@
  */
 export declare const PicoErrorCode: {
     readonly SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE";
-    readonly NOT_IMPLEMENTED: "NOT_IMPLEMENTED";
     readonly NOT_SUPPORTED: "NOT_SUPPORTED";
     readonly INITIALIZATION_FAILED: "INITIALIZATION_FAILED";
     readonly INVALID_ARGUMENT: "INVALID_ARGUMENT";
@@ -49,18 +47,12 @@ export declare function isPicoServiceError(err: unknown): err is PicoServiceErro
  * Native module or SDK service not available in this build. Common causes:
  * mobile flavor active, an unavailable service on non-PICO hardware, or a
  * missing native module. Gradle resolves PPS dependencies during the Android
- * build. An unfinished native method must use NOT_IMPLEMENTED instead.
+ * build.
  * Thrown synchronously by guardService(), not by native bridge.
  */
 export declare function serviceUnavailableError(pkg: string, method: string): PicoServiceError;
 /**
- * Method exists in public API but native wiring is not yet complete.
- * Used for explicit seams that are deferred by design, not by unavailability.
- */
-export declare function notImplementedError(pkg: string, method: string, docUrl: string): PicoServiceError;
-/**
  * Feature is unsupported on this OS version, target profile, or device class.
- * Distinct from NOT_IMPLEMENTED — the feature may never be supported here.
  */
 export declare function notSupportedError(pkg: string, method: string, reason: string): PicoServiceError;
 /** Caller passed an invalid argument. */
