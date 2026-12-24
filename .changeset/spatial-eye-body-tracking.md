@@ -1,6 +1,7 @@
 ---
 '@expo-pico/spatial': major
 '@expo-pico/app-kit': major
+'@expo-pico/platform-service-common': minor
 ---
 
 Eye gaze and body tracking in `@expo-pico/spatial` now call the PICO Spatial SDK tracking artifact (`com.pico.spatial.tracking:tracking:6.3.4`). `addGazeListener` and `addBodyListener` start `EyeTrackingProvider` and `BodyTrackingProvider` on the first listener, deliver their frames, and stop the provider when the last listener is removed. `getGazeSnapshot()` returns the provider's latest frame. This compiles against the artifact and is covered by tests with fakes. It has not been run on a headset or emulator.
@@ -14,3 +15,5 @@ Breaking changes:
 - `@expo-pico/app-kit`: `getGazeSnapshot()` returns a Promise, `GazePose` matches the new shape, and `onGaze`/`onBody` no longer return a no-op subscription when the cached capability snapshot says unsupported.
 
 The spatial plugin's `enableSpatialSdk` block now links the tracking artifact too, and upgrades a block written by an earlier release in place.
+
+`@expo-pico/platform-service-common` maps the native tracking prefixes `NOT_IN_FULL_SPACE`, `DEVICE_NOT_SUPPORTED`, `NOT_SPATIAL_PLATFORM`, `WITHOUT_PERMISSION` and `SDK_NOT_LINKED` to error codes.
