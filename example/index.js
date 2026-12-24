@@ -25,9 +25,13 @@ import 'expo-router/entry';
 import { AppRegistry } from 'react-native';
 import { registerImmersiveScene } from '@expo-pico/core';
 
+import { registerAppFunctions } from './src/appFunctions';
 import { DETAIL_PANEL_COMPONENT } from './src/layout/shell';
 import { VrSceneRoot } from './src/scene/VrSceneRoot';
 import { DetailPanelRoot } from './src/ui/DetailSurface';
 
 registerImmersiveScene(VrSceneRoot);
 AppRegistry.registerComponent(DETAIL_PANEL_COMPONENT, () => DetailPanelRoot);
+// At module scope for the same reason: Android can start the process only to
+// run an App Function, and then no screen ever mounts.
+registerAppFunctions();

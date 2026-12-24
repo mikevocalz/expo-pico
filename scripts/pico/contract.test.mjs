@@ -118,3 +118,12 @@ test('the emulator layer answers through the real CLI on a host with no emulator
   assert.equal(result.status, supported ? 'emulator-not-installed' : 'unsupported-host');
   assert.equal(result.evidenceClass, 'emulator');
 });
+
+test('app-function maps an offline serial to exit 4 through the real CLI', { skip }, () => {
+  const { exitCode, result } = execute(
+    ['app-function', 'list', '--device', 'contract-test-absent', '--json'],
+    { env, cwd: home }
+  );
+  assert.equal(exitCode, EXIT.DEVICE, JSON.stringify(result.error));
+  assert.equal(result.status, 'device-not-found');
+});

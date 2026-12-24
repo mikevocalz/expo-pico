@@ -110,10 +110,10 @@
       "plugin": "pico-general-agentic-tools",
       "profile": "expo-viro",
       "required": true,
-      "needs": "device",
+      "needs": "device-or-emulator",
       "task": "App functions and device state",
-      "use": "Read battery and display state, hold the screen awake, recenter the view or use the clipboard around a device test. The emulator registers no App Functions.",
-      "pairsWith": ["yarn pico:cli"]
+      "use": "List, validate and invoke the App Functions this app declares, on Android 16 (PICO OS 6). The headset's own functions (battery, display, recenter, clipboard) need a physical headset and go through yarn pico:cli.",
+      "pairsWith": ["yarn pico:app-function", "yarn pico:cli"]
     },
     {
       "name": "pico-app-interaction",

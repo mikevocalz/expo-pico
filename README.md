@@ -6,7 +6,7 @@ For device, build, log, screenshot and APK checks from the command line or CI, s
 
 Coding agents: [docs/PICO-AGENT-SKILLS.md](docs/PICO-AGENT-SKILLS.md) installs and verifies the official PICO agent skills (`yarn pico:skills:install`, `yarn pico:skills:verify`).
 
-Emulator: `yarn pico:emulator`, `yarn pico:acceptance:emulator` and `yarn pico:acceptance:device` are described in [docs/PICO-CLI-AUTOMATION.md](docs/PICO-CLI-AUTOMATION.md).
+Emulator and App Functions: `yarn pico:emulator`, `yarn pico:app-function`, `yarn pico:acceptance:emulator` and `yarn pico:acceptance:device` are described in [docs/PICO-CLI-AUTOMATION.md](docs/PICO-CLI-AUTOMATION.md).
 
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/pico-wordmark-dark.svg">
   <img src="./docs/assets/pico-wordmark-light.svg" alt="PICO" height="34">

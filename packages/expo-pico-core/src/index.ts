@@ -372,6 +372,13 @@ export type { PanelClosedEvent } from './PanelClosedEvent';
 export type { PanelCloseReason } from './PanelCloseReason';
 export type { ListenerSubscription } from './ListenerSubscription';
 
+// Android 16 App Functions declared with the `appFunctions` plugin option.
+export { PicoAppFunctions } from './PicoAppFunctions.nitro';
+export { addAppFunctionHandlers } from './appFunctionHandlers';
+export type { AppFunctionHandler } from './appFunctionHandlers';
+export type { AppFunctionInvocation } from './AppFunctionInvocation';
+export type { AppFunctionFailureCode } from './AppFunctionFailureCode';
+
 /**
  * Hand the display to this app's immersive activity.
  *
