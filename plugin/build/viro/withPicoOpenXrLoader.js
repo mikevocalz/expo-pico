@@ -76,8 +76,12 @@ const OPENXR_PERMISSIONS = [
     'org.khronos.openxr.permission.OPENXR_SYSTEM',
 ];
 const OPENXR_BROKER_AUTHORITIES = 'org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker';
+const OPENXR_SERVICE_ACTIONS = [
+    'org.khronos.openxr.OpenXRRuntimeService',
+    'org.khronos.openxr.OpenXRApiLayerService',
+];
 function applyOpenXrLoader(manifest) {
-    var _a, _b;
+    var _a, _b, _c;
     const root = manifest.manifest;
     // 1. uses-permission entries — additive, deduped by android:name.
     const existing = (root['uses-permission'] ?? (root['uses-permission'] = []));
@@ -97,10 +101,19 @@ function applyOpenXrLoader(manifest) {
             $: { 'android:authorities': OPENXR_BROKER_AUTHORITIES },
         });
     }
+    // The intents the loader's client side uses to reach the runtime and API
+    // layer services. Same entries as the OpenXR loader AAR's manifest
+    // (KhronosGroup/OpenXR-SDK-Source, src/tests/hello_xr/AndroidManifest.xml).
+    const intents = ((_b = queries).intent ?? (_b.intent = []));
+    for (const name of OPENXR_SERVICE_ACTIONS) {
+        const found = intents.some((i) => i.action?.some((a) => a.$?.['android:name'] === name));
+        if (!found)
+            intents.push({ action: [{ $: { 'android:name': name } }] });
+    }
     // 3. uses-native-library inside <application> — additive, deduped by name.
     const application = root.application?.[0];
     if (application) {
-        const usesNative = ((_b = application)['uses-native-library'] ?? (_b['uses-native-library'] = []));
+        const usesNative = ((_c = application)['uses-native-library'] ?? (_c['uses-native-library'] = []));
         const found = usesNative.some((entry) => entry.$?.['android:name'] === 'libopenxr_loader.so');
         if (!found) {
             usesNative.push({

@@ -16,7 +16,7 @@
  * `docs/PPS-ARTIFACTS.md` for the resolution dump and how to reproduce it.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PPS_LOCAL_AAR_EXCLUDES = exports.PPS_SERVICES_BY_PACKAGE = exports.PPS_SERVICE_VERSIONS = exports.PPS_ALL_SERVICES = exports.PPS_VERSION = exports.PPS_GROUP = void 0;
+exports.PPS_UNUSED_NATIVE_LIBRARIES = exports.PPS_LOCAL_AAR_EXCLUDES = exports.PPS_SERVICES_BY_PACKAGE = exports.PPS_SERVICE_VERSIONS = exports.PPS_ALL_SERVICES = exports.PPS_VERSION = exports.PPS_GROUP = void 0;
 exports.ppsPinnedVersion = ppsPinnedVersion;
 exports.isPinnedPpsModule = isPinnedPpsModule;
 exports.resolvePpsServices = resolvePpsServices;
@@ -152,6 +152,19 @@ exports.PPS_LOCAL_AAR_EXCLUDES = [
     'coreservice.library*.aar',
     'sdk.lib.annotations*.jar',
 ];
+/**
+ * Native libraries that arrive with the PPS artifacts and that nothing loads.
+ * The app's PICO variants leave them out of the APK.
+ *
+ * `com.pico.pps:pps_platform_java_base:0.0.1-rc.0` (a dependency of the
+ * achievement and leaderboard services) ships two loaders, both with 4 KB
+ * `PT_LOAD` alignment. Its only `System.loadLibrary` call is
+ * `PicoJNI.<clinit>` loading `pxrplatformloader4j`. `libpxrplatformloader.so`
+ * exports no `Java_*` symbol, is not a `DT_NEEDED` of the 4j library, and no
+ * class in the PPS artifacts names it, so it is dead weight that would also
+ * fail the 16 KB check. See docs/PPS-16KB-BLOCKER.md for the evidence.
+ */
+exports.PPS_UNUSED_NATIVE_LIBRARIES = ['libpxrplatformloader.so'];
 /**
  * Work out which service artifacts a project needs.
  *
@@ -349,6 +362,7 @@ exports.default = {
     PPS_SERVICE_VERSIONS: exports.PPS_SERVICE_VERSIONS,
     PPS_SERVICES_BY_PACKAGE: exports.PPS_SERVICES_BY_PACKAGE,
     PPS_LOCAL_AAR_EXCLUDES: exports.PPS_LOCAL_AAR_EXCLUDES,
+    PPS_UNUSED_NATIVE_LIBRARIES: exports.PPS_UNUSED_NATIVE_LIBRARIES,
     isPinnedPpsModule,
     ppsPinnedVersion,
     resolvePpsServices,

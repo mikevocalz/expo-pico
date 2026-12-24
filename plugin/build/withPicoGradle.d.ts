@@ -66,6 +66,13 @@ export declare function removeIdentityGate(contents: string): string;
  * `syncPicoOverlays`). Mobile gets neither. Also removes our old global rule.
  */
 export declare function updateOverlayPackaging(contents: string, options: ResolvedPicoOptions): string;
+/**
+ * Keeps the PPS native libraries that nothing loads out of the APK
+ * (`PPS_UNUSED_NATIVE_LIBRARIES`). Scoped like the PPS dependencies: the
+ * pico and dual variants, or every variant of a `buildVariant: 'mobile'`
+ * app, which has no device flavors. Rewritten on every prebuild.
+ */
+export declare function updatePpsNativeLibraryExcludes(contents: string, options: ResolvedPicoOptions): string;
 export declare const withPicoAppBuildGradle: ConfigPlugin<ResolvedPicoOptions>;
 export declare const withPicoProjectBuildGradle: ConfigPlugin<ResolvedPicoOptions>;
 declare const _default: {

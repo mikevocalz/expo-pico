@@ -13,6 +13,10 @@ import type { ResolvedPicoOptions } from './types';
  *                          written by withPicoAndroidManifest)
  *   - Spatial data:        `com.picovr.permission.SPATIAL_DATA` for `spatialData`,
  *                          `sceneMesh` or `sceneUnderstanding`
+ *   - Runtime switches:    `handtracking` + `controller`, `picovr.software.eye_tracking`,
+ *                          `PICO.swift.feature`, `enable_spatial_anchor`,
+ *                          `enable_scene_anchor`, `enable_mesh_anchor`
+ *                          (see PICO_RUNTIME_META)
  *   - Spatial audio:       `pico.hardware.spatialaudio`
  *   - Foveated rendering:  `pico.hardware.foveation` + `com.pico.foveation.enabled` meta-data
  *   - High sampling rate:  `android.permission.HIGH_SAMPLING_RATE_SENSORS`

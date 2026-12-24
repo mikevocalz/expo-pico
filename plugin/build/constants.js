@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PICO_FLAVOR_ABI_FILTERS = exports.PICO_NATIVE_LIBRARIES = exports.PICO_PROHIBITED_PERMISSIONS = exports.PROFILE_MIN_SDK = exports.TARGET_PROFILE_MAP = exports.DEVICE_TARGET_MAP = exports.PICO_PERMISSIONS = exports.PICO_FEATURES = exports.PICO_SETTINGS_MARKER = exports.PICO_MAIN_APP_TRACKER_IMPORT_MARKER = exports.PICO_MAIN_APP_TRACKER_MARKER = exports.PICO_MAIN_APP_FLAGS_IMPORT_MARKER = exports.PICO_MAIN_APP_FLAGS_MARKER = exports.PICO_MAIN_APP_IMPORT_MARKER = exports.PICO_MAIN_APP_MARKER = exports.XR_MODE_MANIFEST_VALUE = exports.PICO_QUERY_PACKAGES = exports.LAUNCHER_CATEGORIES = exports.APP_TYPE_MANIFEST_VALUE = exports.MANIFEST_META = exports.DEAD_PICO_MAVEN_REPO = exports.PICO_MAVEN_REPO = void 0;
+exports.PICO_FLAVOR_ABI_FILTERS = exports.PICO_NATIVE_LIBRARIES = exports.PICO_PROHIBITED_PERMISSIONS = exports.PROFILE_MIN_SDK = exports.TARGET_PROFILE_MAP = exports.DEVICE_TARGET_MAP = exports.PICO_PERMISSIONS = exports.PICO_FEATURES = exports.PICO_SETTINGS_MARKER = exports.PICO_MAIN_APP_TRACKER_IMPORT_MARKER = exports.PICO_MAIN_APP_TRACKER_MARKER = exports.PICO_MAIN_APP_FLAGS_IMPORT_MARKER = exports.PICO_MAIN_APP_FLAGS_MARKER = exports.PICO_MAIN_APP_IMPORT_MARKER = exports.PICO_MAIN_APP_MARKER = exports.XR_MODE_MANIFEST_VALUE = exports.PICO_QUERY_PACKAGES = exports.LAUNCHER_CATEGORIES = exports.APP_TYPE_MANIFEST_VALUE = exports.MANIFEST_META = exports.PICO_RUNTIME_META = exports.DEAD_PICO_MAVEN_REPO = exports.PICO_MAVEN_REPO = void 0;
 /**
  * PICO's public Maven, hosted by Bytedance. It serves the Platform Service SDK
  * (com.pico.pps:*, com.pico:*) and the Spatial SDK (com.pico.spatial.*).
@@ -12,6 +12,27 @@ exports.PICO_MAVEN_REPO = 'https://artifact.bytedance.com/repository/Volcengine/
  * dependency resolves from it. `withPicoProjectBuildGradle` removes it.
  */
 exports.DEAD_PICO_MAVEN_REPO = 'https://developer.pico-interactive.com/maven';
+/**
+ * `<application>` meta-data the PICO runtime reads to switch a feature on for
+ * the app. Each is written with the value `"1"`.
+ *
+ * Names and value come from the manifest writers in PICO's own SDKs, which
+ * agree on all of them:
+ *   github.com/Pico-Developer/PICO-Unity-OpenXR-SDK  Editor/PICOModifyAndroidManifest.cs
+ *   github.com/Pico-Developer/PICO-Unity-Integration-SDK  Editor/PXR_BuildProcessor.cs
+ * Both write `handtracking` together with the HAND_TRACKING permission, and
+ * `controller` beside it when controllers stay in use; without `controller`
+ * the app is declared hands-only.
+ */
+exports.PICO_RUNTIME_META = {
+    HAND_TRACKING: 'handtracking',
+    CONTROLLER: 'controller',
+    EYE_TRACKING: 'picovr.software.eye_tracking',
+    BODY_TRACKING: 'PICO.swift.feature',
+    SPATIAL_ANCHOR: 'enable_spatial_anchor',
+    SCENE_ANCHOR: 'enable_scene_anchor',
+    MESH_ANCHOR: 'enable_mesh_anchor',
+};
 exports.MANIFEST_META = {
     PICO_APP_ID: 'pvr.app.id',
     /**

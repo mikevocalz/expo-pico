@@ -85,6 +85,19 @@ export declare function isPinnedPpsModule(name: string): boolean;
  * hit `Duplicate class com.pico.pps.… found in modules`.
  */
 export declare const PPS_LOCAL_AAR_EXCLUDES: readonly string[];
+/**
+ * Native libraries that arrive with the PPS artifacts and that nothing loads.
+ * The app's PICO variants leave them out of the APK.
+ *
+ * `com.pico.pps:pps_platform_java_base:0.0.1-rc.0` (a dependency of the
+ * achievement and leaderboard services) ships two loaders, both with 4 KB
+ * `PT_LOAD` alignment. Its only `System.loadLibrary` call is
+ * `PicoJNI.<clinit>` loading `pxrplatformloader4j`. `libpxrplatformloader.so`
+ * exports no `Java_*` symbol, is not a `DT_NEEDED` of the 4j library, and no
+ * class in the PPS artifacts names it, so it is dead weight that would also
+ * fail the 16 KB check. See docs/PPS-16KB-BLOCKER.md for the evidence.
+ */
+export declare const PPS_UNUSED_NATIVE_LIBRARIES: readonly string[];
 /** Resolves an npm package name to `true` when it is installed. */
 export type PackageResolver = (packageName: string) => boolean;
 /**
@@ -172,6 +185,7 @@ declare const _default: {
     PPS_SERVICE_VERSIONS: Readonly<Record<PicoPlatformServiceName, string>>;
     PPS_SERVICES_BY_PACKAGE: Readonly<Record<string, readonly PicoPlatformServiceName[]>>;
     PPS_LOCAL_AAR_EXCLUDES: readonly string[];
+    PPS_UNUSED_NATIVE_LIBRARIES: readonly string[];
     isPinnedPpsModule: typeof isPinnedPpsModule;
     ppsPinnedVersion: typeof ppsPinnedVersion;
     resolvePpsServices: typeof resolvePpsServices;

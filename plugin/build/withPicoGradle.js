@@ -7,6 +7,7 @@ exports.renderFlavorXrModeBlock = renderFlavorXrModeBlock;
 exports.renderMissingDimensionBlock = renderMissingDimensionBlock;
 exports.removeIdentityGate = removeIdentityGate;
 exports.updateOverlayPackaging = updateOverlayPackaging;
+exports.updatePpsNativeLibraryExcludes = updatePpsNativeLibraryExcludes;
 const config_plugins_1 = require("@expo/config-plugins");
 const constants_1 = require("./constants");
 const ppsArtifacts_1 = require("./ppsArtifacts");
@@ -196,6 +197,34 @@ androidComponents {
 // expo-pico-core: end flavor overlays
 `);
 }
+/**
+ * Keeps the PPS native libraries that nothing loads out of the APK
+ * (`PPS_UNUSED_NATIVE_LIBRARIES`). Scoped like the PPS dependencies: the
+ * pico and dual variants, or every variant of a `buildVariant: 'mobile'`
+ * app, which has no device flavors. Rewritten on every prebuild.
+ */
+function updatePpsNativeLibraryExcludes(contents, options) {
+    contents = contents.replace(/\n\/\/ expo-pico-core: begin unused PPS native libraries[\s\S]*?\/\/ expo-pico-core: end unused PPS native libraries\n?/g, '');
+    if (options.xrMode === 'mobile')
+        return contents;
+    const excludes = JSON.stringify(ppsArtifacts_1.PPS_UNUSED_NATIVE_LIBRARIES.map((name) => `**/${name}`));
+    const exclude = `variant.packaging.jniLibs.excludes.addAll(${excludes})`;
+    const body = options.buildVariant === 'mobile'
+        ? `        ${exclude}`
+        : `        if (variant.productFlavors.any { it.first == "device" && it.second in ["pico", "dual"] }) {
+            ${exclude}
+        }`;
+    return (contents +
+        `
+// expo-pico-core: begin unused PPS native libraries
+androidComponents {
+    onVariants(selector().all()) { variant ->
+${body}
+    }
+}
+// expo-pico-core: end unused PPS native libraries
+`);
+}
 const withPicoAppBuildGradle = (config, options) => {
     return (0, config_plugins_1.withAppBuildGradle)(config, (config) => {
         let contents = config.modResults.contents;
@@ -270,6 +299,7 @@ const withPicoAppBuildGradle = (config, options) => {
         // Upgrade the old generated global pickFirst block, including when users
         // turn an overlay off without a clean prebuild. Other packaging stays intact.
         contents = updateOverlayPackaging(contents, options);
+        contents = updatePpsNativeLibraryExcludes(contents, options);
         contents = removeIdentityGate(contents);
         // Also repair already-generated flavor blocks during incremental prebuild.
         const fallbackMarker = '// expo-pico-core: device flavor fallbacks';
