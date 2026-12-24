@@ -1,2 +1,2 @@
-export type { SubscriptionPeriod, EntitlementStatus, SubscriptionProduct, ActiveSubscription, SubscriptionEntitlement, SubscribeOptions, PicoSubscription, } from './PicoSubscription.nitro';
+export type { SubscriptionStatus, SubscriptionPeriodType, SubscriptionCancelReason, SubscriptionProduct, SubscriptionEntitlement, SubscribeOptions, PicoSubscription, } from './PicoSubscription.nitro';
 //# sourceMappingURL=types.d.ts.map

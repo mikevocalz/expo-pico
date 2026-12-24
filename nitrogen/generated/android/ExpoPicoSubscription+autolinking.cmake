@@ -13,13 +13,13 @@ target_include_directories(ExpoPicoSubscription PRIVATE
 )
 target_sources(ExpoPicoSubscription PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/ExpoPicoSubscriptionOnLoad.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JActiveSubscription.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JEntitlementStatus.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridPicoSubscriptionSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSubscribeOptions.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSubscriptionCancelReason.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSubscriptionEntitlement.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSubscriptionPeriod.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSubscriptionPeriodType.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSubscriptionProduct.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSubscriptionStatus.cpp"
 )
 
 find_package(fbjni REQUIRED CONFIG)

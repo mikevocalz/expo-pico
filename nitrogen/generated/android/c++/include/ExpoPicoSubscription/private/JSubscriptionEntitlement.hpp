@@ -11,10 +11,11 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <ExpoPicoSubscription/private/JEntitlementStatus.hpp>
-#include <ExpoPicoSubscription/private/JActiveSubscription.hpp>
+#include <ExpoPicoSubscription/private/JSubscriptionStatus.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <ExpoPicoSubscription/private/JSubscriptionPeriodType.hpp>
+#include <ExpoPicoSubscription/private/JSubscriptionCancelReason.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
@@ -26,10 +27,10 @@ namespace margelo::nitro::expopico::subscription {
   struct JSubscriptionEntitlement final : public jni::JavaClass<JSubscriptionEntitlement> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/expopico/subscription/SubscriptionEntitlement;";
 
-    static jni::local_ref<JSubscriptionEntitlement> create(jni::alias_ref<jni::JString> sku, jni::alias_ref<JEntitlementStatus> status, jni::alias_ref<JOptional<JActiveSubscription>> currentSubscription, jni::alias_ref<JOptional<jni::JDouble>> expiresAtMs) {
+    static jni::local_ref<JSubscriptionEntitlement> create(jni::alias_ref<jni::JString> sku, jni::alias_ref<JOptional<JSubscriptionStatus>> status, jni::alias_ref<JOptional<JSubscriptionPeriodType>> periodType, jni::alias_ref<JOptional<JSubscriptionCancelReason>> cancelReason, jni::alias_ref<JOptional<jni::JDouble>> startTime, jni::alias_ref<JOptional<jni::JDouble>> endTime, jni::alias_ref<JOptional<jni::JString>> outerId, jni::alias_ref<JOptional<jni::JBoolean>> isFreeTrial, jni::alias_ref<JOptional<jni::JDouble>> nextPeriod) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JSubscriptionEntitlement(jni::alias_ref<jni::JString>, jni::alias_ref<JEntitlementStatus>, jni::alias_ref<JOptional<JActiveSubscription>>, jni::alias_ref<JOptional<jni::JDouble>>)>("fromCpp");
-      return create(clazz, sku, status, currentSubscription, expiresAtMs);
+      static const auto create = clazz->getStaticMethod<JSubscriptionEntitlement(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<JSubscriptionStatus>>, jni::alias_ref<JOptional<JSubscriptionPeriodType>>, jni::alias_ref<JOptional<JSubscriptionCancelReason>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JBoolean>>, jni::alias_ref<JOptional<jni::JDouble>>)>("fromCpp");
+      return create(clazz, sku, status, periodType, cancelReason, startTime, endTime, outerId, isFreeTrial, nextPeriod);
     }
 
     jni::local_ref<jni::JString> getSku() const {
@@ -37,18 +38,43 @@ namespace margelo::nitro::expopico::subscription {
       return getFieldValue(field);
     }
 
-    jni::local_ref<JEntitlementStatus> getStatus() const {
-      static const auto field = javaClassStatic()->getField<JEntitlementStatus>("status");
+    jni::local_ref<JOptional<JSubscriptionStatus>> getStatus() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JSubscriptionStatus>>("status");
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<JActiveSubscription>> getCurrentSubscription() const {
-      static const auto field = javaClassStatic()->getField<JOptional<JActiveSubscription>>("currentSubscription");
+    jni::local_ref<JOptional<JSubscriptionPeriodType>> getPeriodType() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JSubscriptionPeriodType>>("periodType");
       return getFieldValue(field);
     }
 
-    jni::local_ref<JOptional<jni::JDouble>> getExpiresAtMs() const {
-      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("expiresAtMs");
+    jni::local_ref<JOptional<JSubscriptionCancelReason>> getCancelReason() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JSubscriptionCancelReason>>("cancelReason");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JDouble>> getStartTime() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("startTime");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JDouble>> getEndTime() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("endTime");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getOuterId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("outerId");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JBoolean>> getIsFreeTrial() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("isFreeTrial");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JDouble>> getNextPeriod() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("nextPeriod");
       return getFieldValue(field);
     }
   };
