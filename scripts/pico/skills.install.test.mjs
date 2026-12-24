@@ -3,8 +3,8 @@
 // It downloads the CLI, the plugin pack and PICO's shared tools (several hundred MB), so it
 // runs only when PICO_SKILLS_INSTALL_TEST=1. CI sets that in the pico-agent-skills job.
 //
-// PICO_SKILLS_INSTALL_HOSTS picks the hosts (default codex,cursor). Setup configures those
-// two without their CLIs; claude-code needs the `claude` CLI on PATH.
+// PICO_SKILLS_INSTALL_HOSTS picks the hosts (default cursor). Setup configures Cursor with
+// no host CLI; claude-code and codex need `claude` and `codex` on PATH.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { HOSTS, REPO_PROFILE, REPO_ROOT, loadManifest } from './skills.mjs';
 
 const enabled = process.env.PICO_SKILLS_INSTALL_TEST === '1';
-const hosts = (process.env.PICO_SKILLS_INSTALL_HOSTS ?? 'codex,cursor').split(',').filter(Boolean);
+const hosts = (process.env.PICO_SKILLS_INSTALL_HOSTS ?? 'cursor').split(',').filter(Boolean);
 const region = process.env.PICO_SKILLS_INSTALL_REGION ?? 'row';
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'skills.mjs');
 const manifest = loadManifest();

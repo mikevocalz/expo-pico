@@ -28,7 +28,7 @@ export const HOSTS = {
   },
   codex: {
     label: 'Codex',
-    needsHostCli: null,
+    needsHostCli: 'codex',
     versioned: path.join('.codex', 'plugins', 'cache', MARKETPLACE, PLUGIN),
   },
   cursor: {
