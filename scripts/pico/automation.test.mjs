@@ -438,12 +438,8 @@ test('artifact checks ABI, manifest, loader and alignment on a generated APK', (
     'python3',
     path.join(ROOT, 'scripts/verify-16kb-alignment.py'),
   ]);
-  assert.deepEqual(calls.at(-1).slice(3), [
-    '--allow',
-    'libpxrplatformloader.so',
-    '--allow',
-    'libpxrplatformloader4j.so',
-  ]);
+  // One entry: the plugin excludes libpxrplatformloader.so from the APK.
+  assert.deepEqual(calls.at(-1).slice(3), ['--allow', 'libpxrplatformloader4j.so']);
 
   const failing = (result) =>
     result.result.data.checks.filter((check) => !check.pass).map((check) => check.id);
