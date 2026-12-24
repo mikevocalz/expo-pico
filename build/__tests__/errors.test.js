@@ -148,6 +148,8 @@ describe('wrapNativeCall', () => {
             'NOT_IMPLEMENTED',
         ],
         ['java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no PPS runtime', 'SERVICE_UNAVAILABLE'],
+        ['java.lang.UnsupportedOperationException: NOT_SUPPORTED: no triggerHaptic', 'NOT_SUPPORTED'],
+        ['java.lang.IllegalArgumentException: INVALID_ARGUMENT: durationMs', 'INVALID_ARGUMENT'],
         ['java.lang.UnsupportedOperationException: NOT_IN_PPS_1_0: no RTC service', 'NOT_SUPPORTED'],
         ['java.lang.IllegalArgumentException: UNSUPPORTED_FILTER: viewer-and-friends', 'NOT_SUPPORTED'],
         [
