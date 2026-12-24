@@ -45,7 +45,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@expo/config-plugins": "~59.0.2"
+    "@expo/config-plugins": "~59.0.4"
   },
   "peerDependencies": {
     "expo": ">=58.0.0 <60.0.0",
@@ -85,8 +85,8 @@
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
-  "gitHead": "e3f0b30fb71ef3da66dac3c2438e9de123a92b65",
+  "gitHead": "dd12fb56a1e03fc27dadad2cdd08c5189d258a3c",
   "expoPico": {
-    "sourceCommit": "e3f0b30fb71ef3da66dac3c2438e9de123a92b65"
+    "sourceCommit": "dd12fb56a1e03fc27dadad2cdd08c5189d258a3c"
   }
 }
