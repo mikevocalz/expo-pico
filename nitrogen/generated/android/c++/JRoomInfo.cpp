@@ -10,14 +10,8 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
-#include <ExpoPicoRooms/private/JRoomJoinPolicy.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <NitroModules/JNIConverter+Map.hpp>
-#include <NitroModules/JSIConverter+JMap.hpp>
-#include <ExpoPicoRooms/private/JRoomMember.hpp>
-#include <NitroModules/JNIConverter+Array.hpp>
-#include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -25,18 +19,19 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::expopico::rooms::JRoomInfo> JSIConverter<jni::local_ref<margelo::nitro::expopico::rooms::JRoomInfo>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::expopico::rooms::JRoomInfo::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "roomId"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))), JSIConverter<jni::local_ref<margelo::nitro::expopico::rooms::JRoomJoinPolicy>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "joinPolicy"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "memberCount"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "maxMembers"))), JSIConverter<jni::local_ref<jni::JMap<jni::JString, jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "data"))), JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::rooms::JRoomMember>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "members"))));
+    return margelo::nitro::expopico::rooms::JRoomInfo::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "roomId"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "applicationId"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "type"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "maxUsers"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "joinPolicy"))), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isLocked"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::expopico::rooms::JRoomInfo>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::expopico::rooms::JRoomInfo> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "roomId"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getRoomId()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "applicationId"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getApplicationId()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "name"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getName()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "joinPolicy"), JSIConverter<jni::local_ref<margelo::nitro::expopico::rooms::JRoomJoinPolicy>>::toJSI(runtime, value->getJoinPolicy()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "memberCount"), JSIConverter<jdouble>::toJSI(runtime, value->getMemberCount()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "maxMembers"), JSIConverter<jdouble>::toJSI(runtime, value->getMaxMembers()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "data"), JSIConverter<jni::local_ref<jni::JMap<jni::JString, jni::JString>>>::toJSI(runtime, value->getData()));
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "members"), JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::rooms::JRoomMember>>>::toJSI(runtime, value->getMembers()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "description"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getDescription()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "type"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getType()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "maxUsers"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getMaxUsers()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "joinPolicy"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getJoinPolicy()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "isLocked"), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::toJSI(runtime, value->getIsLocked()));
     return object;
   }
 
@@ -44,7 +39,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "roomId"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))) && JSIConverter<jni::local_ref<margelo::nitro::expopico::rooms::JRoomJoinPolicy>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "joinPolicy"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "memberCount"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "maxMembers"))) && JSIConverter<jni::local_ref<jni::JMap<jni::JString, jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "data"))) && JSIConverter<jni::local_ref<jni::JArrayClass<margelo::nitro::expopico::rooms::JRoomMember>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "members")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "roomId"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "applicationId"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "description"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "type"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "maxUsers"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "joinPolicy"))) && JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isLocked")));
   }
 
 } // namespace margelo::nitro

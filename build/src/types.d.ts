@@ -1,2 +1,2 @@
-export type { RoomConnectionState, RoomJoinPolicy, RoomMemberRole, RoomLeaveReason, RoomMember, RoomInfo, CreateRoomOptions, JoinRoomResult, MatchmakingOptions, RoomSessionState, RoomUpdatedEvent, RoomUserJoinedEvent, RoomUserLeftEvent, MatchmakingFoundEvent, PicoRooms, } from './PicoRooms.nitro';
+export type { RoomInfo, RoomFriend, FriendAndRoom, FriendsAndRoomsCursor, FriendsAndRoomsPage, PicoRooms, } from './PicoRooms.nitro';
 //# sourceMappingURL=types.d.ts.map
