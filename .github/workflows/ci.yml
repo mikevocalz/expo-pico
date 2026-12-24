@@ -22,7 +22,8 @@ jobs:
       - run: yarn typecheck
       - run: yarn audit:native-bridge:strict
       - run: yarn test
-      # Root scripts: the shared AGP 9 patch helper, Nitro peer ranges, and the pico CLI.
+      # Root scripts: the shared AGP 9 patch helper, Nitro peer ranges, the pico CLI
+      # and the agent skill manifest.
       - run: yarn test:scripts
       - uses: actions/setup-java@v4
         with:
@@ -142,6 +143,48 @@ jobs:
             exit 1
           fi
           node scripts/smoke-release-consumer.mjs --releases "$RUNNER_TEMP/release-branches" --package-manager pnpm --assemble
+
+  # The official PICO agent skills (docs/PICO-AGENT-SKILLS.md). The pinned CLI's
+  # user-level setup runs for real, into a throwaway HOME, and verify then
+  # reads the skills off disk for each host.
+  pico-agent-skills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PICO_CLI_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+      - name: Manifest, AGENTS.md and doc agree; verify passes and fails on fixtures
+        run: node --test scripts/pico/skills.test.mjs
+      - name: The pinned CLI still offers the non-interactive setup the installer uses
+        run: |
+          npx --yes @picoxr/pico-cli@1.0.0 setup --help > "$RUNNER_TEMP/setup-help.txt"
+          cat "$RUNNER_TEMP/setup-help.txt"
+          for flag in '--agent-tool' '--region' '--yes' '--format'; do
+            grep -q -- "$flag" "$RUNNER_TEMP/setup-help.txt"
+          done
+          grep -q 'claude-code | codex | cursor' "$RUNNER_TEMP/setup-help.txt"
+      # Setup installs for Claude Code through the claude CLI. Codex and Cursor
+      # need no host CLI.
+      - name: Install the Claude Code CLI
+        run: npm install --global @anthropic-ai/claude-code@2.1.352
+      - name: Real install into an empty HOME, then verify every skill
+        env:
+          PICO_SKILLS_INSTALL_TEST: '1'
+          PICO_SKILLS_INSTALL_HOSTS: claude-code,codex,cursor
+        run: node --test scripts/pico/skills.install.test.mjs
+      # The tracked .claude/settings.json must be what Claude Code itself writes,
+      # and must be enough to install the plugin with no pico-cli setup.
+      - name: Claude Code project registration installs the plugin
+        run: |
+          export HOME="$(mktemp -d)"
+          claude plugin marketplace add Pico-Developer/PICO-Intelligent-Plugins --scope project
+          claude plugin install pico-general-agentic-tools@pico-xr --scope project
+          git diff --exit-code -- .claude/settings.json
+          node scripts/pico/skills.mjs verify --host claude-code --home "$HOME"
 
   eskiu:
     runs-on: ubuntu-latest
