@@ -124,6 +124,10 @@ export const useShowcase = create<ShowcaseState>((set) => ({
   open: (destination) =>
     set((s) => ({
       destination,
+      // Re-opening the scene you are in must remount it: `ready` is only
+      // re-armed by the scene's mount effect, and without a new key nothing
+      // remounts, so a second open would leave the loader stuck forever.
+      sceneAttempt: s.destination === destination ? s.sceneAttempt + 1 : s.sceneAttempt,
       ready: false,
       chrome: true,
       target: null,

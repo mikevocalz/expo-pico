@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { LayerContext, type Layer } from '@reactvision/react-viro/dist/components/UI/internal/layout';
 import {
   ViroBox,
   ViroNode,
@@ -22,6 +21,7 @@ import {
 import { City } from './Environment';
 import { bodyNeeds, eyeGazeNeeds, hasHaptics, hasPassthrough, tick } from './headset';
 import { onArc, type Vec3 } from './layout';
+import { Lightbox } from './Lightbox';
 import { At, Label, ScenesButton } from './parts';
 import {
   STUDIO_HOME,
@@ -207,42 +207,6 @@ function LayoutCard({ studio, patch }: { studio: StudioState; patch: Patch }): R
   );
 }
 
-const LIGHTBOX_W = 1.6;
-const LIGHTBOX_IMG_W = LIGHTBOX_W - 0.14;
-const LIGHTBOX_IMG_H = (LIGHTBOX_IMG_W * 501) / 640;
-/** The layer a dropdown's open list uses, so the lightbox draws over every card. */
-const POPUP_LAYER: Layer = {
-  card: ViroUI.ORDER.popup,
-  highlight: ViroUI.ORDER.popup,
-  text: ViroUI.ORDER.popupText,
-};
-
-/** The gallery image blown up on its own card, over a dimmed scene. */
-function Lightbox({ studio, patch }: { studio: StudioState; patch: Patch }): React.JSX.Element | null {
-  const index = studio.lightbox;
-  const image = index === null ? undefined : IMAGES[index];
-  if (index === null || !image) return null;
-  const close = () => patch({ lightbox: null });
-  const step = (dir: number) => patch({ lightbox: (index + IMAGES.length + dir) % IMAGES.length });
-  return (
-    <LayerContext.Provider value={POPUP_LAYER}>
-      <At pose={onArc(0, studio.distance - 0.45)}>
-        <ViroUICard width={LIGHTBOX_W} readFrom={studio.distance - 0.45}>
-          <ViroUIRow width={LIGHTBOX_IMG_W}>
-            <ViroUITitle text={image.title} width={LIGHTBOX_IMG_W - 0.16} lines={1} />
-            <ViroUIIconButton icon="close" onPress={close} />
-          </ViroUIRow>
-          <ViroUIImage source={image.source} width={LIGHTBOX_IMG_W} height={LIGHTBOX_IMG_H} />
-          <ViroUIRow width={LIGHTBOX_IMG_W}>
-            <ViroUIIconButton icon="chevron-left" onPress={() => step(-1)} />
-            <ViroUIText text={`${index + 1} / ${IMAGES.length}`} width={LIGHTBOX_IMG_W - 0.3} align="center" />
-            <ViroUIIconButton icon="chevron-right" onPress={() => step(1)} />
-          </ViroUIRow>
-        </ViroUICard>
-      </At>
-    </LayerContext.Provider>
-  );
-}
 
 /** Says what is on the object: the eye-gaze ray, or a controller or hand. */
 function SpatialObject({ studio }: { studio: StudioState }): React.JSX.Element {
@@ -288,7 +252,17 @@ export default function StudioScene(): React.JSX.Element {
   const setReady = useShowcase((s) => s.setReady);
   useEffect(setReady, [setReady]);
 
-  if (studio.lightbox !== null) return <Lightbox studio={studio} patch={patch} />;
+  if (studio.lightbox !== null) {
+    return (
+      <Lightbox
+        images={IMAGES}
+        index={studio.lightbox}
+        distance={studio.distance}
+        onSelect={(lightbox) => patch({ lightbox })}
+        onClose={() => patch({ lightbox: null })}
+      />
+    );
+  }
 
   return (
     <>
