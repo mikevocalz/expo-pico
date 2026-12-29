@@ -129,6 +129,7 @@ export const useShowcase = create<ShowcaseState>((set) => ({
       target: null,
       viewMenu: false,
       resizing: false,
+      studio: { ...s.studio, lightbox: null },
       players: {
         panorama: { ...s.players.panorama, status: 'loading' },
         screen: { ...s.players.screen, status: 'loading' },

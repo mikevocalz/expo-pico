@@ -97,6 +97,7 @@ export function ShowcaseScene(): React.JSX.Element {
   const destination = useShowcase((s) => s.destination);
   const attempt = useShowcase((s) => s.sceneAttempt);
   const chrome = useShowcase((s) => s.chrome);
+  const modal = useShowcase((s) => s.studio.lightbox !== null);
   const room = useShowcase(
     (s) =>
       (s.destination === 'studio' && s.studio.room) ||
@@ -116,7 +117,7 @@ export function ShowcaseScene(): React.JSX.Element {
         if (!chrome && lookDown.update(forward)) useShowcase.getState().setChrome(true);
       }}
     >
-      <XrController />
+      <XrController hidden={modal} />
       <ViroUILightRig shadowsAt={[0, 1.2, -2]} brightness={0.9} />
       {destination === 'selector' ? (
         <SelectorScene />

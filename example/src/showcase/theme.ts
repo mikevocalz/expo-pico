@@ -29,12 +29,7 @@ ViroMaterials.createMaterials({
   showcaseHandle: { lightingModel: 'Constant', diffuseColor: '#FFFFFF' },
   showcaseGrid: { lightingModel: 'Constant', diffuseColor: '#1D3B57' },
   showcaseFloor: { lightingModel: 'Constant', diffuseColor: '#05080F' },
-  showcaseDim: {
-    lightingModel: 'Constant',
-    diffuseColor: '#02060CB3',
-    blendMode: 'Alpha',
-    writesToDepthBuffer: false,
-  },
+  showcaseDim: { lightingModel: 'Constant', diffuseColor: '#02060C' },
   showcaseHit: {
     lightingModel: 'Constant',
     diffuseColor: '#000000',

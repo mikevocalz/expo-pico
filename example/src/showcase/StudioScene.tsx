@@ -219,20 +219,13 @@ const POPUP_LAYER: Layer = {
 
 /** The gallery image blown up on its own card, over a dimmed scene. */
 function Lightbox({ studio, patch }: { studio: StudioState; patch: Patch }): React.JSX.Element | null {
-  const image = studio.lightbox === null ? null : IMAGES[studio.lightbox];
-  if (!image) return null;
+  const index = studio.lightbox;
+  const image = index === null ? undefined : IMAGES[index];
+  if (index === null || !image) return null;
   const close = () => patch({ lightbox: null });
+  const step = (dir: number) => patch({ lightbox: (index + IMAGES.length + dir) % IMAGES.length });
   return (
     <LayerContext.Provider value={POPUP_LAYER}>
-      <At pose={onArc(0, studio.distance - 0.3)}>
-        <ViroQuad
-          width={7}
-          height={5}
-          materials={['showcaseDim']}
-          renderingOrder={ViroUI.ORDER.popup}
-          onClick={close}
-        />
-      </At>
       <At pose={onArc(0, studio.distance - 0.45)}>
         <ViroUICard width={LIGHTBOX_W} readFrom={studio.distance - 0.45}>
           <ViroUIRow width={LIGHTBOX_IMG_W}>
@@ -240,6 +233,11 @@ function Lightbox({ studio, patch }: { studio: StudioState; patch: Patch }): Rea
             <ViroUIIconButton icon="close" onPress={close} />
           </ViroUIRow>
           <ViroUIImage source={image.source} width={LIGHTBOX_IMG_W} height={LIGHTBOX_IMG_H} />
+          <ViroUIRow width={LIGHTBOX_IMG_W}>
+            <ViroUIIconButton icon="chevron-left" onPress={() => step(-1)} />
+            <ViroUIText text={`${index + 1} / ${IMAGES.length}`} width={LIGHTBOX_IMG_W - 0.3} align="center" />
+            <ViroUIIconButton icon="chevron-right" onPress={() => step(1)} />
+          </ViroUIRow>
         </ViroUICard>
       </At>
     </LayerContext.Provider>
@@ -290,6 +288,8 @@ export default function StudioScene(): React.JSX.Element {
   const setReady = useShowcase((s) => s.setReady);
   useEffect(setReady, [setReady]);
 
+  if (studio.lightbox !== null) return <Lightbox studio={studio} patch={patch} />;
+
   return (
     <>
       {studio.room ? (
@@ -313,7 +313,6 @@ export default function StudioScene(): React.JSX.Element {
         </At>
       )}
       <SpatialObject studio={studio} />
-      <Lightbox studio={studio} patch={patch} />
       <ScenesButton pose={onArc(0, studio.distance, 0.5)} distance={studio.distance} />
     </>
   );
