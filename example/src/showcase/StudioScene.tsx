@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { LayerContext, type Layer } from '@reactvision/react-viro/dist/components/UI/internal/layout';
 import {
   ViroBox,
   ViroNode,
@@ -9,6 +10,7 @@ import {
   ViroUIDropdown,
   ViroUIIconButton,
   ViroUIImage,
+  ViroUIPressable,
   ViroUIRow,
   ViroUIScrollView,
   ViroUISlider,
@@ -42,6 +44,12 @@ const ROW = INNER - 0.1;
 const OBJECT_SIZE = 0.24;
 /** `ViroEventSource.EYE_GAZE`, which react-viro 3.6.0 does not export. */
 const EYE_GAZE = 12;
+
+const IMAGES: readonly { source: number; title: string }[] = [
+  { source: require('../../assets/showcase/studio.png'), title: 'Layout studio' },
+  { source: require('../../assets/showcase/panorama.png'), title: '360° video' },
+  { source: require('../../assets/showcase/screen.png'), title: 'Spatial screen' },
+];
 
 type Patch = (patch: Partial<StudioState>) => void;
 
@@ -80,21 +88,19 @@ function galleryRows(studio: StudioState, patch: Patch): React.JSX.Element[] {
   if (shows('Images')) {
     rows.push(
       <ViroUIRow key="images" width={ROW}>
-        <ViroUIImage
-          source={require('../../assets/showcase/studio.png')}
-          width={0.3}
-          height={0.235}
-        />
-        <ViroUIImage
-          source={require('../../assets/showcase/panorama.png')}
-          width={0.3}
-          height={0.235}
-        />
-        <ViroUIImage
-          source={require('../../assets/showcase/screen.png')}
-          width={0.3}
-          height={0.235}
-        />
+        {IMAGES.map((image, index) => (
+          <ViroUIPressable
+            key={index}
+            width={0.3}
+            height={0.235}
+            onPress={() => {
+              tick();
+              patch({ lightbox: index });
+            }}
+          >
+            <ViroUIImage source={image.source} width={0.3} height={0.235} />
+          </ViroUIPressable>
+        ))}
       </ViroUIRow>
     );
   }
@@ -201,6 +207,45 @@ function LayoutCard({ studio, patch }: { studio: StudioState; patch: Patch }): R
   );
 }
 
+const LIGHTBOX_W = 1.6;
+const LIGHTBOX_IMG_W = LIGHTBOX_W - 0.14;
+const LIGHTBOX_IMG_H = (LIGHTBOX_IMG_W * 501) / 640;
+/** The layer a dropdown's open list uses, so the lightbox draws over every card. */
+const POPUP_LAYER: Layer = {
+  card: ViroUI.ORDER.popup,
+  highlight: ViroUI.ORDER.popup,
+  text: ViroUI.ORDER.popupText,
+};
+
+/** The gallery image blown up on its own card, over a dimmed scene. */
+function Lightbox({ studio, patch }: { studio: StudioState; patch: Patch }): React.JSX.Element | null {
+  const image = studio.lightbox === null ? null : IMAGES[studio.lightbox];
+  if (!image) return null;
+  const close = () => patch({ lightbox: null });
+  return (
+    <LayerContext.Provider value={POPUP_LAYER}>
+      <At pose={onArc(0, studio.distance - 0.3)}>
+        <ViroQuad
+          width={7}
+          height={5}
+          materials={['showcaseDim']}
+          renderingOrder={ViroUI.ORDER.popup}
+          onClick={close}
+        />
+      </At>
+      <At pose={onArc(0, studio.distance - 0.45)}>
+        <ViroUICard width={LIGHTBOX_W} readFrom={studio.distance - 0.45}>
+          <ViroUIRow width={LIGHTBOX_IMG_W}>
+            <ViroUITitle text={image.title} width={LIGHTBOX_IMG_W - 0.16} lines={1} />
+            <ViroUIIconButton icon="close" onPress={close} />
+          </ViroUIRow>
+          <ViroUIImage source={image.source} width={LIGHTBOX_IMG_W} height={LIGHTBOX_IMG_H} />
+        </ViroUICard>
+      </At>
+    </LayerContext.Provider>
+  );
+}
+
 /** Says what is on the object: the eye-gaze ray, or a controller or hand. */
 function SpatialObject({ studio }: { studio: StudioState }): React.JSX.Element {
   const target = useShowcase((s) => s.target);
@@ -268,6 +313,7 @@ export default function StudioScene(): React.JSX.Element {
         </At>
       )}
       <SpatialObject studio={studio} />
+      <Lightbox studio={studio} patch={patch} />
       <ScenesButton pose={onArc(0, studio.distance, 0.5)} distance={studio.distance} />
     </>
   );

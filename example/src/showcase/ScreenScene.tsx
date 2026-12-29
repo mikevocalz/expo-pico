@@ -337,8 +337,8 @@ function Screen({ videos }: { videos: readonly MuxVideo[] }): React.JSX.Element 
               <ViewMenu distance={distance} />
             </At>
           )}
-          <ScenesButton pose={onArc(angle - 33, distance - 0.1, below - 0.3)} distance={distance} />
-          <At pose={onArc(angle + 33, distance - 0.1, below - 0.3)}>
+          <ScenesButton pose={onArc(angle - 33, distance - 0.1, below - 0.55)} distance={distance} />
+          <At pose={onArc(angle + 33, distance - 0.1, below - 0.55)}>
             <HideButton distance={distance} onPress={() => setChrome(false)} />
           </At>
         </>

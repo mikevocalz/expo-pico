@@ -34,6 +34,8 @@ export interface StudioState {
   size: number;
   shadow: boolean;
   room: boolean;
+  /** Index of the gallery image blown up in the lightbox, or none. */
+  lightbox: number | null;
 }
 
 const newPlayer = (): PlayerState => ({
@@ -55,6 +57,7 @@ export const STUDIO_HOME: StudioState = {
   size: 1,
   shadow: true,
   room: false,
+  lightbox: null,
 };
 
 interface ShowcaseState {
@@ -158,3 +161,5 @@ export const useShowcase = create<ShowcaseState>((set) => ({
 /** Seconds to seek to for a skip, kept inside the video. */
 export const skipTo = (player: PlayerState, seconds: number): number =>
   clamp(player.time + seconds, 0, Math.max(0, player.duration));
+
+(globalThis as Record<string, unknown>).__showcase = useShowcase;

@@ -71,15 +71,21 @@ function Opening({ id }: { id: SceneId }): React.JSX.Element {
   );
 }
 
-/** The loader is the Suspense fallback, then stays until the scene has something to show. */
+/**
+ * The loader stays until the scene has something to show. It is not the
+ * Suspense fallback: in Viro's reconciler a resolved fallback's native nodes
+ * stay drawn, so the loader would float over the scene forever.
+ */
 function OpenScene({ id }: { id: SceneId }): React.JSX.Element {
   const ready = useShowcase((s) => s.ready);
   const Scene = SCENES[id];
   return (
-    <Suspense fallback={<Opening id={id} />}>
-      <Scene />
+    <>
+      <Suspense fallback={null}>
+        <Scene />
+      </Suspense>
       {!ready && <Opening id={id} />}
-    </Suspense>
+    </>
   );
 }
 
