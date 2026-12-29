@@ -1,6 +1,9 @@
 import React from 'react';
 import { Image } from 'react-native';
-import { LayerContext, type Layer } from '@reactvision/react-viro/dist/components/UI/internal/layout';
+import {
+  LayerContext,
+  type Layer,
+} from '@reactvision/react-viro/dist/components/UI/internal/layout';
 import {
   ViroUI,
   ViroUICard,

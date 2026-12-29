@@ -78,10 +78,7 @@ function CornerHandle({ corner, width }: { corner: Corner; width: number }): Rea
   const drag = useScreenDrag((from, point) => setScreen(resizeScreen(from, corner, point)));
   const [sx, sy] = corner;
   return (
-    <ViroNode
-      position={[(sx * width) / 2, (sy * screenHeight(width)) / 2, Z_HANDLE]}
-      {...drag}
-    >
+    <ViroNode position={[(sx * width) / 2, (sy * screenHeight(width)) / 2, Z_HANDLE]} {...drag}>
       <ViroQuad width={0.24} height={0.24} materials={['showcaseHit']} />
     </ViroNode>
   );
@@ -174,7 +171,9 @@ function VideoRow({
         highAccuracyEvents
         vertices={ViroUI.roundedRect(ROW_W - 0.02, TILE_ROW_H - 0.02, 0.03)}
         holes={[]}
-        materials={[playing ? materials.buttonOff : focused ? materials.controlLit : materials.control]}
+        materials={[
+          playing ? materials.buttonOff : focused ? materials.controlLit : materials.control,
+        ]}
         renderingOrder={layer.highlight}
         shadowCastingBitMask={0}
       />
@@ -337,7 +336,10 @@ function Screen({ videos }: { videos: readonly MuxVideo[] }): React.JSX.Element 
               <ViewMenu distance={distance} />
             </At>
           )}
-          <ScenesButton pose={onArc(angle - 33, distance - 0.1, below - 0.55)} distance={distance} />
+          <ScenesButton
+            pose={onArc(angle - 33, distance - 0.1, below - 0.55)}
+            distance={distance}
+          />
           <At pose={onArc(angle + 33, distance - 0.1, below - 0.55)}>
             <HideButton distance={distance} onPress={() => setChrome(false)} />
           </At>

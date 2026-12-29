@@ -207,7 +207,6 @@ function LayoutCard({ studio, patch }: { studio: StudioState; patch: Patch }): R
   );
 }
 
-
 /** Says what is on the object: the eye-gaze ray, or a controller or hand. */
 function SpatialObject({ studio }: { studio: StudioState }): React.JSX.Element {
   const target = useShowcase((s) => s.target);

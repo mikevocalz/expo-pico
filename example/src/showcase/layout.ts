@@ -91,8 +91,7 @@ export function resizeScreen(from: ScreenPlacement, corner: Corner, point: Vec3)
   const localY = point[1] - position[1];
 
   const width = clamp(
-    (2 * (sx * localX + (sy * localY) / SCREEN_ASPECT)) /
-      (1 + 1 / (SCREEN_ASPECT * SCREEN_ASPECT)),
+    (2 * (sx * localX + (sy * localY) / SCREEN_ASPECT)) / (1 + 1 / (SCREEN_ASPECT * SCREEN_ASPECT)),
     SCREEN_WIDTH.min,
     SCREEN_WIDTH.max
   );
