@@ -31,7 +31,7 @@ export interface ScreenPlacement {
 }
 
 export const SCREEN_ASPECT = 16 / 9;
-export const SCREEN_WIDTH = { min: 1.2, max: 1.75 } as const;
+export const SCREEN_WIDTH = { min: 1.2, max: 3.5 } as const;
 export const SCREEN_DISTANCE = { min: 1.7, max: 4 } as const;
 export const SCREEN_HOME: ScreenPlacement = { angle: 0, distance: 2, y: EYE_Y + 0.1, width: 1.6 };
 /** Places the screen settles into, as angles on the arc. */
@@ -78,10 +78,9 @@ export const CORNERS: readonly Corner[] = [
 ];
 
 /**
- * Resizes from one corner while the opposite corner stays put. `point` is the
- * dragged corner in world space, as a `ReportOnly` drag reports it. It is
- * projected onto the screen's own diagonal, so any drag direction gives a
- * 16:9 size.
+ * Resizes around the screen's centre, which stays put. `point` is the dragged
+ * corner in world space, as a `ReportOnly` drag reports it. It is projected
+ * onto the screen's own diagonal, so any drag direction gives a 16:9 size.
  */
 export function resizeScreen(from: ScreenPlacement, corner: Corner, point: Vec3): ScreenPlacement {
   const [sx, sy] = corner;
@@ -91,22 +90,13 @@ export function resizeScreen(from: ScreenPlacement, corner: Corner, point: Vec3)
   const localX = (point[0] - position[0]) * right[0] + (point[2] - position[2]) * right[2];
   const localY = point[1] - position[1];
 
-  const oppositeX = (-sx * from.width) / 2;
-  const oppositeY = (-sy * screenHeight(from.width)) / 2;
-  const dx = sx * (localX - oppositeX);
-  const dy = sy * (localY - oppositeY);
   const width = clamp(
-    (dx + dy / SCREEN_ASPECT) / (1 + 1 / (SCREEN_ASPECT * SCREEN_ASPECT)),
+    (2 * (sx * localX + (sy * localY) / SCREEN_ASPECT)) /
+      (1 + 1 / (SCREEN_ASPECT * SCREEN_ASPECT)),
     SCREEN_WIDTH.min,
     SCREEN_WIDTH.max
   );
-
-  const cx = oppositeX + (sx * width) / 2;
-  const cy = oppositeY + (sy * screenHeight(width)) / 2;
-  return placeAt(
-    [position[0] + right[0] * cx, position[1] + cy, position[2] + right[2] * cx],
-    width
-  );
+  return { ...from, width };
 }
 
 /** The slot a released screen settles into, or the placement unchanged. */

@@ -1,12 +1,17 @@
 import React, { useEffect, useRef } from 'react';
 import {
-  ViroImage,
   ViroNode,
   ViroPolygon,
   ViroQuad,
   ViroUI,
   ViroUIButton,
   ViroUICard,
+  ViroUIImage,
+  ViroUIPressable,
+  ViroUIScrollView,
+  ViroUISlot,
+  ViroUIText,
+  ViroUITitle,
   ViroVideo,
 } from '@reactvision/react-viro';
 
@@ -26,9 +31,9 @@ import {
   type ScreenPlacement,
   type Vec3,
 } from './layout';
-import { nextVideos, PLAYLIST, PLAYLIST_ENV, thumbnailUrl, type MuxVideo } from './media';
+import { PLAYLIST, PLAYLIST_ENV, thumbnailUrl, type MuxVideo } from './media';
 import { MissingVideo } from './MissingVideo';
-import { At, HideButton, Label, Plate, ScenesButton } from './parts';
+import { At, HideButton, Label, ScenesButton } from './parts';
 import { PlayerDock } from './PlayerDock';
 import { useShowcase, type Surroundings } from './showcase.store';
 import { useMuxPlayer } from './useMuxPlayer';
@@ -70,24 +75,14 @@ function useScreenDrag(onMove: (from: ScreenPlacement, point: Vec3) => void, onE
 const setScreen = (screen: ScreenPlacement): void => useShowcase.getState().setScreen(screen);
 
 function CornerHandle({ corner, width }: { corner: Corner; width: number }): React.JSX.Element {
-  const { focused, onHover } = useTargetFocus();
   const drag = useScreenDrag((from, point) => setScreen(resizeScreen(from, corner, point)));
   const [sx, sy] = corner;
-  const size = focused ? 0.07 : 0.045;
   return (
     <ViroNode
       position={[(sx * width) / 2, (sy * screenHeight(width)) / 2, Z_HANDLE]}
-      onHover={onHover}
       {...drag}
     >
-      <ViroPolygon
-        highAccuracyEvents
-        vertices={ViroUI.circle(size / 2)}
-        holes={[]}
-        materials={[focused ? 'showcaseEdgeLit' : 'showcaseHandle']}
-        shadowCastingBitMask={0}
-      />
-      <ViroQuad position={[0, 0, 0.002]} width={0.16} height={0.16} materials={['showcaseHit']} />
+      <ViroQuad width={0.24} height={0.24} materials={['showcaseHit']} />
     </ViroNode>
   );
 }
@@ -129,55 +124,101 @@ function GrabBar({ width }: { width: number }): React.JSX.Element {
   );
 }
 
-const TILE_W = 0.32;
-const TILE_IMAGE_H = (TILE_W * 9) / 16;
-const TILE_H = TILE_IMAGE_H + 0.07;
+/** Rounds the video's corners: a frame in front of it, cut by a rounded hole. */
+function ScreenMask({ width, height }: { width: number; height: number }): React.JSX.Element {
+  const { materials } = ViroUI.useTheme();
+  return (
+    <ViroPolygon
+      highAccuracyEvents
+      position={[0, 0, 0.006]}
+      vertices={ViroUI.roundedRect(width + 0.05, height + 0.05, 0.09)}
+      holes={[ViroUI.roundedRect(width, height, 0.07)]}
+      materials={[materials.card]}
+      shadowCastingBitMask={0}
+    />
+  );
+}
 
-function NextTile({ video, index, y }: { video: MuxVideo; index: number; y: number }) {
+const LIST_W = 0.7;
+const LIST_INNER = LIST_W - 0.14;
+const ROW_W = LIST_INNER - 0.07;
+const TILE_IMG_W = ROW_W - 0.04;
+const TILE_IMG_H = (TILE_IMG_W * 9) / 16;
+const TILE_TEXT_H = 0.05;
+const TILE_ROW_H = 0.04 + TILE_IMG_H + 0.02 + TILE_TEXT_H;
+
+function VideoRow({
+  video,
+  index,
+  playing,
+}: {
+  video: MuxVideo;
+  index: number;
+  playing: boolean;
+}): React.JSX.Element {
   const selectVideo = useShowcase((s) => s.selectVideo);
   const { focused, onHover } = useTargetFocus();
+  const { materials } = ViroUI.useTheme();
+  const layer = ViroUI.useLayer();
   return (
-    <ViroNode
-      position={[0, y, focused ? 0.03 : 0]}
-      onHover={onHover}
-      onClick={() => {
+    <ViroUIPressable
+      width={ROW_W}
+      height={TILE_ROW_H}
+      onHover={(on) => onHover(on, [0, 0, 0], null)}
+      onPress={() => {
         tick();
         selectVideo(index);
       }}
     >
-      <Plate width={TILE_W + 0.02} height={TILE_H + 0.02} radius={0.02} lit={focused} />
-      <ViroImage
+      <ViroPolygon
+        highAccuracyEvents
+        vertices={ViroUI.roundedRect(ROW_W - 0.02, TILE_ROW_H - 0.02, 0.03)}
+        holes={[]}
+        materials={[playing ? materials.buttonOff : focused ? materials.controlLit : materials.control]}
+        renderingOrder={layer.highlight}
+        shadowCastingBitMask={0}
+      />
+      <ViroUIImage
         source={{ uri: thumbnailUrl(video.playbackId) }}
-        position={[0, TILE_H / 2 - TILE_IMAGE_H / 2, 0.003]}
-        width={TILE_W}
-        height={TILE_IMAGE_H}
-        renderingOrder={ViroUI.ORDER.highlight}
+        y={TILE_ROW_H / 2 - TILE_IMG_H / 2 - 0.02}
+        width={TILE_IMG_W}
+        height={TILE_IMG_H}
       />
-      <Label
+      <ViroUIText
         text={video.title}
-        position={[0, -TILE_H / 2 + 0.032, 0.006]}
-        width={TILE_W - 0.02}
-        size={0.035}
+        y={-TILE_ROW_H / 2 + 0.02 + TILE_TEXT_H / 2}
+        width={ROW_W - 0.08}
+        lines={1}
+        bold={playing}
+        align="center"
       />
-    </ViroNode>
+    </ViroUIPressable>
   );
 }
 
-/** Up to three small tiles, left of the screen and turned to the viewer. */
-function NextTiles({ width, current }: { width: number; current: number }) {
-  const next = nextVideos(PLAYLIST.length, current);
-  if (next.length === 0) return null;
-  const step = TILE_H + 0.06;
+/** The whole playlist in a scroll card, left of the screen and turned to the viewer. */
+function NextTiles({
+  width,
+  current,
+  distance,
+}: {
+  width: number;
+  current: number;
+  distance: number;
+}): React.JSX.Element | null {
+  if (PLAYLIST.length === 0) return null;
   return (
-    <ViroNode position={[-width / 2 - TILE_W / 2 - 0.12, 0, 0.08]} rotation={[0, 24, 0]}>
-      {next.map((index, i) => (
-        <NextTile
-          key={index}
-          video={PLAYLIST[index]!}
-          index={index}
-          y={((next.length - 1) / 2 - i) * step}
-        />
-      ))}
+    <ViroNode position={[-width / 2 - LIST_W / 2 - 0.14, 0, 0.08]} rotation={[0, 24, 0]}>
+      <ViroUICard width={LIST_W} readFrom={distance}>
+        <ViroUITitle text="Up next" width={LIST_INNER} lines={1} />
+        <ViroUIScrollView width={LIST_INNER} height={TILE_ROW_H * 3 + 0.1} gap={0.02}>
+          {PLAYLIST.map((video, index) => (
+            <ViroUISlot key={index} width={ROW_W} height={TILE_ROW_H}>
+              <VideoRow video={video} index={index} playing={index === current} />
+            </ViroUISlot>
+          ))}
+        </ViroUIScrollView>
+      </ViroUICard>
     </ViroNode>
   );
 }
@@ -265,18 +306,19 @@ function Screen({ videos }: { videos: readonly MuxVideo[] }): React.JSX.Element 
           height={height}
           onClick={() => setChrome(!chrome)}
         />
+        <ScreenMask width={width} height={height} />
         {(status === 'loading' || status === 'error') && (
           <Blank width={width} height={height} failed={status === 'error'} />
         )}
-        {showControls && (
+        {ready && (
           <>
             {CORNERS.map((corner) => (
               <CornerHandle key={corner.join()} corner={corner} width={width} />
             ))}
             <GrabBar width={width} />
-            <NextTiles width={width} current={index} />
           </>
         )}
+        {showControls && <NextTiles width={width} current={index} distance={distance} />}
       </At>
       {showControls && (
         <>

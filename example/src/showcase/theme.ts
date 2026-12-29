@@ -31,8 +31,9 @@ ViroMaterials.createMaterials({
   showcaseFloor: { lightingModel: 'Constant', diffuseColor: '#05080F' },
   showcaseHit: {
     lightingModel: 'Constant',
-    diffuseColor: 'rgba(0,0,0,0.01)',
-    blendMode: 'Alpha',
+    diffuseColor: '#000000',
+    colorWriteMask: ['None'],
+    writesToDepthBuffer: false,
   },
   tintSky: { lightingModel: 'PBR', diffuseColor: '#4E9BE0', roughness: 0.35, metalness: 0 },
   tintViolet: { lightingModel: 'PBR', diffuseColor: '#A78BFA', roughness: 0.35, metalness: 0 },

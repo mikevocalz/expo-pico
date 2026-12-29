@@ -5,7 +5,6 @@ import { Asset } from 'expo-asset';
 import { ViroRivePanel } from 'viro-rive';
 
 import { useShowcase } from './showcase.store';
-import { PALETTE } from './theme';
 
 export const RIVE_LOADER_MATERIAL = 'sceneLoaderRive';
 
@@ -13,7 +12,12 @@ export const RIVE_LOADER_MATERIAL = 'sceneLoaderRive';
 const RESOLUTION = 512;
 
 ViroMaterials.createMaterials({
-  [RIVE_LOADER_MATERIAL]: { lightingModel: 'Constant', diffuseColor: '#FFFFFF' },
+  [RIVE_LOADER_MATERIAL]: {
+    lightingModel: 'Constant',
+    diffuseColor: '#FFFFFF',
+    blendMode: 'Alpha',
+    chromaKeyFilteringColor: '#000000',
+  },
 });
 
 let panel: ViroRivePanel | null = null;
@@ -34,7 +38,7 @@ async function open(created: ViroRivePanel): Promise<void> {
       material: RIVE_LOADER_MATERIAL,
       width: RESOLUTION,
       height: RESOLUTION,
-      background: parseInt(`FF${PALETTE.card.slice(1)}`, 16),
+      background: 0,
     }
   );
 }

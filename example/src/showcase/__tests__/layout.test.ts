@@ -24,9 +24,6 @@ const cornerOf = (p: ScreenPlacement, [sx, sy]: Corner): Vec3 => {
     position[2] - Math.sin(r) * x,
   ];
 };
-const gap = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const opposite = ([sx, sy]: Corner): Corner => [-sx as 1 | -1, -sy as 1 | -1];
-
 it('puts positive angles on the right, turned back to the viewer', () => {
   const { position, yaw } = onArc(90, 2);
   expect(position[0]).toBeCloseTo(2);
@@ -40,21 +37,23 @@ describe.each([0, 35])('resizing a screen at %i degrees', (angle) => {
   const start = { ...SCREEN_HOME, angle };
 
   it.each(CORNERS.map((corner) => [corner]))('follows a diagonal drag of corner %j', (corner) => {
-    const fixed = cornerOf(start, opposite(corner));
+    const { position } = onArc(start.angle, start.distance, start.y);
     const grabbed = cornerOf(start, corner);
     const t = 1.4 / start.width;
-    const point = fixed.map((f, i) => f + (grabbed[i]! - f) * t) as Vec3;
-    expect(resizeScreen(start, corner, point).width).toBeCloseTo(1.4);
+    const point = position.map((p, i) => p + (grabbed[i]! - p) * t) as Vec3;
+    expect(resizeScreen(start, corner, point).width).toBeCloseTo(start.width * t);
   });
 
-  it('keeps the opposite corner within 6 cm at both size limits', () => {
+  it('keeps the centre put at both size limits', () => {
     for (const corner of CORNERS) {
-      const fixed = cornerOf(start, opposite(corner));
+      const { position } = onArc(start.angle, start.distance, start.y);
       const grabbed = cornerOf(start, corner);
       for (const t of [0.1, 3]) {
-        const point = fixed.map((f, i) => f + (grabbed[i]! - f) * t) as Vec3;
+        const point = position.map((p, i) => p + (grabbed[i]! - p) * t) as Vec3;
         const next = resizeScreen(start, corner, point);
-        expect(gap(cornerOf(next, opposite(corner)), fixed)).toBeLessThan(0.06);
+        expect(next.angle).toBe(start.angle);
+        expect(next.distance).toBe(start.distance);
+        expect(next.y).toBe(start.y);
       }
     }
   });

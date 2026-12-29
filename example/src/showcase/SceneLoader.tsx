@@ -2,7 +2,7 @@ import React from 'react';
 import { ViroAnimatedImage, ViroQuad } from '@reactvision/react-viro';
 
 import { EYE_Y, onArc, type Vec3 } from './layout';
-import { At, Label, Plate } from './parts';
+import { At, Label } from './parts';
 import { RIVE_LOADER_MATERIAL, usePlayRiveLoader } from './riveLoader';
 import { useShowcase, type SceneId } from './showcase.store';
 
@@ -25,7 +25,6 @@ export function SceneLoader({ scene }: { scene: SceneId }): React.JSX.Element {
   usePlayRiveLoader();
   return (
     <At pose={POSE}>
-      <Plate width={0.8} height={0.8} radius={0.06} />
       {live ? (
         <ViroQuad
           position={ART}
