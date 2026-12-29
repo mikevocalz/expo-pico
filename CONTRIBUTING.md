@@ -53,7 +53,7 @@ A change to a published package needs a changeset in `.changeset/` naming the pa
 Releases are not automated end to end:
 
 - `.github/workflows/release-branches.yml` runs on every push to `main` and publishes each package to its `release/<name>` branch. Consumers install from those branches; nothing is on npm.
-- `.github/workflows/version-pr.yml` should open the Version Packages pull request that applies the changesets. It currently fails on every merge with `GitHub Actions is not permitted to create or approve pull requests`, because that repository setting is off. Until the owner turns it on or runs `yarn version-packages` by hand, package versions stay at 2.0.0 while the release branches move.
+- `.github/workflows/version-pr.yml` prepares package versions and changelogs; it does not publish to npm. If GitHub blocks Actions from creating the PR, a maintainer can check that `changeset-release/main` is current and open it against `main`, as in [#75](https://github.com/mikevocalz/expo-pico/pull/75). Merging a version PR is a release action; review its diff before merging.
 
 ## Bug reports
 

@@ -2,7 +2,7 @@
 
 How Viro's renderer, Viro's React API and expo-pico fit together to put an Expo app on a PICO headset, and what has been verified.
 
-Status as of 2026-12-23: CI builds the example with published `@reactvision/react-viro` 3.6.0 on Expo 59 and React Native 0.89 for the `mobile`, `quest` and `pico` flavors. That build has not been run on a PICO headset or the PICO emulator. The device results in [the release evidence ledger](./VIRO-PICO-RELEASE-EVIDENCE.md) and [the handoff](./HANDOFF.md) are from September 2026, on the paired fork build with Expo 57.
+Status as of 2026-12-29: CI builds the example with published `@reactvision/react-viro` 3.6.0 on Expo 59 and React Native 0.89.1 for the `mobile`, `quest` and `pico` flavors. The maintainer confirmed that both the 360° video and floating screen played real Mux streams on a headset in [PR #72](https://github.com/mikevocalz/expo-pico/pull/72#device--hardware-evidence). See the [example app guide](./EXAMPLE-APP.md#headset-test-evidence) for the scope of that check. The [release evidence ledger](./VIRO-PICO-RELEASE-EVIDENCE.md) and [handoff](./HANDOFF.md) describe the older paired fork and Expo 57.
 
 In the `mikevocalz` forks, PICO is a native Viro platform, alongside Quest and visionOS. Published `@reactvision/react-viro` 3.6.0 has no PICO mode. The repositories have distinct responsibilities:
 
@@ -43,7 +43,7 @@ The example runs Expo 59.0.7 and React Native 0.89.1, which is outside both rang
 - No patch under `scripts/patches` touches Viro, and no `resolutions` entry overrides it. The one source difference this repository corrects is in the `VRActivity.kt` that Viro's config plugin generates: it still passes `fabricEnabled` to `DefaultReactActivityDelegate`. `withPicoMainApplication` rewrites that call to the two-argument form during prebuild (`updateViroDelegate`).
 - The evidence that it compiles and links is CI: the `example-android` and `example-android-pico` jobs prebuild the example and assemble the `mobile`, `quest` and `pico` flavors against the 3.6.0 AARs on every pull request. Those jobs build. They do not run a scene.
 
-Nothing here has run the 3.6.0 renderer on a headset under React Native 0.89. Treat a runtime fault in Viro's bridge as possible until a device run says otherwise, and move to a Viro release that declares Expo 59 when one exists.
+The headset playback smoke test covers the example’s two Mux scenes, not every Viro bridge method. Qualify the functions your app uses on each target and check the installed Viro version’s declared peer ranges.
 
 ## Install a complete renderer package
 

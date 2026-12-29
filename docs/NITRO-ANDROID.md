@@ -116,4 +116,4 @@ Each HybridObject has a hand-written `Hybrid<Name>.kt` extending the generated `
 - `yarn test:scripts` includes `scripts/nitro-peers.test.mjs`, which checks the Nitro peer ranges.
 - `yarn test` runs each package's Jest suites over the config plugin and the TypeScript side.
 
-A PICO app on Nitro has been built by CI. It has not been run on a headset or the PICO emulator.
+CI builds the Nitro-enabled example. The [headset playback check](./EXAMPLE-APP.md#headset-test-evidence) did not verify individual Nitro bridge calls or emulator behavior.

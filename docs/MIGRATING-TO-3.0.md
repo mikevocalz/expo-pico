@@ -4,7 +4,7 @@
 
 ## What 3.0 is
 
-3.0 is the next major version of the packages. It is pending: the changes are merged on `main` and described by the changeset files in [`.changeset/`](../.changeset), but every `package.json` still reads `2.0.0` and no 3.0 release has been cut. This page has no release date because none is set.
+The breaking changes are on `main` and described by the pending [changesets](../.changeset). The active libraries still report 2.0.0 on `main`; the [Version Packages PR](https://github.com/mikevocalz/expo-pico/pull/75) proposes the 3.0 bumps. No 3.0 release date is set.
 
 These packages have a `major` entry in a pending changeset:
 
@@ -24,7 +24,7 @@ These packages have a `major` entry in a pending changeset:
 
 `@expo-pico/notifications` has only `minor` and `patch` entries. It is in the same `linked` group in `.changeset/config.json` as the packages above, so its version number may move with theirs, but none of its API is removed. `@expo-pico/template` has a `minor` entry.
 
-Nothing on this page has been run on a PICO headset or the PICO emulator. CI compiles and links the Android app and runs the unit, script, contract and pack tests. Each changeset with a `major` entry says the same.
+CI compiles and links the Android app and runs the unit, script, contract and pack tests. The [manual Mux smoke test](./EXAMPLE-APP.md#headset-test-evidence) does not verify these API migrations on a headset or emulator.
 
 ## Why APIs were removed
 

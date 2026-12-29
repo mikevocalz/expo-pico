@@ -1,6 +1,6 @@
 # expo-pico documentation site
 
-A Fumadocs site (Next.js, static export) for expo-pico, deployed to GitHub Pages at `https://mikevocalz.github.io/expo-pico/`. The layout, theme and check scripts are ported from the [react-native-qnx docs site](https://github.com/mikevocalz/react-native-qnx/tree/main/docs-site).
+A Fumadocs site (Next.js, static export) for expo-pico, configured for GitHub Pages at `https://mikevocalz.github.io/expo-pico/`. The layout, theme and check scripts are ported from the [react-native-qnx docs site](https://github.com/mikevocalz/react-native-qnx/tree/main/docs-site).
 
 The site has no content of its own. `scripts/sync-docs.mjs` builds every page from a Markdown file in the repository: `docs/*.md`, each `packages/*/README.md` and `CONTRIBUTING.md`. To change a page, edit that file. `docs.config.json` maps each source file to a section and a URL.
 

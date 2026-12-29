@@ -1,6 +1,6 @@
 # ADR 0002: The immersive app opens on a scene selector with three scenes
 
-**Status:** Proposed
+**Status:** Accepted and implemented in [PR #72](https://github.com/mikevocalz/expo-pico/pull/72)
 **Date:** 2026-12-24
 **Deciders:** Mike Allen
 
@@ -34,6 +34,10 @@ Gaze only focuses. A pinch, trigger or press selects.
 - The gaze and body streams in `@expo-pico/spatial` need a Full Space container. Nobody has shown that working beside Viro's immersive activity, so the studio reports support and does not draw a skeleton.
 - The studio's object is a cube. `GltfModel.tsx` records a Viro GLB crash on PICO 4 Ultra that has not been retested on 3.6.0.
 - Panels use Viro's own UI kit with a neon palette. `@nyc-tron` renders React Native views, and its Viro adapter needs the Viro fork.
+
+## Verification
+
+See the [example app guide](../EXAMPLE-APP.md#headset-test-evidence) for the maintainer’s Mux playback confirmation and the remaining device checks.
 
 ## Consequences
 
