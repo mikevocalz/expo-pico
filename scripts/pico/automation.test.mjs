@@ -241,6 +241,19 @@ test('log scanning counts and categorizes crash signatures', () => {
   );
 });
 
+test('log scanning ignores the PICO ROM zygote probe but keeps real link failures', () => {
+  const probe =
+    '12-29 14:29:28.415  3467  3467 W Zygote  : Unable to open libbeluga.so: ' +
+    'dlopen failed: library "libbeluga.so" not found.';
+  const real =
+    '12-23 10:00:02.010  4321  4321 E linker  : dlopen failed: ' +
+    'cannot locate symbol "xrCreateInstance" referenced by "libviro_renderer.so"';
+  assert.deepEqual(scanLines([probe]), []);
+  const [finding] = scanLines([probe, real]);
+  assert.equal(finding.category, 'unsatisfied-link');
+  assert.equal(finding.count, 1);
+});
+
 test('logs --from-file needs no device and --fail-on-error sets exit 1', () => {
   const file = 'scripts/pico/fixtures/logcat-crash.txt';
   const boom = () => assert.fail('no process');

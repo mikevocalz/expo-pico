@@ -3,6 +3,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deviceSerial, failed, insideCwd, integer, ok, packageId, usageError } from './core.mjs';
 
+// PICO OS forks every process through a zygote specialization that probes a
+// platform library the ROM does not ship, e.g. on the OS 6 emulator:
+// `W Zygote  : Unable to open libbeluga.so: dlopen failed: library ...`.
+// It fires under the app's own pid for system_server and every app alike, so
+// pid filtering cannot exclude it and it is not an app link failure. Real
+// failures arrive as `UnsatisfiedLinkError` or an `E linker` line instead.
+const ROM_ZYGOTE_PROBE = /\bZygote\s*:\s*Unable to open lib\S+\.so: dlopen failed/;
+
 // One category per line: the first matching rule wins, in this order.
 export const ERROR_RULES = [
   ['unsatisfied-link', /UnsatisfiedLinkError|dlopen failed/],
@@ -21,6 +29,7 @@ export const ERROR_RULES = [
 export function scanLines(lines) {
   const findings = new Map();
   for (const line of lines) {
+    if (ROM_ZYGOTE_PROBE.test(line)) continue;
     const rule = ERROR_RULES.find(([, pattern]) => pattern.test(line));
     if (!rule) continue;
     const finding = findings.get(rule[0]) ?? { category: rule[0], count: 0, samples: [] };
