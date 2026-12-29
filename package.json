@@ -1,6 +1,6 @@
 {
   "name": "@expo-pico/template",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Expo app starter for PICO 4 and PICO 4 Ultra, with an optional PICO OS 6 target.",
   "main": "index.js",
   "private": false,
@@ -62,8 +62,8 @@
     "index.js",
     ".gitignore"
   ],
-  "gitHead": "7c60a46242c75637b7395896ca0036019f41b86a",
+  "gitHead": "6a7f05e711c6aeac9f613b9b5f0854892fb257bc",
   "expoPico": {
-    "sourceCommit": "7c60a46242c75637b7395896ca0036019f41b86a"
+    "sourceCommit": "6a7f05e711c6aeac9f613b9b5f0854892fb257bc"
   }
 }
