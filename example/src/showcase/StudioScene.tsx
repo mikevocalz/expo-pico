@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import {
+  Viro360Image,
   ViroBox,
   ViroNode,
   ViroQuad,
@@ -18,8 +19,7 @@ import {
   ViroUIToggle,
 } from '@reactvision/react-viro';
 
-import { City } from './Environment';
-import { bodyNeeds, eyeGazeNeeds, hasHaptics, hasPassthrough, tick } from './headset';
+import { bodyNeeds, eyeGazeNeeds, hasHaptics, tick } from './headset';
 import { onArc, type Vec3 } from './layout';
 import { Lightbox } from './Lightbox';
 import { At, Label, ScenesButton } from './parts';
@@ -125,18 +125,6 @@ function galleryRows(studio: StudioState, patch: Patch): React.JSX.Element[] {
           width={0.3}
           disabled={!hasHaptics()}
           onPress={() => tick(0.8, 80)}
-        />
-      </ViroUIRow>,
-      <ViroUIRow key="room" width={ROW}>
-        <ViroUIText
-          text={hasPassthrough() ? 'Show my room' : 'No passthrough in this build'}
-          width={0.7}
-          lines={1}
-        />
-        <ViroUIToggle
-          value={studio.room}
-          disabled={!hasPassthrough()}
-          onChange={(room) => patch({ room })}
         />
       </ViroUIRow>
     );
@@ -265,18 +253,16 @@ export default function StudioScene(): React.JSX.Element {
 
   return (
     <>
-      {studio.room ? (
-        <ViroQuad
-          position={[0, 0, -2]}
-          rotation={[-90, 0, 0]}
-          width={8}
-          height={8}
-          arShadowReceiver
-          ignoreEventHandling
-        />
-      ) : (
-        <City />
-      )}
+      {/* The selector's 360 background stays after it unmounts; replace it. */}
+      <Viro360Image source={require('../../assets/showcase/void.png')} />
+      <ViroQuad
+        position={[0, 0, -2]}
+        rotation={[-90, 0, 0]}
+        width={8}
+        height={8}
+        arShadowReceiver
+        ignoreEventHandling
+      />
       <At pose={onArc(0, studio.distance)}>
         <Gallery studio={studio} patch={patch} />
       </At>

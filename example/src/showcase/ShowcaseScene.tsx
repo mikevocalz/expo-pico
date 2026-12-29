@@ -99,9 +99,7 @@ export function ShowcaseScene(): React.JSX.Element {
   const chrome = useShowcase((s) => s.chrome);
   const modal = useShowcase((s) => s.studio.lightbox !== null);
   const room = useShowcase(
-    (s) =>
-      (s.destination === 'studio' && s.studio.room) ||
-      (s.destination === 'screen' && s.surroundings === 'room')
+    (s) => s.destination === 'studio' || (s.destination === 'screen' && s.surroundings === 'room')
   );
 
   useEffect(() => showRoom(room), [room]);

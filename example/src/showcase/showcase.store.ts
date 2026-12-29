@@ -33,7 +33,6 @@ export interface StudioState {
   tint: ObjectTint;
   size: number;
   shadow: boolean;
-  room: boolean;
   /** Index of the gallery image blown up in the lightbox, or none. */
   lightbox: number | null;
 }
@@ -56,7 +55,6 @@ export const STUDIO_HOME: StudioState = {
   tint: 'Sky blue',
   size: 1,
   shadow: true,
-  room: false,
   lightbox: null,
 };
 
