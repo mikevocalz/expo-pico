@@ -12,7 +12,14 @@ npx expo prebuild --clean
 npx expo run:android --variant picoDebug
 ```
 
-The home screen shows an isometric cube mark, live `getPicoRuntimeInfo()` status chips and an **Enter XR Scene** button. The button opens the immersive `SpatialWorkspaceScene` in a headset build (PICO or Meta Horizon) and an interactive cube in a flat preview on a phone. Targets carry a resting outline that brightens on hover or eye gaze, so they read as pressable on devices that send no hover. A caption above the cube shows its live position during a drag. `DiagnosticsPanel` (build-time and runtime diagnostics plus the SDK probe) and `ValidationHarness` (exercises every sibling module's public API) are reachable from the home screen.
+The home screen shows an isometric cube mark, live `getPicoRuntimeInfo()` status chips and an **Enter XR Scene** button. The button opens a selector with three immersive scenes in a headset build (PICO or Meta Horizon) and an interactive cube in a flat preview on a phone. Targets carry a resting outline that brightens on hover or eye gaze, so they read as pressable on devices that send no hover. A caption above the cube shows its live position during a drag. `DiagnosticsPanel` (build-time and runtime diagnostics plus the SDK probe) and `ValidationHarness` (exercises every sibling module's public API) are reachable from the home screen.
+
+The scenes are a layout studio, a 360° video and a floating 16:9 screen you can move and resize ([ADR 0002](adr/0002-scene-selector-and-three-scenes.md)). The two video scenes play from Mux. Set public playback IDs before you build. They ship inside the app, so never use signed ones:
+
+```sh
+EXPO_PUBLIC_MUX_360_PLAYBACK_ID=yourPlaybackId
+EXPO_PUBLIC_MUX_PLAYLIST="First film=playbackId1;Second film=playbackId2"
+```
 
 Layout follows breakpoints (`example/src/ui/useLayout.ts`). The code expects PICO to render the 2D activity into a WindowContainer panel roughly 1000-1600dp wide, so the 2D screens change layout at 700dp and 1100dp and cap content width to keep lines readable. Routes are an expo-router `Stack` in `example/app/_layout.tsx`.
 

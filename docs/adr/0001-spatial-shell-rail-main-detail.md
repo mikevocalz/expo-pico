@@ -58,4 +58,4 @@ Horizon OS and PICO OS 5 let the user drag the main panel's corner to any shape.
 - A second Layout SDK window would take the remaining tethered slot. Detail-like content goes through the panel host instead.
 - The panel is its own Android task. The user can move or close it from the system bar; that reports `reason: 'user'` and clears the selection.
 - If Meta fixes outward attachment or exposes an exact offset, the detail panel could become a Layout SDK window again. Re-measure before changing it.
-- The immersive scene inside VRActivity keeps its own composition (`example/src/scene/sceneSurfaces.ts`); this decision covers the 2D panels.
+- The immersive scene inside VRActivity keeps its own composition ([ADR 0002](0002-scene-selector-and-three-scenes.md)); this decision covers the 2D panels.

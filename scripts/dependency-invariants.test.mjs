@@ -127,7 +127,7 @@ const gradleFiles = workspaces
   });
 
 test('Gradle fallbacks in every package match the React Native version catalog', () => {
-  assert.equal(gradleFiles.length, 10);
+  assert.equal(gradleFiles.length, 11);
   const expected = {
     agpVersion: catalog.agp,
     kotlinVersion: catalog.kotlin,

@@ -43,6 +43,6 @@ export const usePressState = useAnySourcePressed;
  * without any JS gating. Viro's onControllerStatus never fires on the OpenXR
  * backend, so gating on it hid Quest controllers entirely.
  */
-export function XrController(): React.JSX.Element {
-  return <ViroController reticleVisibility controllerVisibility />;
+export function XrController({ hidden = false }: { hidden?: boolean }): React.JSX.Element {
+  return <ViroController reticleVisibility={!hidden} controllerVisibility={!hidden} />;
 }
