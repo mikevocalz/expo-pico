@@ -1,5 +1,34 @@
 # @expo-pico/notifications
 
+## 3.0.0
+
+### Minor Changes
+
+- 616b8e5: Build against `react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887`. The Nitro peer floor moves to that release, so apps on an older Nitro nightly must upgrade `react-native-nitro-modules` and `nitro-core` together. The generated bindings are unchanged from nightly.141.
+
+### Patch Changes
+
+- c302b8a: Move to the current Expo SDK 59 patch set: `expo` 59.0.7, `expo-modules-core` 59.0.6 and `@expo/config-plugins` 59.0.4. The config plugins now depend on `@expo/config-plugins@~59.0.4`. The template pins `expo@~59.0.7`.
+- d955bea: The Gradle fallbacks in `android/build.gradle` now match React Native 0.89.1's version catalog: AGP 9.2.1, Kotlin 2.3.21, compileSdk 37 and NDK 28.2.13676358 (were 8.9.1, 2.1.20, 36 and 27.1.12297006). An Expo 59 app already overrides all four through `rootProject.ext`, so its build does not change. The fallbacks only apply to a project that sets none of them.
+- 171ddfb: Native rejections now carry their real error code. `wrapNativeCall` only recognised `NOT_IMPLEMENTED:`, so `SERVICE_UNAVAILABLE:`, `NOT_IN_PPS_1_0:`, `CANCELLED:`, `NOT_SIGNED_IN:`, `UNKNOWN_SKU:`, `UNSUPPORTED_FILTER:`, `ROOM_NOT_FOUND:`, `PPS_ENUM_UNAVAILABLE:`, `NO_CONTEXT:` and `NO_ACTIVITY:` all reached JS as `UNKNOWN`. They now map to `SERVICE_UNAVAILABLE`, `NOT_SUPPORTED`, `PRODUCT_NOT_FOUND`, `INITIALIZATION_FAILED` and three new codes: `CANCELLED`, `NOT_SIGNED_IN` and `NOT_FOUND`. A cancelled `purchase()` or `subscribe()` rejects with `PURCHASE_CANCELLED`. Code that matched these failures on `UNKNOWN` needs the new code.
+
+  `registerForPushNotifications()` passed an empty app ID, which the PICO push client refuses with `101 appId is empty!`. It now reads the ID from the `pvr.app.id` manifest meta-data and rejects with `INITIALIZATION_FAILED` when `platformService.picoAppId` is not set. Not verified on a headset.
+
+- Updated dependencies [627ce68]
+- Updated dependencies [9127dce]
+- Updated dependencies [f87a072]
+- Updated dependencies [c302b8a]
+- Updated dependencies [d955bea]
+- Updated dependencies [a9efd0e]
+- Updated dependencies [616b8e5]
+- Updated dependencies [4ad12b3]
+- Updated dependencies [171ddfb]
+- Updated dependencies [ee548bc]
+- Updated dependencies [3e3fc5c]
+- Updated dependencies [6b51808]
+  - @expo-pico/core@3.0.0
+  - @expo-pico/platform-service-common@3.0.0
+
 ## 2.0.0
 
 ### Minor Changes

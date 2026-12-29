@@ -1,5 +1,105 @@
 # @expo-pico/platform-service-common
 
+## 3.0.0
+
+### Major Changes
+
+- ee548bc: `getPicoCapabilities()` in `@expo-pico/app-kit` no longer reports capabilities nothing checked. Not run on a headset.
+
+  **`@expo-pico/app-kit`**
+
+  - `spatialAudio` and `controllers` are removed from `PicoCapabilities`. Both were the constant `true` on every build, a phone build included. Spatial audio has no probe in `@expo-pico/core` (its capability was removed in 3.0); for controllers read `haptics`, or `haptics.isAvailable()` inside the immersive scene.
+  - `handTracking` and `passthrough` were the constant `true` too. They now hold `isCapabilityAvailable('handTracking')` and `isCapabilityAvailable('passthrough')` from `@expo-pico/core`: the app declared the capability, the headset reports its system feature, and the linked Viro renderer has the call. That check is asynchronous, so both are `false` until `bootPico()` resolves. An app that read them before boot, or on a build that does not declare the capability, now gets `false`.
+  - Added `loadPicoCapabilities()`, which resolves with the snapshot once those two answers are in. `bootPico()` awaits it.
+  - The dev capability log prints `yes` and `no` in place of emoji marks.
+
+  **`@expo-pico/platform-service-common`**
+
+  - `NOT_IMPLEMENTED` is removed from `PicoErrorCode`, and `notImplementedError()` is removed. No package throws the code any more: every method that used it was removed in 3.0, and `yarn audit:native-bridge:strict` fails on a new one. Code that matches on `'NOT_IMPLEMENTED'` can drop that branch. A native message that starts with `NOT_IMPLEMENTED:` now normalizes to `UNKNOWN`.
+  - The `NOT_IN_PPS_1_0` and `UNSUPPORTED_FILTER` native prefixes no longer map to `NOT_SUPPORTED`. No Kotlin source rejects with either.
+
+  **`@expo-pico/spatial`**
+
+  - `PicoSpatialLayoutReadiness.legacySpatialRuntimePresent` and the `legacySpatialAnchors` key of `getSpatialSdkProbe()` are removed. They reported whether `com.picovr.spatial.SpatialAnchorManager` was on the classpath, a class from a pre-OS 6 SDK that no build of this package links, for the anchor API removed earlier in 3.0. Nothing read the flag.
+
+  **`@expo-pico/core`**
+
+  - `getPlatformSdkVersion()` and `getPicoRuntimeInfo().platformSdkVersion` returned the literal string `"present"` whenever any PICO SDK class was linked. They now return the `VERSION_NAME` of the first PICO SDK `BuildConfig` on the classpath (`"1.1.2"` with PICO Platform Service 1.1.2), or `null` when the linked SDK has no version constant. Use `isPlatformSdkPresent()` for presence.
+  - The runtime diagnostics finding for `pico-os5` with an uninitialized runtime had the id `os6.uninitialized`. It is now `os5.uninitialized`.
+  - The runtime `identity.missing` finding is `info`, as it already was in `expo-pico-doctor`. It was `error`, which set `report.summary.hasError` on an app that had launched and only lacked platform-service credentials.
+  - An App Function call's 30 second answer timeout is cancelled once the call settles. It used to stay queued on the main looper, holding the call and its callback, until it fired.
+
+- 3e3fc5c: Every export with no PICO Platform Service call behind it is gone. Each one either returned a constant, rejected on every call, or was a listener that never fired. Signatures were checked with `javap` against the pinned `com.pico.pps` 1.1.2 artifacts. Not run on a headset.
+
+  **`@expo-pico/rtc` and `@expo-pico/storage` are removed.** PICO publishes no RTC or player cloud-storage artifact, so every method in both packages rejected and `isRtcAvailable()` / `isStorageAvailable()` were always `false`. Remove both from `package.json` and from the `plugins` list in your app config.
+
+  - Voice: use `rtcJoin`, `rtcLeave`, `rtcSetMuted`, `rtcOnUserJoined`, `rtcOnUserLeft` and `useRtcChannel` from `@expo-pico/app-kit`, which run on Fishjam. The rtc plugin's only job was adding `android.permission.RECORD_AUDIO`; declare it in your app config.
+  - Storage: use `picoStorage`, `getString` / `setString` and `useStorageEntry` from `@expo-pico/app-kit`, an MMKV store on the device. For state that follows a player across headsets, write to your own backend keyed by `getUserProfile().userId`.
+
+  **`@expo-pico/account`**
+
+  - `getAccountLinkStatus()` and `PicoAccountLinkStatus`: `ISignInClient` has no account-link call and the method returned `'unsupported'` every time. Use `getAuthorizedScopes()` to read what the user granted the app.
+
+  **`@expo-pico/subscription`**
+
+  - `cancelSubscription()`: `IapClient` has no cancel call. Open the PICO Store with `launchStore()` from `@expo-pico/social`, where the user manages the subscription, then re-read `getSubscriptionEntitlement(sku)`.
+
+  **`@expo-pico/social`**
+
+  - `getPendingFriendRequests()`, `acceptFriendRequest()`, `declineFriendRequest()`, `removeFriend()`, `blockUser()`, `unblockUser()`: `IFriendClient` has none of these. The user does them in the PICO system UI.
+  - `addFriendPresenceChangedListener()`: call `getFriendList()` when you need current presence.
+  - `addFriendRequestReceivedListener()`: no replacement. `ISocialClient` has no such callback.
+  - `addInviteReceivedListener()`: read `getLaunchDetails()` at startup and subscribe with `addLaunchDetailsListener()`, checking `launchType === 'invite'`.
+  - `FriendPresenceChangedEvent` and `InviteReceivedEvent` types are gone.
+  - `FriendshipStatus` is now `'friends' | 'not-friends'` and `PresenceStatus` is `'online' | 'offline'`. PPS reports nothing finer, and `setPresence` sent `'away'` and `'busy'` as plain not-joinable.
+
+  **`@expo-pico/rooms`**
+
+  The package now reads the friends-and-rooms feed and does nothing else.
+
+  - `createRoom()`, `joinRoom()`, `leaveRoom()`, `kickUser()`, `updateRoomData()`, `requestMatchmaking()`, `cancelMatchmaking()`: PICO publishes no client for these. Run rooms and matchmaking on your own server, keyed by the account `userId`.
+  - `getRoomSessionState()`: it returned a constant. Take session state from your room server.
+  - `addRoomUpdatedListener()`, `addRoomUserJoinedListener()`, `addRoomUserLeftListener()`, `addMatchmakingFoundListener()`: none ever fired. Take events from your room server; for voice presence use `rtcOnUserJoined` / `rtcOnUserLeft` from `@expo-pico/app-kit`.
+  - `getFriendsAndRooms()` now resolves `{ entries, nextCursor? }` in place of `RoomInfo[]`. Each entry is `{ user?, room? }`, where `user` is the friend. Pass `nextCursor` to the new `getNextFriendsAndRooms(cursor)` for the following page.
+  - `RoomInfo` carries only what the PPS message has: `roomId`, `applicationId`, `name`, `description`, `type`, `maxUsers`, `joinPolicy`, `isLocked`. `members`, `memberCount` and `data` are gone. `maxMembers` is now `maxUsers` and is absent when PPS sends none. `joinPolicy` is the integer PPS sends; the old string names were a guess.
+  - `getRoomInfo()` reads every page of the feed before rejecting with `NOT_FOUND`.
+  - Types removed with the methods: `RoomMember`, `RoomMemberRole`, `RoomJoinPolicy`, `RoomLeaveReason`, `RoomConnectionState`, `RoomSessionState`, `CreateRoomOptions`, `JoinRoomResult`, `MatchmakingOptions`, `RoomUpdatedEvent`, `RoomUserJoinedEvent`, `RoomUserLeftEvent`, `MatchmakingFoundEvent`.
+
+  **`@expo-pico/app-kit`**
+
+  - `rtc` and `storage` service wrappers: removed with their packages. Use `picoRtc` and `picoStorage`.
+  - `getStringFresh()`, `syncToCloud()`, `hydrateFromCloud()` and the `hydrateStorage` option of `bootPico()`: they sat behind a capability that was never true. `getString()` is the read; there is nothing to sync.
+  - `PicoCapabilities.storage`: removed. `PicoCapabilities.rtc` stays and reports whether the Fishjam client loads.
+  - `@expo-pico/rtc` and `@expo-pico/storage` are no longer peer dependencies.
+
+  **`@expo-pico/platform-service-common`**
+
+  - `runPackageContractTests` no longer takes `seamMethods`. No package has a `NOT_IMPLEMENTED` seam left to test.
+
+  **`@expo-pico/core`**
+
+  - The plugin's native package list and PPS service map no longer name the two removed packages.
+
+### Minor Changes
+
+- 171ddfb: Native rejections now carry their real error code. `wrapNativeCall` only recognised `NOT_IMPLEMENTED:`, so `SERVICE_UNAVAILABLE:`, `NOT_IN_PPS_1_0:`, `CANCELLED:`, `NOT_SIGNED_IN:`, `UNKNOWN_SKU:`, `UNSUPPORTED_FILTER:`, `ROOM_NOT_FOUND:`, `PPS_ENUM_UNAVAILABLE:`, `NO_CONTEXT:` and `NO_ACTIVITY:` all reached JS as `UNKNOWN`. They now map to `SERVICE_UNAVAILABLE`, `NOT_SUPPORTED`, `PRODUCT_NOT_FOUND`, `INITIALIZATION_FAILED` and three new codes: `CANCELLED`, `NOT_SIGNED_IN` and `NOT_FOUND`. A cancelled `purchase()` or `subscribe()` rejects with `PURCHASE_CANCELLED`. Code that matched these failures on `UNKNOWN` needs the new code.
+
+  `registerForPushNotifications()` passed an empty app ID, which the PICO push client refuses with `101 appId is empty!`. It now reads the ID from the `pvr.app.id` manifest meta-data and rejects with `INITIALIZATION_FAILED` when `platformService.picoAppId` is not set. Not verified on a headset.
+
+- 6b51808: Eye gaze and body tracking in `@expo-pico/spatial` now call the PICO Spatial SDK tracking artifact (`com.pico.spatial.tracking:tracking:6.3.4`). `addGazeListener` and `addBodyListener` start `EyeTrackingProvider` and `BodyTrackingProvider` on the first listener, deliver their frames, and stop the provider when the last listener is removed. `getGazeSnapshot()` returns the provider's latest frame. This compiles against the artifact and is covered by tests with fakes. It has not been run on a headset or emulator.
+
+  Breaking changes:
+
+  - `GazePose` loses `valid`, which the SDK has no source for, and gains `rotation` and `timestamp`. `direction` is now computed from the SDK rotation.
+  - `BodyJoint.name` is the `BodyJointName` union of the SDK's 24 joint names instead of `string`. Body listeners receive the frame timestamp as a second argument.
+  - `getGazeSnapshot()` rejects with `TrackingUnavailableError` when the native module is present and eye tracking is not supported. It used to resolve `null`.
+  - The native `eyeGazeAvailable` and `bodyTrackingAvailable` properties are replaced by `getEyeGazeSupportState()` and `getBodyTrackingSupportState()`, which report `supported`, `device-not-supported`, `not-in-full-space`, `without-permission`, `sdk-not-linked`, `not-spatial-platform`, `native-module-unavailable` or `unknown`. `isEyeGazeAvailable()` and `isBodyTrackingAvailable()` keep working and read the new state.
+  - `@expo-pico/app-kit`: `getGazeSnapshot()` returns a Promise, `GazePose` matches the new shape, and `onGaze`/`onBody` no longer return a no-op subscription when the cached capability snapshot says unsupported.
+
+  The spatial plugin's `enableSpatialSdk` block now links the tracking artifact too, and upgrades a block written by an earlier release in place.
+
+  `@expo-pico/platform-service-common` maps the native tracking prefixes `NOT_IN_FULL_SPACE`, `DEVICE_NOT_SUPPORTED`, `NOT_SPATIAL_PLATFORM`, `WITHOUT_PERMISSION` and `SDK_NOT_LINKED` to error codes.
+
 ## 2.0.0
 
 ### Minor Changes
