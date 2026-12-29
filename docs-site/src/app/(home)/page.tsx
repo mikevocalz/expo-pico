@@ -83,8 +83,8 @@ export default function HomePage() {
               </div>
               <p className="truth">
                 <strong>
-                  CI builds the app and runs the tests. Nothing has been run on a PICO headset or
-                  emulator.
+                  CI builds all three Android flavors. Both live Mux scenes played on a headset;
+                  full device and emulator acceptance is still pending.
                 </strong>{' '}
                 The packages are not on npm; they install from GitHub release branches.
               </p>

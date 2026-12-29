@@ -29,9 +29,9 @@ The branch name is the package name without the `@expo-pico/` scope. `expo-horiz
 
 ### Versions
 
-The library packages read `2.0.0`. The release branches already carry the breaking removals planned for 3.0.0, because the workflow that bumps versions (`.github/workflows/version-pr.yml`) fails on every merge to `main`: the repository setting "Allow GitHub Actions to create and approve pull requests" is off. Identify a release by its source commit and [pin it](#pinning-a-commit).
+The active library packages on `main` still read 2.0.0. The release branches already carry the breaking removals, and the version bumps are proposed in [Version Packages #75](https://github.com/mikevocalz/expo-pico/pull/75). Identify a release by its source commit and [pin it](#pinning-a-commit).
 
-CI builds these packages into the example app for the `mobile`, `quest` and `pico` flavors and runs unit, script, contract and pack tests. Nothing in the current release branches has been run on a PICO headset or the PICO emulator.
+CI builds these packages into the example app for the `mobile`, `quest` and `pico` flavors and runs unit, script, contract and pack tests. The [manual headset playback test](./EXAMPLE-APP.md#headset-test-evidence) covers the example, not a clean install of each downstream package or an emulator run.
 
 ## pnpm
 

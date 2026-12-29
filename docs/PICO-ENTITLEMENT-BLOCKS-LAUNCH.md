@@ -2,7 +2,7 @@
 
 On a PICO 4 Ultra, an immersive PICO OS 5 build with no `picoAppId` registered for its package was closed by the headset's entitlement service before any app code ran.
 
-This is a dated hardware observation of one build. That build was made from this repository in September 2026 (Expo 57, React Native 0.86, the paired Viro fork). The current tree (Expo 59, React Native 0.89, `@reactvision/react-viro` 3.6.0) has not been run on a headset, so whether it behaves the same is untested.
+This is a dated hardware observation of one build. That build was made from this repository in September 2026 (Expo 57, React Native 0.86, the paired Viro fork). The current Expo 59 example has [limited headset playback evidence](./EXAMPLE-APP.md#headset-test-evidence), but that test did not recheck launch with an unregistered ID.
 
 Observed on hardware 2026-09-18: PICO 4 Ultra (model A9210), Android 14,
 SDK 34. The build under test was the paired fork APK, sha256

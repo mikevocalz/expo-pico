@@ -2,7 +2,7 @@
 
 The app in `example/` exercises every package and builds for three flavors: `pico`, `quest` and `mobile`.
 
-CI builds all three flavors (the `example-android` and `example-android-pico` jobs in `.github/workflows/ci.yml`). The current build has not been run on a PICO headset, so this page describes what the code does on a headset. No run is recorded.
+CI builds all three flavors. [Main CI for the merged example](https://github.com/mikevocalz/expo-pico/actions/runs/52472011077) passed all nine jobs. Build success does not establish runtime behavior; see the [headset test evidence](#headset-test-evidence) below.
 
 ## Run it
 
@@ -20,6 +20,22 @@ The scenes are a layout studio, a 360° video and a floating 16:9 screen you can
 EXPO_PUBLIC_MUX_360_PLAYBACK_ID=yourPlaybackId
 EXPO_PUBLIC_MUX_PLAYLIST="First film=playbackId1;Second film=playbackId2"
 ```
+
+Put these in an uncommitted `.env.local` under `example/`, or export them in the environment before Expo bundles the app. Use raw alphanumeric playback IDs, not full URLs or signing tokens. The 360° input should be an equirectangular video. The playlist is a semicolon-separated list of `Title=playbackId` pairs; malformed entries are ignored. If a scene is missing its source, it shows the setting to supply.
+
+| Scene          | Controls in the immersive example                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Layout studio  | Gallery filters and image lightbox, panel distance and angle, and a draggable, resizable cube. The lightbox has Previous, Next and Close.                                                                                                              |
+| 360° video     | Play/pause, seek, skip, volume and Recenter. Hide the controls and look down to bring them back.                                                                                                                                                       |
+| Spatial screen | Drag the bar to snap left, center or right. Resize from a corner; the opposite corner stays fixed and the screen stays 16:9. Up Next switches videos in place. View selects City, Dark cinema or My room; My room depends on passthrough availability. |
+
+Use **Scenes** or hardware Back to return to the selector; Back there exits the immersive activity. Gaze focuses a control; pinch, trigger or press activates it. A live Rive loading animation falls back to a GIF when the native surface is unavailable.
+
+## Headset test evidence
+
+The maintainer confirmed that both the 360° video and floating screen played real Mux streams on a headset in [PR #72](https://github.com/mikevocalz/expo-pico/pull/72#device--hardware-evidence). No device model, build identifier or separate results were recorded for seek/resume/advance, the live Rive surface, resize and dragging, recenter, passthrough, vibration, frame rate or eye gaze. This is not a PICO OS 5 or OS 6 acceptance report. See [Emulator and acceptance runs](EMULATOR-AND-ACCEPTANCE.md) to run and record those checks.
+
+## Launcher and routes
 
 Layout follows breakpoints (`example/src/ui/useLayout.ts`). The code expects PICO to render the 2D activity into a WindowContainer panel roughly 1000-1600dp wide, so the 2D screens change layout at 700dp and 1100dp and cap content width to keep lines readable. Routes are an expo-router `Stack` in `example/app/_layout.tsx`.
 

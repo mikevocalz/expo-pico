@@ -4,7 +4,7 @@ How to add the PICO flavor to an Expo app that already renders with [`@reactvisi
 
 > For the PICO-aware Viro fork, use [Viro + Expo-PICO integration](VIRO-PICO-INTEGRATION.md). It documents the native renderer, React API, PICO flavor and CLI as one coordinated build. The steps below do not describe the fork's built-in PICO support.
 
-Status: CI builds the example app with published `@reactvision/react-viro` 3.6.0 for the `mobile`, `quest` and `pico` flavors. That pairing has not been run on a PICO headset or the PICO emulator. 3.6.0 declares peers of Expo 58 and React Native 0.88, and this repo is on Expo 59 and React Native 0.89; see [Viro on Expo 59](./VIRO-PICO-INTEGRATION.md#viro-on-expo-59).
+Status: CI builds the example app with published `@reactvision/react-viro` 3.6.0 for the `mobile`, `quest` and `pico` flavors. The maintainer confirmed [both Mux scenes played on a headset](./EXAMPLE-APP.md#headset-test-evidence); the full hardware and emulator runs are still pending. 3.6.0 declares peers of Expo 58 and React Native 0.88, and this repo is on Expo 59 and React Native 0.89; see [Viro on Expo 59](./VIRO-PICO-INTEGRATION.md#viro-on-expo-59).
 
 Your rendering code does not change. Viro stays the renderer and you keep your `<ViroScene>` / `<ViroNode>` JSX. `@expo-pico/core` writes config, manifest and Gradle entries only, so the migration adds a config plugin and the PICO launcher contract. The steps are under [Add the PICO flavor to a Viro app](#add-the-pico-flavor-to-a-viro-app).
 

@@ -4,7 +4,7 @@
 
 **Build an Expo app for PICO headsets with config plugins, Nitro Modules and Viro on OpenXR.**
 
-[Documentation](https://mikevocalz.github.io/expo-pico/)
+[Documentation](docs/README.md)
 
 [![CI](https://github.com/mikevocalz/expo-pico/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mikevocalz/expo-pico/actions/workflows/ci.yml)
 ![Expo SDK 59](https://img.shields.io/badge/Expo%20SDK-59-000020)
@@ -21,16 +21,16 @@ expo-pico is a set of Expo config plugins and Nitro Modules (V1) that build an E
 
 The packages are not on npm. They install from GitHub release branches ([docs/INSTALL-FROM-GITHUB.md](docs/INSTALL-FROM-GITHUB.md)).
 
-Nothing in the current build has been run on a PICO headset or on the PICO emulator. CI builds the app and runs the tests; the [acceptance dashboard](docs/ACCEPTANCE-DASHBOARD.md) says what that proves for each of the 20 acceptance items.
+The maintainer confirmed that both the 360° video and floating screen played real Mux streams on a headset in [PR #72](https://github.com/mikevocalz/expo-pico/pull/72#device--hardware-evidence). That is a playback smoke test, not a full hardware or emulator acceptance run. See the [acceptance dashboard](docs/ACCEPTANCE-DASHBOARD.md) for the distinction.
 
 ## What is verified and how
 
-| Check                    | What it covers                                                                                                                                                                                                                       | Where                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| Built in CI              | The example app compiles and links for the `mobile`, `quest` and `pico` flavors. The `pico` APK is checked for ABI, manifest entries, the OpenXR loader and 16 KB alignment.                                                         | `example-android` and `example-android-pico` jobs in [ci.yml](.github/workflows/ci.yml) |
-| Unit-tested              | Jest tests for the plugins and bridges, Node tests for the scripts and the automation layer, JVM tests for the Viro view bridge and App Function call handling, pack-content tests, and a contract test against the pinned PICO CLI. | `verify`, `pico-cli-contract` and `example-android-pico` jobs                           |
-| Installed for real       | The official PICO agent skills, installed into an empty `HOME` and verified.                                                                                                                                                         | `pico-agent-skills` job                                                                 |
-| Not yet run on a headset | Install, launch and every runtime call: passthrough, hand tracking, platform services, Spatial SDK windows, App Functions. The same holds for the PICO OS 6 emulator.                                                                | [docs/ACCEPTANCE-DASHBOARD.md](docs/ACCEPTANCE-DASHBOARD.md)                            |
+| Check              | What it covers                                                                                                                                                                                                                       | Where                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Built in CI        | The example app compiles and links for the `mobile`, `quest` and `pico` flavors. The `pico` APK is checked for ABI, manifest entries, the OpenXR loader and 16 KB alignment.                                                         | `example-android` and `example-android-pico` jobs in [ci.yml](.github/workflows/ci.yml) |
+| Unit-tested        | Jest tests for the plugins and bridges, Node tests for the scripts and the automation layer, JVM tests for the Viro view bridge and App Function call handling, pack-content tests, and a contract test against the pinned PICO CLI. | `verify`, `pico-cli-contract` and `example-android-pico` jobs                           |
+| Installed for real | The official PICO agent skills, installed into an empty `HOME` and verified.                                                                                                                                                         | `pico-agent-skills` job                                                                 |
+| Headset playback   | Real Mux playback in both video scenes, confirmed by the maintainer. The full device and emulator runs, tracking, passthrough and platform service checks are still outstanding.                                                     | [Example app](docs/EXAMPLE-APP.md#headset-test-evidence)                                |
 
 The automation tests that involve a device use recorded CLI payloads with invented device content, and say "mocked device" or "mocked emulator" in their titles. A passing mocked test is not a device result.
 
@@ -55,7 +55,7 @@ yarn pico:artifact --json            # ABI, manifest, OpenXR loader, alignment
 
 The APK is `example/android/app/build/outputs/apk/pico/debug/app-pico-debug.apk`. The build works without `PICO_APP_ID`. A placeholder such as `your-pico-app-id` or `1234567` stops prebuild with an error that names the option. PICO OS 5 closes an immersive app whose ID is not registered for its package ([docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md](docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md)), so a device run needs the ID from the PICO Developer Console.
 
-With a headset connected over ADB, `yarn pico:run --device SERIAL` builds, installs, launches and scans the log. That path has not been run on hardware yet.
+With a headset connected over ADB, `yarn pico:run --device SERIAL` builds, installs, launches and scans the log. No complete report from that automated path has been recorded for this revision.
 
 To add the packages to your own Expo app, or to start from the template, follow [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
@@ -135,7 +135,7 @@ Tracking, controller input, passthrough, real frame timing, thermal behaviour an
 
 - Expo SDK 59 (`expo` ~59.0.7), React Native 0.89.1, React 19.3.0. New Architecture only. Android only.
 - `react-native-nitro-modules` 1.0.0-nightly.145.g8bde43445887, pinned exactly in every package.
-- `@reactvision/react-viro` 3.6.0. Its peer range is Expo 58 and React Native 0.88 (`expo >=58.0.0 <59.0.0`, `react-native >=0.88.0 <0.89.0`), so installing it beside Expo 59 raises a peer warning. CI builds the combination; it has not been run on a headset.
+- `@reactvision/react-viro` 3.6.0. Its peer range is Expo 58 and React Native 0.88 (`expo >=58.0.0 <59.0.0`, `react-native >=0.88.0 <0.89.0`), so installing it beside Expo 59 raises a peer warning. CI builds the combination; the maintainer verified live Mux playback in the example, not full platform parity.
 - Published react-viro 3.6.0 has no haptics or foveation method. `capabilities.controllers.triggerHaptic()` and `capabilities.display.setFoveationLevel()` need the `mikevocalz/virocore` fork and reject with `NOT_SUPPORTED` without it.
 - App Functions need Android 16 (API 36), which means PICO OS 6. PICO OS 5 ignores the declaration.
 - PICO Spatial SDK 6.3.4, added by the `@expo-pico/spatial` plugin when `enableSpatialSdk` is true.
@@ -145,11 +145,11 @@ Tracking, controller input, passthrough, real frame timing, thermal behaviour an
 
 [docs/DEPENDENCY-AUDIT.md](docs/DEPENDENCY-AUDIT.md) lists what each dependency is pinned to and why, with the native build settings.
 
-Major versions are pending. The changesets in `.changeset/` remove APIs from core, spatial, account, iap, subscription, social, rooms, leaderboards and app-kit, and every package is still at 2.0.0. The `Version Packages` workflow fails on each merge to `main` until the repository setting "Allow GitHub Actions to create and approve pull requests" is turned on, so the version pull request is not opened automatically. The `Release branches` workflow does run and updates the `release/<name>` branches.
+The 3.0 version bumps are pending in [Version Packages #75](https://github.com/mikevocalz/expo-pico/pull/75). On `main`, the active libraries still report 2.0.0; the release branches already carry the breaking removals. See [Installing from GitHub](docs/INSTALL-FROM-GITHUB.md#pinning-a-commit) for how to pin a known revision.
 
 ## Docs
 
-The [documentation site](https://mikevocalz.github.io/expo-pico/) is built from the files below. [docs/README.md](docs/README.md) is the full index.
+[docs/README.md](docs/README.md) is the full index and is available without a GitHub Pages deployment. The [site project](docs-site/README.md) builds from these same sources.
 
 | Start here                                                      |                                                       |
 | --------------------------------------------------------------- | ----------------------------------------------------- |

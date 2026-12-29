@@ -2,11 +2,11 @@
 
 Guides and reference for building an Expo SDK 59 app for PICO headsets with expo-pico.
 
-These files are the source of the [documentation site](https://mikevocalz.github.io/expo-pico/): `docs-site/scripts/sync-docs.mjs` builds each site page from the Markdown file listed here, so there is one copy to edit.
+These files are the source of the documentation site. `docs-site/scripts/sync-docs.mjs` builds each site page from the Markdown file listed here, so there is one copy to edit. This index works directly on GitHub even when the site is not published.
 
 ## What is verified
 
-CI compiles and links the example app for the `mobile`, `quest` and `pico` flavors and runs the unit, script, contract and pack tests. Nothing in the current build has been run on a PICO headset or on the PICO emulator. The [acceptance dashboard](ACCEPTANCE-DASHBOARD.md) gives the status of each of the 20 acceptance items with its evidence.
+CI compiles and links the example for all three flavors. The maintainer confirmed that both the 360° video and floating screen played real Mux streams on a headset in [PR #72](https://github.com/mikevocalz/expo-pico/pull/72#device--hardware-evidence). Full device and emulator acceptance is still outstanding. The [acceptance dashboard](ACCEPTANCE-DASHBOARD.md) tracks both kinds of evidence.
 
 ## Getting started
 
