@@ -23,7 +23,7 @@ import { At, ScenesButton } from '../showcase/parts';
 import { CallPlate } from './callPlate';
 import { selfPreviewPose, type Vec3 } from './layout';
 import { usePersonaCall } from './personaCall.store';
-import { attachPersonaSplat, detachPersonaSplat } from './personaSplat';
+import { attachPersonaSplat, attachSelfSplat, detachPersonaSplat } from './personaSplat';
 import { headBus } from './tracking';
 
 const CHROME_IDLE_MS = 6000;
@@ -59,10 +59,10 @@ function PresenceAnchor(): React.JSX.Element {
       }}
       onClick={() => s.pokeChrome()}
     >
-      {/* invisible bust-sized hit volume — gaze/pinch land anywhere on her */}
+      {/* invisible hit volume across both personas — gaze/pinch land on either */}
       <ViroQuad
         position={[0, -0.35, 0]}
-        width={0.62}
+        width={1.1}
         height={1.15}
         materials={['showcaseHit']}
         highAccuracyEvents
@@ -138,16 +138,25 @@ export default function PersonaCallScene(): React.JSX.Element {
     let timer = 0;
     let attempts = 0;
     const tryAttach = () => {
-      void attachPersonaSplat().then((r) => {
+      void Promise.all([attachPersonaSplat(), attachSelfSplat()]).then(([remote, self]) => {
         if (!live) return;
-        const transient = r.status === 'failed' && /choreographer/i.test(r.detail);
+        const transient = [remote, self].some(
+          (r) => r.status === 'failed' && /choreographer/i.test(r.detail)
+        );
         if (transient && attempts++ < 20) {
           timer = setTimeout(tryAttach, 750);
           return;
         }
-        usePersonaCall
-          .getState()
-          .reportSplatPass(r.status === 'live', r.status === 'live' ? 'splat pass' : r.detail);
+        const parts: string[] = [];
+        if (remote.status === 'live') parts.push('mina live');
+        if (self.status === 'live') parts.push('mike live');
+        const detail =
+          parts.length > 0
+            ? parts.join(' · ')
+            : remote.status === 'live'
+              ? 'splat pass'
+              : remote.detail;
+        usePersonaCall.getState().reportSplatPass(remote.status === 'live', detail);
       });
     };
     tryAttach();

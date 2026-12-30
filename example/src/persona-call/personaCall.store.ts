@@ -24,6 +24,7 @@ import {
   type ControlChannel,
 } from './callTransport';
 import { PERSONA_ENV } from './env';
+import { createGeminiLiveSession } from './geminiLive';
 import {
   mouthPosition,
   placePersona,
@@ -147,7 +148,14 @@ let rt: Runtime | null = null;
 
 const viewerPos = (): Vec3 => headBus.pose?.position ?? [0, 1.35, 0];
 
-const defaultSession = (): CallSession => createFishjamSession();
+const defaultSession = (): CallSession =>
+  PERSONA_ENV.geminiToken
+    ? createGeminiLiveSession({
+        token: PERSONA_ENV.geminiToken,
+        model: PERSONA_ENV.geminiModel ?? undefined,
+        voice: PERSONA_ENV.geminiVoice ?? undefined,
+      })
+    : createFishjamSession();
 
 export const usePersonaCall = create<PersonaCallState>((set, get) => ({
   phase: 'idle',
@@ -180,19 +188,22 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       caps: { ...s.caps, audioApi: audio.available, fishjam: session.available },
     }));
 
-    if (!session.available || !sessionUrl) {
+    if (!session.available || (!sessionUrl && !session.ticket)) {
       set({
         phase: 'failed',
-        error: !sessionUrl
-          ? 'No session endpoint configured (EXPO_PUBLIC_PERSONA_SESSION_URL)'
-          : 'Fishjam client unavailable in this build',
+        error:
+          sessionUrl || session.ticket
+            ? 'No call transport in this build (Fishjam absent, EXPO_PUBLIC_GEMINI_TOKEN unset)'
+            : 'No session endpoint configured (EXPO_PUBLIC_PERSONA_SESSION_URL or EXPO_PUBLIC_GEMINI_TOKEN)',
       });
       return;
     }
 
     let ticket;
     try {
-      ticket = await (deps.fetchTicket ?? requestSessionTicket)(sessionUrl, 'guest');
+      ticket = session.ticket
+        ? session.ticket()
+        : await (deps.fetchTicket ?? requestSessionTicket)(sessionUrl as string, 'guest');
     } catch (e) {
       set({ phase: 'failed', error: e instanceof Error ? e.message : 'session request failed' });
       return;
@@ -222,20 +233,22 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     set((s) => ({ phase: 'connected', ai: s.ai === 'offline' ? 'idle' : s.ai }));
 
     if (ticket.control && rt) {
-      const open = deps.controlSocket ?? openControlChannel;
-      rt.control = open(ticket.control, {
-        onPcm: (bytes) => {
+      const handlers = {
+        onPcm: (bytes: ArrayBuffer) => {
           audio.pushPcm(bytes, PERSONA_PCM_RATE);
           speech.feed(int16ToFloat(bytes), PERSONA_PCM_RATE, clock.now());
         },
-        onMessage: (msg) => {
+        onMessage: (msg: { type: string; [k: string]: unknown }) => {
           if (msg.type === 'interrupt') get().interrupt();
           else if (msg.type === 'ai' && typeof msg.state === 'string')
             set({ ai: msg.state as AiPresence });
           else if (msg.type === 'end') void get().endCall();
         },
         onClose: () => set((s) => ({ caps: { ...s.caps, control: false } })),
-      });
+      };
+      rt.control = deps.controlSocket
+        ? deps.controlSocket(ticket.control, handlers)
+        : (session.openControl?.(handlers) ?? openControlChannel(ticket.control, handlers));
       set((s) => ({ caps: { ...s.caps, control: true } }));
     }
   },

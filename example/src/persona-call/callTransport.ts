@@ -77,6 +77,17 @@ export interface CallSession {
   /** Feature flags the caller shows honestly instead of guessing. */
   readonly available: boolean;
   readonly supports: { controlChannel: boolean; remoteTrackTap: boolean };
+  /**
+   * Sessions that carry their own control channel mint their own ticket —
+   * when present, `startCall` skips the session-endpoint POST entirely.
+   */
+  ticket?(): SessionTicket;
+  /**
+   * Bind the store's control handlers to the session's own socket — used
+   * by transports where media and control share one connection (Gemini
+   * Live), so no second socket is opened for `ticket.control`.
+   */
+  openControl?(handlers: ControlHandlers): ControlChannel;
   join(ticket: SessionTicket, events: CallEvents): Promise<boolean>;
   setMuted(muted: boolean): Promise<void>;
   setVolume(volume: number): Promise<void>;

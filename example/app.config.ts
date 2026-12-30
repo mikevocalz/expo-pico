@@ -148,6 +148,9 @@ export default ({ config }: ConfigContext): ExpoConfig & { newArchEnabled: boole
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#ffffff',
     },
+    // Persona-call mic (AudioRecorder → Gemini Live input). The runtime
+    // request happens via AudioManager.requestRecordingPermissions().
+    permissions: ['android.permission.RECORD_AUDIO'],
   },
   ios: {
     bundleIdentifier: 'com.example.expopico',

@@ -62,7 +62,32 @@ export async function resolveSplatSourceUri(
   }
 }
 
-let live: SplatPassHandle | null = null;
+const livePasses = new Map<string, SplatPassHandle>();
+
+async function attachOne(
+  id: string,
+  uri: string | null,
+  noSourceDetail: string,
+  opts: { navTag: number; register: typeof registerSplatPass }
+): Promise<SplatAttachResult> {
+  const existing = livePasses.get(id);
+  if (existing) return { status: 'live', handle: existing, uri: uri ?? '' };
+  if (!uri) return { status: 'no-source', detail: noSourceDetail };
+  try {
+    const handle = await opts.register({
+      sceneNavTag: opts.navTag,
+      source: { uri, format: 'spz' },
+      quality: { maxSplats: 1_000_000 },
+    });
+    livePasses.set(id, handle);
+    return { status: 'live', handle, uri };
+  } catch (e) {
+    return {
+      status: 'failed',
+      detail: e instanceof Error ? e.message : 'registerSplatPass threw',
+    };
+  }
+}
 
 export async function attachPersonaSplat(
   deps: SplatAttachDeps = {}
@@ -78,26 +103,32 @@ export async function attachPersonaSplat(
     deps.loadBundledUri ?? bundledAssetUri,
     deps.splatUrl === undefined ? PERSONA_ENV.splatUrl : deps.splatUrl
   );
-  if (!uri) return { status: 'no-source', detail: 'no splat URI (env or bundled asset)' };
+  return attachOne('remote', uri, 'no splat URI (env or bundled asset)', { navTag, register });
+}
 
-  try {
-    const handle = await register({
-      sceneNavTag: navTag,
-      source: { uri, format: 'spz' },
-      quality: { maxSplats: 1_000_000 },
-    });
-    live = handle;
-    return { status: 'live', handle, uri };
-  } catch (e) {
-    return {
-      status: 'failed',
-      detail: e instanceof Error ? e.message : 'registerSplatPass threw',
-    };
-  }
+/**
+ * The local user's own persona — a second, independent splat pass. No
+ * bundled placeholder: the self avatar is real or absent, never faked.
+ */
+export async function attachSelfSplat(
+  deps: SplatAttachDeps = {}
+): Promise<SplatAttachResult> {
+  const isAvailable = deps.isAvailable ?? isNativeSplatPassAvailable;
+  const navTag = deps.navTag === undefined ? getSceneNavTag() : deps.navTag;
+  const register = deps.register ?? registerSplatPass;
+
+  if (!isAvailable()) return { status: 'unavailable', detail: 'ViroSplatPass native module absent' };
+  if (navTag == null) return { status: 'unavailable', detail: 'scene navigator tag unset' };
+
+  const uri = deps.splatUrl === undefined ? PERSONA_ENV.selfSplatUrl : deps.splatUrl;
+  return attachOne('self', uri, 'no self splat URI (EXPO_PUBLIC_SELF_SPLAT_URL)', {
+    navTag,
+    register,
+  });
 }
 
 export async function detachPersonaSplat(): Promise<void> {
-  const handle = live;
-  live = null;
-  if (handle) await handle.release();
+  const handles = [...livePasses.values()];
+  livePasses.clear();
+  for (const handle of handles) await handle.release();
 }
