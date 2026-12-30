@@ -85,20 +85,31 @@ only, never keys.
 
 ## Server contract
 
-The session server is the same shape as Evolve's `consultation-avatar`
-relay, minus anything healthcare:
+The session server lives at `server/persona-call/` (Bun; same shape as
+Evolve's `consultation-avatar` relay, minus anything healthcare):
 
-1. `POST /sessions {name}` → creates a Fishjam room (2 peers), returns
-   `{url, peerToken, control}` — the management token never leaves.
-2. The server connects its peer to Gemini Live (native-audio model, e.g.
-   `gemini-3.8-live`, a female voice from Google's voice options) and
-   relays each audio chunk to `control` as binary little-endian int16
-   mono PCM at 24 kHz.
+1. `POST /sessions {name}` → creates a Fishjam room, a guest peer, and an
+   **agent peer** (`createAgent`, `subscribeMode: 'auto'`, pcm16/16 kHz
+   out), then returns `{url, peerToken, control, personaPeerId}` — the
+   management token never leaves.
+2. The agent's inbound `trackData` (the guest's mic PCM) is piped to
+   Gemini Live (native-audio model, default `gemini-3.8-live`, female
+   voice via `GEMINI_VOICE`). Gemini's 24 kHz audio is relayed to
+   `control` as binary little-endian int16 mono PCM for client-side
+   spatialized playback — it is not republished to the room unless
+   `PUBLISH_PERSONA_TRACK=true`.
 3. `control` also carries JSON: `{type:'ai', state:'listening'|'thinking'|'speaking'|'idle'}`,
    `{type:'interrupt'}`, `{type:'end'}`. The client may send
-   `{type:'interrupt'}` for barge-in — the server cancels Gemini's
-   in-flight audio and the client flushes playback on the same message.
-4. `DELETE /sessions/:id` tears down room + upstream, `allSettled`.
+   `{type:'interrupt'}` for barge-in — the server flushes the room-side
+   track (`agent.interruptTrack`) when publishing and the client flushes
+   its own playback on the same message.
+4. `DELETE /sessions/:id` tears down room + agent + Gemini, `allSettled`.
+
+Validated live: `POST /sessions` created a real Fishjam room, agent peer
+and Gemini Live session with the deployment credentials (`HTTP 201`).
+Ephemeral Gemini tokens (`AQ.…`) require `GEMINI_API_VERSION=v1alpha`
+and expire — mint per deploy or use a standard AI Studio key. See
+`server/persona-call/README.md` for endpoints, auth and env vars.
 
 ## Spatial placement
 
