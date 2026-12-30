@@ -23,6 +23,7 @@
 #define VIRO_EXTERNAL_SPLAT_VROSPLATRENDERPASS_H
 
 #include "VRORenderPass.h"
+#include "GaussianExpoFeed.h"
 #include <GLES3/gl31.h>
 #include <memory>
 #include <atomic>
@@ -93,6 +94,13 @@ public:
     // the per-frame SSBO upload. Both callable from any thread.
     void setBasis(std::shared_ptr<const std::vector<uint8_t>> bytes);
     void setExpression(const float *coeffs, size_t count);
+
+    // What a GaussianExpo feed supplies each frame: every posed splat (the
+    // pass then has no file source), or only the driver's expression weights
+    // for a pass that deforms its file source with an SPD1 basis.
+    enum class FeedMode { Splats, Expression };
+    void setFeed(std::shared_ptr<GaussianExpoFeed> feed, FeedMode mode);
+    std::shared_ptr<GaussianExpoFeed> feed() const;
 
     // True once a worker-published (non-identity) sortedIndex is resident
     // in the sort SSBO. The raster stage gates on it — an unsorted draw
@@ -178,7 +186,21 @@ private:
 
     // CPU positions cache for sort. Populated once the first staged source
     // drains. Immutable after that — shared with the sort worker by ref.
+    // Splat centres for the sort worker. Written by the staging and feed
+    // paths, copied by the worker when _positionsVersion moves.
+    mutable std::mutex _positionsMutex;
     std::vector<float> _positionsXYZ;
+    uint64_t _positionsVersion = 0;
+    void publishPositions(const float *decoded, GLsizei splatCount);
+
+    // GaussianExpo feed, polled once per frame on the render thread.
+    mutable std::mutex _feedMutex;
+    std::shared_ptr<GaussianExpoFeed> _feed;
+    FeedMode _feedMode = FeedMode::Splats;
+    int _lastFedFrame = -1;
+    std::vector<float> _feedDecoded;
+    bool _sortAfterMove = false;
+    void pollFeed(int frame);
 
     // ── Sort worker plumbing ────────────────────────────────────────
     // Render thread pushes the latest view matrix; worker pulls it,

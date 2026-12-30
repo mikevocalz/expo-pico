@@ -20,6 +20,7 @@
 #include "ViroSplatPassRegistry.h"
 #include "VROSplatRenderPass.h"
 #include "SpzReader.h"
+#include "GaussianExpoFeed.h"
 
 #include <vector>
 
@@ -190,6 +191,75 @@ Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeSetExpression(
     n = std::min<jsize>(n, viroexternal::splat::VROSplatRenderPass::kMaxExpressionChannels);
     env->GetFloatArrayRegion(jCoeffs, 0, n, buf);
     pass->setExpression(buf, static_cast<size_t>(n));
+}
+
+namespace {
+void throwState(JNIEnv *env, const std::string &message) {
+    env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), message.c_str());
+}
+}  // namespace
+
+// Whether GaussianExpo is loaded in this process with a splat API this pass speaks.
+JNIEXPORT jboolean JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeGaussianAvailable(JNIEnv *, jclass) {
+    return viroexternal::splat::GaussianExpoFeed::api() ? JNI_TRUE : JNI_FALSE;
+}
+
+// A pass drawn from a GaussianExpo scene instead of a file: every frame it
+// takes the scene's posed splats, which GaussianExpo's driver moves.
+JNIEXPORT jstring JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeAttachGaussian(
+        JNIEnv *env, jclass, jlong choreographerRef, jint sceneId, jint priority) {
+    auto choreo = choreoFromJlong(choreographerRef);
+    if (!choreo) {
+        throwState(env, "ViroSplatPass: null choreographer ref");
+        return nullptr;
+    }
+    std::string error;
+    auto feed = viroexternal::splat::GaussianExpoFeed::open(static_cast<uint32_t>(sceneId), error);
+    if (!feed) {
+        throwState(env, "ViroSplatPass: " + error);
+        return nullptr;
+    }
+    viroexternal::splat::SplatPassConfig cfg{};
+    cfg.maxSplats = static_cast<GLsizei>(feed->splatCount());
+    cfg.priority  = static_cast<int32_t>(priority);
+    auto result = viroexternal::splat::ViroSplatPassRegistry::shared().attach(choreo, cfg);
+    result.pass->setFeed(std::move(feed), viroexternal::splat::VROSplatRenderPass::FeedMode::Splats);
+    return env->NewStringUTF(result.id.c_str());
+}
+
+// Drives a file-sourced pass's SPD1 deform from a GaussianExpo scene's
+// solved expression weights, every frame, with no JavaScript in the loop.
+JNIEXPORT void JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeFeedExpression(
+        JNIEnv *env, jclass, jstring jId, jint sceneId) {
+    auto pass = viroexternal::splat::ViroSplatPassRegistry::shared().find(jstringToStd(env, jId));
+    if (!pass) {
+        throwState(env, "ViroSplatPass: no pass " + jstringToStd(env, jId));
+        return;
+    }
+    std::string error;
+    auto feed = viroexternal::splat::GaussianExpoFeed::open(static_cast<uint32_t>(sceneId), error);
+    if (!feed) {
+        throwState(env, "ViroSplatPass: " + error);
+        return;
+    }
+    pass->setFeed(std::move(feed), viroexternal::splat::VROSplatRenderPass::FeedMode::Expression);
+}
+
+// Places a GaussianExpo-fed pass in the world: position xyz, rotation
+// quaternion xyzw, uniform scale. Returns false when the pass has no feed.
+JNIEXPORT jboolean JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeSetPlacement(
+        JNIEnv *env, jclass, jstring jId, jfloatArray jPlacement) {
+    auto pass = viroexternal::splat::ViroSplatPassRegistry::shared().find(jstringToStd(env, jId));
+    auto feed = pass ? pass->feed() : nullptr;
+    if (!feed || !jPlacement || env->GetArrayLength(jPlacement) != 8) return JNI_FALSE;
+    float v[8];
+    env->GetFloatArrayRegion(jPlacement, 0, 8, v);
+    feed->setPlacement(GaussianWorldPlacement{{v[0], v[1], v[2]}, v[7], {v[3], v[4], v[5], v[6]}});
+    return JNI_TRUE;
 }
 
 // True once a worker-sorted draw order is resident on the GPU — the

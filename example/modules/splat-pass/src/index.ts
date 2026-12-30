@@ -33,10 +33,7 @@ export type {
   SplatSourceFormat,
 } from './types';
 
-export {
-  isNativeSplatPassAvailable,
-  fallbackDeviceProfile,
-} from './NativeSplatPass';
+export { isNativeSplatPassAvailable, fallbackDeviceProfile } from './NativeSplatPass';
 
 export {
   useSplatPassStore,
@@ -69,9 +66,7 @@ class SplatPassNotAvailableError extends Error {
  *
  * Throws SplatPassNotAvailableError if the native module is absent.
  */
-export async function registerSplatPass(
-  opts: SplatPassOpts
-): Promise<SplatPassHandle> {
+export async function registerSplatPass(opts: SplatPassOpts): Promise<SplatPassHandle> {
   validateSplatOptions(opts);
   const native = getNativeSplatPass();
   if (!native?.isAvailable()) throw new SplatPassNotAvailableError();
@@ -96,7 +91,7 @@ export async function registerSplatPass(
     () => {
       registrations.delete(id);
       useSplatPassStore.getState().untrackPass(id);
-    },
+    }
   );
   registrations.set(id, handle);
   useSplatPassStore.getState().trackPass({
@@ -105,6 +100,76 @@ export async function registerSplatPass(
     priority: opts.priority ?? 0,
   });
   return handle;
+}
+
+/** Where a GaussianExpo-fed pass stands in the world. */
+export interface SplatPlacement {
+  position: [number, number, number];
+  /** Quaternion x, y, z, w. */
+  rotation: [number, number, number, number];
+  /** Uniform scale. */
+  scale: number;
+}
+
+/** True when this build can draw GaussianExpo scenes through the pass. */
+export function isGaussianSplatPassAvailable(): boolean {
+  const native = getNativeSplatPass();
+  return (
+    !!native?.isAvailable() && !!native.registerGaussianPass && !!native.isGaussianAvailable?.()
+  );
+}
+
+/**
+ * Register a pass drawn from a GaussianExpo scene. Every frame the pass takes
+ * the scene's posed splats (moved by the avatar's driver) on the render
+ * thread; nothing passes through JavaScript per frame.
+ *
+ * Throws SplatPassNotAvailableError when the build lacks the pass or
+ * GaussianExpo's splat API.
+ */
+export async function registerGaussianSplatPass(opts: {
+  sceneNavTag: number;
+  sceneId: number;
+  priority?: number;
+}): Promise<SplatPassHandle> {
+  const native = getNativeSplatPass();
+  if (!native?.registerGaussianPass || !isGaussianSplatPassAvailable()) {
+    throw new SplatPassNotAvailableError();
+  }
+  const priority = opts.priority ?? 0;
+  const id = await native.registerGaussianPass(opts.sceneNavTag, opts.sceneId, { priority });
+  const handle = createSplatHandle(
+    id,
+    () => native.splatCount(id),
+    () => native.unregisterPass(id),
+    () => {
+      registrations.delete(id);
+      useSplatPassStore.getState().untrackPass(id);
+    }
+  );
+  registrations.set(id, handle);
+  useSplatPassStore
+    .getState()
+    .trackPass({ id, uri: `gaussianexpo:scene/${opts.sceneId}`, priority });
+  return handle;
+}
+
+/**
+ * Drive a file-sourced pass's SPD1 deform from a GaussianExpo scene's solved
+ * expression weights, natively each frame. Returns false on builds without it.
+ */
+export async function feedSplatExpression(id: string, sceneId: number): Promise<boolean> {
+  const native = getNativeSplatPass();
+  if (!native?.feedExpression) return false;
+  await native.feedExpression(id, sceneId);
+  return true;
+}
+
+/** Place a GaussianExpo-fed pass. False when the pass has no GaussianExpo feed. */
+export function setSplatPlacement(id: string, placement: SplatPlacement): boolean {
+  const native = getNativeSplatPass();
+  if (!native?.setPlacement) return false;
+  return native.setPlacement(id, [...placement.position, ...placement.rotation, placement.scale]);
 }
 
 /**
@@ -124,10 +189,7 @@ export async function bindSplatBasis(id: string, uri: string): Promise<boolean> 
  * for per-frame use while a persona speaks. Returns false on pre-deform
  * builds.
  */
-export function setSplatExpression(
-  id: string,
-  coeffs: number[] | Float32Array
-): boolean {
+export function setSplatExpression(id: string, coeffs: number[] | Float32Array): boolean {
   const native = getNativeSplatPass();
   if (!native?.setExpression) return false;
   native.setExpression(id, coeffs);

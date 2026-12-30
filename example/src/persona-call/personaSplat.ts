@@ -28,6 +28,12 @@ import {
   type SplatPassHandle,
 } from '@viro-external/splat-pass';
 
+import {
+  attachGaussianPersona,
+  detachGaussianPersonas,
+  gaussianPersonaAvailable,
+  type PersonaId,
+} from './gaussianPersona';
 import { getSceneNavTag } from './sceneNav';
 import { PERSONA_ENV } from './env';
 
@@ -36,13 +42,23 @@ export interface SplatAttachDeps {
   loadBundledUri?: () => Promise<string | null>;
   /** Defaults to PERSONA_ENV.splatUrl. */
   splatUrl?: string | null;
+  /** Avatar Bundle v1 manifest; defaults to the persona's manifest env var. */
+  manifestUrl?: string | null;
   isAvailable?: () => boolean;
   navTag?: number | null;
   register?: typeof registerSplatPass;
 }
 
 export type SplatAttachResult =
-  | { status: 'live'; handle: SplatPassHandle; uri: string }
+  | {
+      status: 'live';
+      handle: SplatPassHandle;
+      uri: string;
+      /** Who moves the persona: GaussianExpo's driver, or the JS speech mouth. */
+      animatedBy: 'gaussianexpo' | 'speech';
+      /** Why GaussianExpo is not driving it, when a bundle was configured. */
+      gaussianError?: string;
+    }
   | { status: 'unavailable' | 'no-source' | 'failed'; detail: string };
 
 const bundledAssetUri = async (): Promise<string | null> => {
@@ -141,7 +157,7 @@ async function attachOne(
   opts: { navTag: number; register: typeof registerSplatPass }
 ): Promise<SplatAttachResult> {
   const existing = livePasses.get(id);
-  if (existing) return { status: 'live', handle: existing, uri: uri ?? '' };
+  if (existing) return { status: 'live', handle: existing, uri: uri ?? '', animatedBy: 'speech' };
   if (!uri) return { status: 'no-source', detail: noSourceDetail };
   try {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -156,7 +172,7 @@ async function attachOne(
       }),
     ]).finally(() => clearTimeout(timer));
     livePasses.set(id, handle);
-    return { status: 'live', handle, uri };
+    return { status: 'live', handle, uri, animatedBy: 'speech' };
   } catch (e) {
     return {
       status: 'failed',
@@ -165,53 +181,125 @@ async function attachOne(
   }
 }
 
-export async function attachPersonaSplat(
-  deps: SplatAttachDeps = {}
-): Promise<SplatAttachResult> {
+export async function attachPersonaSplat(deps: SplatAttachDeps = {}): Promise<SplatAttachResult> {
   const isAvailable = deps.isAvailable ?? isNativeSplatPassAvailable;
   const navTag = deps.navTag === undefined ? getSceneNavTag() : deps.navTag;
   const register = deps.register ?? registerSplatPass;
 
-  if (!isAvailable()) return { status: 'unavailable', detail: 'ViroSplatPass native module absent' };
+  if (!isAvailable())
+    return { status: 'unavailable', detail: 'ViroSplatPass native module absent' };
   if (navTag == null) return { status: 'unavailable', detail: 'scene navigator tag unset' };
 
   const uri = await resolveSplatSourceUri(
     deps.loadBundledUri ?? bundledAssetUri,
     deps.splatUrl === undefined ? PERSONA_ENV.splatUrl : deps.splatUrl
   );
-  const result = await attachOne('remote', uri, 'no splat URI (env or bundled asset)', {
+  return attachAnimated('remote', {
     navTag,
-    register,
+    manifestUrl: deps.manifestUrl === undefined ? PERSONA_ENV.remoteManifestUrl : deps.manifestUrl,
+    basisUri: PERSONA_ENV.basisUrl,
+    seed: 1,
+    attachFile: () =>
+      attachOne('remote', uri, 'no splat URI (env or bundled asset)', { navTag, register }),
   });
-  if (result.status === 'live') bindBasisIfAny(result.handle, PERSONA_ENV.basisUrl);
-  return result;
 }
 
 /**
  * The local user's own persona — a second, independent splat pass. No
  * bundled placeholder: the self avatar is real or absent, never faked.
  */
-export async function attachSelfSplat(
-  deps: SplatAttachDeps = {}
-): Promise<SplatAttachResult> {
+export async function attachSelfSplat(deps: SplatAttachDeps = {}): Promise<SplatAttachResult> {
   const isAvailable = deps.isAvailable ?? isNativeSplatPassAvailable;
   const navTag = deps.navTag === undefined ? getSceneNavTag() : deps.navTag;
   const register = deps.register ?? registerSplatPass;
 
-  if (!isAvailable()) return { status: 'unavailable', detail: 'ViroSplatPass native module absent' };
+  if (!isAvailable())
+    return { status: 'unavailable', detail: 'ViroSplatPass native module absent' };
   if (navTag == null) return { status: 'unavailable', detail: 'scene navigator tag unset' };
 
   const uri = deps.splatUrl === undefined ? PERSONA_ENV.selfSplatUrl : deps.splatUrl;
-  const result = await attachOne('self', uri, 'no self splat URI (EXPO_PUBLIC_SELF_SPLAT_URL)', {
+  return attachAnimated('self', {
     navTag,
-    register,
+    manifestUrl: deps.manifestUrl === undefined ? PERSONA_ENV.selfManifestUrl : deps.manifestUrl,
+    basisUri: PERSONA_ENV.selfBasisUrl,
+    seed: 2,
+    attachFile: () =>
+      attachOne('self', uri, 'no self splat URI (EXPO_PUBLIC_SELF_SPLAT_URL)', {
+        navTag,
+        register,
+      }),
   });
-  if (result.status === 'live') bindBasisIfAny(result.handle, PERSONA_ENV.selfBasisUrl);
-  return result;
+}
+
+/**
+ * One persona, animated by GaussianExpo when its bundle is configured and
+ * this build can draw it:
+ *   - with an SPD1 basis, the file pass draws it and GaussianExpo's driver
+ *     feeds the face weights;
+ *   - without one, the GaussianExpo pass draws the posed splats.
+ * Otherwise, or if GaussianExpo refuses, the file pass draws it and the JS
+ * speech mouth moves it, and the result says why.
+ */
+async function attachAnimated(
+  id: PersonaId,
+  opts: {
+    navTag: number;
+    manifestUrl: string | null;
+    basisUri: string | null;
+    seed: number;
+    attachFile: () => Promise<SplatAttachResult>;
+  }
+): Promise<SplatAttachResult> {
+  let gaussianError: string | undefined;
+  if (opts.manifestUrl && !gaussianPersonaAvailable()) {
+    gaussianError = 'GaussianExpo or its splat pass is not in this build';
+  }
+  if (opts.manifestUrl && !gaussianError && !opts.basisUri) {
+    try {
+      const persona = await attachGaussianPersona({
+        id,
+        manifestUrl: opts.manifestUrl,
+        sceneNavTag: opts.navTag,
+        seed: opts.seed,
+      });
+      livePasses.set(id, persona.pass);
+      return {
+        status: 'live',
+        handle: persona.pass,
+        uri: opts.manifestUrl,
+        animatedBy: 'gaussianexpo',
+      };
+    } catch (e) {
+      gaussianError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  const result = await opts.attachFile();
+  if (result.status !== 'live') return result;
+  bindBasisIfAny(result.handle, opts.basisUri);
+  if (opts.manifestUrl && !gaussianError && opts.basisUri) {
+    try {
+      await basisBinds.get(result.handle.id);
+      await attachGaussianPersona({
+        id,
+        manifestUrl: opts.manifestUrl,
+        sceneNavTag: opts.navTag,
+        seed: opts.seed,
+        deformPass: result.handle,
+      });
+      return { ...result, animatedBy: 'gaussianexpo' };
+    } catch (e) {
+      gaussianError = e instanceof Error ? e.message : String(e);
+    }
+  }
+  return gaussianError ? { ...result, gaussianError } : result;
 }
 
 export async function detachPersonaSplat(): Promise<void> {
   settled = false;
+  // Personas free their avatars and drivers; their passes are also in
+  // livePasses, and a handle's release is shared, so each detaches once.
+  await detachGaussianPersonas();
   const handles = [...livePasses.values()];
   livePasses.clear();
   basisBinds.clear();

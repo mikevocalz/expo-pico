@@ -27,6 +27,12 @@ if(NOT DEFINED VIROCORE_INCLUDE_DIR)
         "Pass -DVIROCORE_INCLUDE_DIR=<path> from the host gradle.")
 endif()
 
+if(NOT DEFINED GAUSSIANEXPO_INCLUDE_DIR)
+    message(FATAL_ERROR
+        "splat_pass: GAUSSIANEXPO_INCLUDE_DIR not set. "
+        "Pass -DGAUSSIANEXPO_INCLUDE_DIR=<node_modules/gaussianexpo/cpp> from the host gradle.")
+endif()
+
 if(NOT DEFINED VIROCORE_ANDROID_INCLUDE_DIR)
     message(FATAL_ERROR
         "splat_pass: VIROCORE_ANDROID_INCLUDE_DIR not set. "
@@ -40,11 +46,13 @@ add_library(splat_pass SHARED
     src/ViroSplatPassRegistry.cpp
     src/ViroSplatPassJNI.cpp
     src/SpzReader.cpp
+    src/GaussianExpoFeed.cpp
 )
 
 target_include_directories(splat_pass
     PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${GAUSSIANEXPO_INCLUDE_DIR}
     ${VIROCORE_INCLUDE_DIR}
     ${VIROCORE_INCLUDE_DIR}/capi
     ${VIROCORE_ANDROID_INCLUDE_DIR}

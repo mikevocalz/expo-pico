@@ -127,13 +127,12 @@ export default function PersonaCallScene(): React.JSX.Element {
       if (live) useShowcase.getState().setReady();
     };
     const cap = setTimeout(ready, ASSET_READY_WAIT_MS);
-    void Promise.all([
-      usePersonaCall.getState().preloadRemoteAsset(),
-      whenSplatSettled(),
-    ]).finally(() => {
-      clearTimeout(cap);
-      ready();
-    });
+    void Promise.all([usePersonaCall.getState().preloadRemoteAsset(), whenSplatSettled()]).finally(
+      () => {
+        clearTimeout(cap);
+        ready();
+      }
+    );
     return () => {
       live = false;
       clearTimeout(cap);
@@ -201,8 +200,15 @@ export default function PersonaCallScene(): React.JSX.Element {
           return;
         }
         const parts: string[] = [];
-        if (remote.status === 'live') parts.push('mina live');
-        if (self.status === 'live') parts.push('mike live');
+        const describe = (name: string, r: typeof remote) => {
+          if (r.status !== 'live') return;
+          parts.push(
+            r.animatedBy === 'gaussianexpo' ? `${name} live (GaussianExpo)` : `${name} live`
+          );
+          if (r.gaussianError) parts.push(`${name}: ${r.gaussianError}`);
+        };
+        describe('mina', remote);
+        describe('mike', self);
         const detail =
           parts.length > 0
             ? parts.join(' · ')

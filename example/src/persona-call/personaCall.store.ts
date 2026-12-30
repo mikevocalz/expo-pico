@@ -28,6 +28,7 @@ import { createGeminiLiveSession } from './geminiLive';
 import {
   mouthPosition,
   placePersona,
+  selfPreviewPose,
   recenterPersona,
   type PersonaPlacement,
   type Vec3,
@@ -39,10 +40,17 @@ import {
   type Clock,
 } from './mediaClock';
 import { createPersonaAudio, type PersonaAudio } from './personaAudio';
+import {
+  conversationOf,
+  gaussianPersona,
+  handSample,
+  lookDirectionTo,
+  mouthFace,
+} from './gaussianPersona';
 import { liveSplatPassId } from './personaSplat';
 import { setSplatExpression } from '@viro-external/splat-pass';
 import { createSpeechAnimator, GNM68_MOUTH, isSpeaking, type SpeechAnimator } from './speechAnim';
-import { headBus } from './tracking';
+import { handBus, headBus } from './tracking';
 
 export type CallPhase =
   'idle' | 'requesting' | 'joining' | 'connected' | 'reconnecting' | 'ended' | 'failed';
@@ -146,10 +154,7 @@ interface PersonaCallState {
    * `setReady` on it. No-op without a configured manifest URL or once
    * a verdict already exists.
    */
-  preloadRemoteAsset: (
-    manifestUrl?: string | null,
-    fetchManifest?: ManifestFetch
-  ) => Promise<void>;
+  preloadRemoteAsset: (manifestUrl?: string | null, fetchManifest?: ManifestFetch) => Promise<void>;
   reportRemoteManifest: (manifest: unknown) => void;
   /**
    * The splat render pass is her visible body once registered — a live
@@ -353,6 +358,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
   setDebug: (debug) => set({ debug }),
 
   driveFrame() {
+    driveGaussianPersonas(get(), rt?.speech ?? null, rt?.timeline ?? null);
     if (!rt) return;
     const { speech, animator, timeline, audio } = rt;
     const pose = headBus.pose;
@@ -371,7 +377,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     animator.apply(frame);
     // Deform path: 68-channel GNM coefficients → the remote splat pass's
     // SPD1 basis (vertex-shader blend). No-op until the basis is bound.
-    const remotePass = liveSplatPassId('remote');
+    const remotePass = gaussianPersona('remote') ? null : liveSplatPassId('remote');
     if (remotePass && frame.expression) {
       const pushed = setSplatExpression(remotePass, frame.expression as number[]);
       deformProbe.log(pushed, frame.expression as number[]);
@@ -421,9 +427,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
 
   reportSplatPass(live, detail) {
     set(
-      live
-        ? { remoteAsset: 'loaded', remoteAssetDetail: detail }
-        : { remoteAssetDetail: detail }
+      live ? { remoteAsset: 'loaded', remoteAssetDetail: detail } : { remoteAssetDetail: detail }
     );
   },
 }));
@@ -456,6 +460,61 @@ function gazeAtUser(p: PersonaPlacement) {
     yaw: Math.max(-0.42, Math.min(0.42, Math.atan2(lx, lz))),
     pitch: Math.max(-0.32, Math.min(0.32, Math.atan2(-dy, Math.hypot(lx, lz)))),
   };
+}
+
+/** GNM68 channels the speech mouth writes; blinks are left to idle motion. */
+const SPEECH_MOUTH_CHANNELS: readonly number[] = [
+  GNM68_MOUTH.jaw,
+  GNM68_MOUTH.spread,
+  GNM68_MOUTH.pucker,
+  GNM68_MOUTH.upperLip,
+  GNM68_MOUTH.lowerLip,
+]
+  .flatMap((refs) => (refs === undefined ? [] : Array.isArray(refs) ? refs : [refs]))
+  .map((ref) => (typeof ref === 'number' ? ref : ref.index));
+
+/** Monotonic seconds for the drivers, which reject time that runs backwards. */
+const driverSeconds = (): number => performance.now() / 1000;
+
+/**
+ * Feeds both GaussianExpo personas one frame. The remote persona takes the
+ * speech mouth (head-v4 rigs only, whose channels it was tuned on), looks at
+ * the viewer and follows the AI's state. The self persona takes the user's
+ * tracked hands and looks at the remote persona. Anything not supplied is
+ * driven by the driver's idle motion.
+ */
+function driveGaussianPersonas(
+  state: PersonaCallState,
+  speech: SpeechAnimator | null,
+  timeline: AudioTimeline | null
+): void {
+  const timeSeconds = driverSeconds();
+  const remote = gaussianPersona('remote');
+  if (remote) {
+    remote.place(state.persona);
+    const count = remote.avatar.rig.expressionCount;
+    const head = headBus.pose?.position;
+    remote.driver.update({
+      timeSeconds,
+      face:
+        speech && timeline && count === 68
+          ? mouthFace(speech.sample(timeline.position()), SPEECH_MOUTH_CHANNELS, count)
+          : undefined,
+      conversation: conversationOf(state.ai, state.remoteSpeaking),
+      lookDirection: head ? lookDirectionTo(state.persona, head) : undefined,
+    });
+  }
+  const self = gaussianPersona('self');
+  if (self) {
+    const placement = selfPreviewPose(headBus.pose);
+    self.place(placement);
+    self.driver.update({
+      timeSeconds,
+      hands: { left: handSample(handBus.left), right: handSample(handBus.right) },
+      conversation: state.remoteSpeaking ? 'listening' : undefined,
+      lookDirection: lookDirectionTo(placement, state.persona.position),
+    });
+  }
 }
 
 /** Mouth-emitter world position for the audio graph — call on placement change. */

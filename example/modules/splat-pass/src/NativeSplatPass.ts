@@ -56,6 +56,28 @@ export interface NativeSplatPassModule {
    */
   isSplatSorted?(id: string): boolean;
 
+  /** True when GaussianExpo is loaded with a splat API this pass speaks. */
+  isGaussianAvailable?(): boolean;
+
+  /**
+   * Register a pass drawn from a GaussianExpo scene (`GaussianScene.id`).
+   * Every frame the pass takes the scene's posed splats natively.
+   */
+  registerGaussianPass?(
+    sceneNavTag: number,
+    sceneId: number,
+    opts: { priority: number }
+  ): Promise<string>;
+
+  /** Drive a file-sourced pass's SPD1 deform from a GaussianExpo scene, natively. */
+  feedExpression?(id: string, sceneId: number): Promise<void>;
+
+  /**
+   * Place a GaussianExpo pass: [x, y, z, qx, qy, qz, qw, scale].
+   * False when the pass has no GaussianExpo feed.
+   */
+  setPlacement?(id: string, placement: number[]): boolean;
+
   /** Read the live splat count for a registered pass. */
   splatCount(id: string): number;
 

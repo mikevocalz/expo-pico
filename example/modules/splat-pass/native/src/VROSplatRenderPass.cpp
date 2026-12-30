@@ -273,13 +273,7 @@ void VROSplatRenderPass::stagePendingSource(
     // round-trip the SSBO. 16 floats / splat in the staged buffer;
     // pos.xyz lives in the first 3.
     if (_pendingSource && splatCount > 0) {
-        const float *src = reinterpret_cast<const float *>(_pendingSource->data());
-        _positionsXYZ.resize(static_cast<size_t>(splatCount) * 3);
-        for (int i = 0; i < splatCount; ++i) {
-            _positionsXYZ[i * 3 + 0] = src[i * 16 + 0];
-            _positionsXYZ[i * 3 + 1] = src[i * 16 + 1];
-            _positionsXYZ[i * 3 + 2] = src[i * 16 + 2];
-        }
+        publishPositions(reinterpret_cast<const float *>(_pendingSource->data()), splatCount);
         // Seed identity order so the first few frames have a valid
         // sortedIndex before the worker publishes its first sort.
         _sortedIndexUpload.resize(static_cast<size_t>(splatCount));
@@ -300,6 +294,81 @@ void VROSplatRenderPass::stagePendingSource(
     pinfo("SplatPass: stagePendingSource  bytes=%zu  splatCount=%d",
           _pendingSource ? _pendingSource->size() : 0,
           static_cast<int>(splatCount));
+}
+
+void VROSplatRenderPass::publishPositions(const float *decoded, GLsizei splatCount) {
+    std::lock_guard<std::mutex> lk(_positionsMutex);
+    _positionsXYZ.resize(static_cast<size_t>(splatCount) * 3);
+    for (GLsizei i = 0; i < splatCount; ++i) {
+        _positionsXYZ[i * 3 + 0] = decoded[i * 16 + 0];
+        _positionsXYZ[i * 3 + 1] = decoded[i * 16 + 1];
+        _positionsXYZ[i * 3 + 2] = decoded[i * 16 + 2];
+    }
+    ++_positionsVersion;
+}
+
+void VROSplatRenderPass::setFeed(std::shared_ptr<GaussianExpoFeed> feed, FeedMode mode) {
+    std::lock_guard<std::mutex> lk(_feedMutex);
+    _feed = std::move(feed);
+    _feedMode = mode;
+}
+
+std::shared_ptr<GaussianExpoFeed> VROSplatRenderPass::feed() const {
+    std::lock_guard<std::mutex> lk(_feedMutex);
+    return _feed;
+}
+
+void VROSplatRenderPass::pollFeed(int frame) {
+    std::shared_ptr<GaussianExpoFeed> feed;
+    FeedMode mode;
+    {
+        std::lock_guard<std::mutex> lk(_feedMutex);
+        feed = _feed;
+        mode = _feedMode;
+    }
+    if (!feed || frame == _lastFedFrame) return;
+    _lastFedFrame = frame;
+    std::string error;
+
+    if (mode == FeedMode::Expression) {
+        std::array<float, kMaxExpressionChannels> weights{};
+        const uint32_t count = feed->expression(weights.data(), kMaxExpressionChannels, error);
+        if (count == 0) {
+            pinfo("SplatPass: feed expression failed: %s", error.c_str());
+            return;
+        }
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, _exprSSBO);
+        glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, static_cast<GLsizeiptr>(count * sizeof(float)), weights.data());
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+        return;
+    }
+
+    const GLsizei count = static_cast<GLsizei>(feed->splatCount());
+    if (count > _config.maxSplats) {
+        pinfo("SplatPass: feed has %d splats, more than the pass holds (%d)", count, _config.maxSplats);
+        return;
+    }
+    _feedDecoded.resize(static_cast<size_t>(count) * 16);
+    if (!feed->fill(_feedDecoded.data(), static_cast<uint32_t>(count), error)) {
+        if (!error.empty()) pinfo("SplatPass: feed write failed: %s", error.c_str());
+        return;
+    }
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, _buffers->currentDecodedSplats());
+    glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, static_cast<GLsizeiptr>(_feedDecoded.size() * sizeof(float)),
+                    _feedDecoded.data());
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+    publishPositions(_feedDecoded.data(), count);
+    if (_splatCount.load() != count) {
+        // First frame of this feed: seed identity order and keep the raster
+        // gate shut until the worker publishes a real sort.
+        _sortedIndexUpload.resize(static_cast<size_t>(count));
+        for (GLsizei i = 0; i < count; ++i) _sortedIndexUpload[i] = static_cast<uint32_t>(i);
+        _sortPublished.store(false);
+        _sortedDrawn.store(false);
+        _splatCount.store(count);
+        startSortWorker();
+    }
+    _sortAfterMove = true;
 }
 
 void VROSplatRenderPass::startSortWorker() {
@@ -347,6 +416,8 @@ void VROSplatRenderPass::sortWorkerLoop() {
     uint32_t prefix0[RADIX];
     uint32_t prefix1[RADIX];
 
+    std::vector<float> positions;
+    uint64_t positionsSeen = 0;
     while (_sortRunning.load()) {
         // Wait for a view-matrix push (or shutdown).
         std::array<float, 16> view;
@@ -360,8 +431,15 @@ void VROSplatRenderPass::sortWorkerLoop() {
             _hasPendingView = false;
         }
 
+        {
+            std::lock_guard<std::mutex> lk(_positionsMutex);
+            if (_positionsVersion != positionsSeen) {
+                positions = _positionsXYZ;
+                positionsSeen = _positionsVersion;
+            }
+        }
         const int n = static_cast<int>(_splatCount.load());
-        if (n <= 0 || _positionsXYZ.size() < static_cast<size_t>(n) * 3) {
+        if (n <= 0 || positions.size() < static_cast<size_t>(n) * 3) {
             continue;
         }
 
@@ -369,7 +447,7 @@ void VROSplatRenderPass::sortWorkerLoop() {
         // negative view-Z is in front; the most-negative depth is the
         // farthest splat. We want farthest first (premultiplied
         // back-to-front), so bucket 0 == minD == farthest.
-        const float *pos = _positionsXYZ.data();
+        const float *pos = positions.data();
         float minD = view[2] * pos[0] + view[6] * pos[1]
                    + view[10] * pos[2] + view[14];
         float maxD = minD;
@@ -601,6 +679,9 @@ void VROSplatRenderPass::render(std::shared_ptr<VROScene> scene,
         }
     }
 
+    const int frame = context->getFrame();
+    pollFeed(frame);
+
     if (_splatCount.load() <= 0) return;
 
     drainPendingBasis();
@@ -620,7 +701,6 @@ void VROSplatRenderPass::render(std::shared_ptr<VROScene> scene,
 
     // Decode runs at most once per frame (4D timestamp is per-frame, not
     // per-eye). The OpenXR backend calls us once per eye.
-    const int frame = context->getFrame();
     if (_config.has4D && frame != _lastDecodedFrame) {
         runDecodePass(context);
         _lastDecodedFrame = frame;
@@ -639,7 +719,8 @@ void VROSplatRenderPass::render(std::shared_ptr<VROScene> scene,
         for (int i = 0; i < 16; ++i) {
             if (_lastPushedView[i] != v[i]) { changed = true; break; }
         }
-        if (changed) {
+        if (changed || _sortAfterMove) {
+            _sortAfterMove = false;
             for (int i = 0; i < 16; ++i) _lastPushedView[i] = v[i];
             {
                 std::lock_guard<std::mutex> lk(_viewMutex);
