@@ -114,7 +114,12 @@ describe('conversationOf', () => {
 
 describe('bundleSource', () => {
   const ok = (bytes: number) =>
-    ({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(bytes) }) as Response;
+    ({
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      arrayBuffer: async () => new ArrayBuffer(bytes),
+    }) as unknown as Response;
 
   it('reads files next to the manifest and checks their size', async () => {
     const fetcher = jest.fn(async () => ok(8));
@@ -131,5 +136,26 @@ describe('bundleSource', () => {
       await expect(src.read(path, 1)).rejects.toThrow('not inside the bundle');
     }
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('stays on the manifest host when the manifest sits at the root', async () => {
+    const fetcher = jest.fn(async () => ok(1));
+    const src = bundleSource('https://cdn.test/manifest.json', '{}', fetcher as never);
+    await src.read('evil.test/x', 1);
+    expect(fetcher).toHaveBeenCalledWith('https://cdn.test/evil.test/x');
+    expect(() => bundleSource('https://cdn.test', '{}', fetcher as never)).toThrow('has no folder');
+  });
+
+  it('rejects a declared length that disagrees before reading the body', async () => {
+    const arrayBuffer = jest.fn(async () => new ArrayBuffer(4));
+    const fetcher = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: { get: () => '4' },
+      arrayBuffer,
+    }));
+    const src = bundleSource('https://cdn.test/mina/manifest.json', '{}', fetcher as never);
+    await expect(src.read('splats.ply', 8)).rejects.toThrow('4 bytes, manifest says 8');
+    expect(arrayBuffer).not.toHaveBeenCalled();
   });
 });

@@ -329,12 +329,17 @@ void VROSplatRenderPass::pollFeed(int frame) {
     if (!feed || frame == _lastFedFrame) return;
     _lastFedFrame = frame;
     std::string error;
+    // A refusal repeats every frame until its cause changes; log the first
+    // and then one per second at headset rates.
+    auto report = [&](const char *what) {
+        if (_feedFailures++ % 90 == 0) pinfo("SplatPass: feed %s failed: %s", what, error.c_str());
+    };
 
     if (mode == FeedMode::Expression) {
         std::array<float, kMaxExpressionChannels> weights{};
         const uint32_t count = feed->expression(weights.data(), kMaxExpressionChannels, error);
         if (count == 0) {
-            pinfo("SplatPass: feed expression failed: %s", error.c_str());
+            report("expression");
             return;
         }
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, _exprSSBO);
@@ -350,7 +355,7 @@ void VROSplatRenderPass::pollFeed(int frame) {
     }
     _feedDecoded.resize(static_cast<size_t>(count) * 16);
     if (!feed->fill(_feedDecoded.data(), static_cast<uint32_t>(count), error)) {
-        if (!error.empty()) pinfo("SplatPass: feed write failed: %s", error.c_str());
+        if (!error.empty()) report("write");
         return;
     }
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, _buffers->currentDecodedSplats());

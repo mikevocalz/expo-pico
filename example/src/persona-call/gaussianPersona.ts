@@ -171,17 +171,25 @@ export function conversationOf(
   return ai === 'thinking' ? 'thinking' : 'listening';
 }
 
-/** Fetches a bundle's files next to its manifest; never outside that folder. */
+/** Fetches a bundle's files next to its manifest; never outside that folder or host. */
 export function bundleSource(manifestUrl: string, manifest: string, fetcher: typeof fetch = fetch) {
-  const base = manifestUrl.slice(0, manifestUrl.lastIndexOf('/') + 1);
+  const folder = /^(?:https?|file):\/\/[^/?#]*\/(?:[^?#]*\/)?/.exec(manifestUrl)?.[0];
+  if (!folder) throw new Error(`manifest URL ${JSON.stringify(manifestUrl)} has no folder`);
   return {
     manifest,
     read: async (path: string, expectedBytes: number): Promise<ArrayBuffer> => {
-      if (!/^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(path) || path.split('/').includes('..')) {
+      if (
+        !/^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(path) ||
+        path.split('/').some((p) => /^\.+$/.test(p))
+      ) {
         throw new Error(`bundle path ${JSON.stringify(path)} is not inside the bundle`);
       }
-      const res = await fetcher(base + path);
+      const res = await fetcher(folder + path);
       if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+      const declared = Number(res.headers?.get('content-length'));
+      if (Number.isFinite(declared) && declared > 0 && declared !== expectedBytes) {
+        throw new Error(`${path}: ${declared} bytes, manifest says ${expectedBytes}`);
+      }
       const bytes = await res.arrayBuffer();
       if (bytes.byteLength !== expectedBytes) {
         throw new Error(`${path}: ${bytes.byteLength} bytes, manifest says ${expectedBytes}`);
@@ -206,6 +214,7 @@ export interface GaussianPersona {
 }
 
 const personas = new Map<PersonaId, GaussianPersona>();
+const attaching = new Map<PersonaId, Promise<GaussianPersona>>();
 
 export function gaussianPersona(id: PersonaId): GaussianPersona | null {
   return personas.get(id) ?? null;
@@ -240,10 +249,17 @@ export interface AttachPersonaOptions {
  * Loads the bundle, starts its driver with idle motion, and draws it. Fails
  * (and frees what it made) when GaussianExpo or the pass refuses.
  */
-export async function attachGaussianPersona(opts: AttachPersonaOptions): Promise<GaussianPersona> {
+export function attachGaussianPersona(opts: AttachPersonaOptions): Promise<GaussianPersona> {
   const existing = personas.get(opts.id);
-  if (existing) return existing;
+  if (existing) return Promise.resolve(existing);
+  const pending = attaching.get(opts.id);
+  if (pending) return pending;
+  const attempt = createGaussianPersona(opts).finally(() => attaching.delete(opts.id));
+  attaching.set(opts.id, attempt);
+  return attempt;
+}
 
+async function createGaussianPersona(opts: AttachPersonaOptions): Promise<GaussianPersona> {
   const fetcher = opts.fetcher ?? fetch;
   const res = await fetcher(opts.manifestUrl);
   if (!res.ok) throw new Error(`manifest: HTTP ${res.status}`);

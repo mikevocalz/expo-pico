@@ -3,6 +3,7 @@
 #include <dlfcn.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 
 #include "SpzReader.h"
@@ -14,13 +15,15 @@ static_assert(sizeof(GaussianWorldSplat) == DECODED_SPLAT_BYTES,
               "GaussianExpo's world splat must match the pass's decoded splat");
 
 const GaussianExpoSplatApi *GaussianExpoFeed::api() {
-    static const GaussianExpoSplatApi *found = []() -> const GaussianExpoSplatApi * {
-        void *library = dlopen("libGaussianExpo.so", RTLD_NOW | RTLD_NOLOAD);
-        if (!library) return nullptr;
-        auto get = reinterpret_cast<GaussianExpoSplatApiGetter>(dlsym(library, GAUSSIANEXPO_SPLAT_API_SYMBOL));
-        return get ? get(GAUSSIANEXPO_SPLAT_API_VERSION) : nullptr;
-    }();
-    return found;
+    // Only a found table is kept: GaussianExpo may load after the first ask.
+    static std::atomic<const GaussianExpoSplatApi *> found{nullptr};
+    if (const GaussianExpoSplatApi *api = found.load()) return api;
+    void *library = dlopen("libGaussianExpo.so", RTLD_NOW | RTLD_NOLOAD);
+    if (!library) return nullptr;
+    auto get = reinterpret_cast<GaussianExpoSplatApiGetter>(dlsym(library, GAUSSIANEXPO_SPLAT_API_SYMBOL));
+    const GaussianExpoSplatApi *api = get ? get(GAUSSIANEXPO_SPLAT_API_VERSION) : nullptr;
+    if (api) found.store(api);
+    return api;
 }
 
 std::shared_ptr<GaussianExpoFeed> GaussianExpoFeed::open(uint32_t sceneId, std::string &error) {
@@ -33,6 +36,11 @@ std::shared_ptr<GaussianExpoFeed> GaussianExpoFeed::open(uint32_t sceneId, std::
     uint32_t count = 0;
     if (api->create(sceneId, &handle, &count) != GaussianStatus_Ok) {
         error = api->last_error();
+        return nullptr;
+    }
+    if (count == 0) {
+        api->destroy(handle);
+        error = "the GaussianExpo scene has no splats";
         return nullptr;
     }
     return std::shared_ptr<GaussianExpoFeed>(new GaussianExpoFeed(api, handle, count));

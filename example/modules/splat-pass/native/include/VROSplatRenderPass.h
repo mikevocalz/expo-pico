@@ -198,6 +198,7 @@ private:
     std::shared_ptr<GaussianExpoFeed> _feed;
     FeedMode _feedMode = FeedMode::Splats;
     int _lastFedFrame = -1;
+    uint32_t _feedFailures = 0;
     std::vector<float> _feedDecoded;
     bool _sortAfterMove = false;
     void pollFeed(int frame);
