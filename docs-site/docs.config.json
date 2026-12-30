@@ -65,6 +65,11 @@
           "slug": "entitlement-blocks-launch",
           "source": "docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md",
           "nav": "App ID and launch"
+        },
+        {
+          "slug": "experience-04-persona-call",
+          "source": "docs/EXPERIENCE-04-SPATIAL-PERSONA-CALL.md",
+          "nav": "Experience 04: persona call"
         }
       ]
     },
@@ -201,6 +206,11 @@
           "slug": "adr-0002-scene-selector",
           "source": "docs/adr/0002-scene-selector-and-three-scenes.md",
           "nav": "ADR 0002: scene selector"
+        },
+        {
+          "slug": "adr-0003-persona-call",
+          "source": "docs/adr/0003-spatial-persona-call.md",
+          "nav": "ADR 0003: persona call"
         },
         {
           "slug": "contributing",
