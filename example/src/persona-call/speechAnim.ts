@@ -14,16 +14,21 @@
  * and deterministic until then. Pure, so it is unit tested.
  */
 
+/** One rig channel target: bare index, or index + per-ref gain. */
+export type ChannelRef = number | { index: number; gain?: number };
+
 /** Channels of the target rig this sampler writes. Model-specific. */
 export interface MouthChannels {
   /** Jaw opening, the main amplitude channel. */
-  jaw: number;
+  jaw: ChannelRef | ChannelRef[];
   /** Lip corner spread vs. rounding blend targets. */
-  spread?: number;
-  pucker?: number;
+  spread?: ChannelRef | ChannelRef[];
+  pucker?: ChannelRef | ChannelRef[];
   /** Upper/lower lip emphasis, scaled with energy. */
-  upperLip?: number;
-  lowerLip?: number;
+  upperLip?: ChannelRef | ChannelRef[];
+  lowerLip?: ChannelRef | ChannelRef[];
+  /** Eyelid close for auto-blink (not energy-driven). */
+  blink?: ChannelRef | ChannelRef[];
 }
 
 /**
@@ -32,6 +37,22 @@ export interface MouthChannels {
  * needs no mapping table.
  */
 export const DEFAULT_MOUTH: MouthChannels = { jaw: 200, spread: 201 };
+
+/**
+ * GNM Head v4 OpenXR-68 rig (mina/mike gnmpack bundles). Channel picks
+ * verified against the mesh deltas: 32/33 carry the scripted greeting's
+ * mouth track, 24 is the largest mid-mouth drop, 53/54 stretch the mouth
+ * corners wide, 50 funnels, 10/11 raise the upper lip, 61/62 the lower,
+ * 12/13 are the eyelid pair the study blinks on.
+ */
+export const GNM68_MOUTH: MouthChannels = {
+  jaw: [{ index: 32 }, { index: 33 }, { index: 24, gain: 0.6 }],
+  spread: [53, 54],
+  pucker: 50,
+  upperLip: [10, 11],
+  lowerLip: [61, 62],
+  blink: [12, 13],
+};
 
 export interface SpeechAnimatorOptions {
   expressionCount: number;
@@ -46,7 +67,8 @@ export interface SpeechAnimatorOptions {
 }
 
 export interface SpeechAnimator {
-  /** Decoded mono PCM at `sampleRate` arriving at clock time `at`. */
+  /** Decoded mono PCM at `sampleRate`; `at` is media time — the play-head
+   * position where this chunk finishes, on the same axis `sample` reads. */
   feed(samples: Float32Array, sampleRate: number, at: number): void;
   /** Expression coefficients for clock time `seconds` (the timeline API). */
   sample(seconds: number): readonly number[];
@@ -72,6 +94,26 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
   let lastFeed = -Infinity;
   let out: number[] = new Array(count).fill(0);
 
+  // Deterministic blink schedule — a seeded LCG so tests are repeatable.
+  let rng = 0x2f6e2b1;
+  const nextRand = () => {
+    rng = (rng * 1103515245 + 12345) & 0x7fffffff;
+    return rng / 0x7fffffff;
+  };
+  let nextBlinkAt = 1.8 + nextRand() * 1.6;
+
+  const write = (index: number | undefined, value: number) => {
+    if (index !== undefined && index >= 0 && index < count) out[index] = value;
+  };
+  const writeRef = (ref: ChannelRef, value: number) => {
+    const r = typeof ref === 'number' ? { index: ref } : ref;
+    write(r.index, value * (r.gain ?? 1));
+  };
+  const writeAll = (refs: ChannelRef | ChannelRef[] | undefined, value: number) => {
+    if (refs === undefined) return;
+    for (const r of Array.isArray(refs) ? refs : [refs]) writeRef(r, value);
+  };
+
   return {
     feed(samples, sampleRate, at) {
       if (samples.length === 0 || sampleRate <= 0) return;
@@ -82,8 +124,9 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
         if (i > 0 && samples[i - 1] * samples[i] < 0) crossings += 1;
       }
       const rms = Math.sqrt(sumSq / samples.length);
-      // Speech full-scale RMS sits far below 1; ~0.12 reads as a loud voice.
-      target = Math.min(1, rms / 0.12);
+      // Speech full-scale RMS sits far below 1; ~0.08 reads as a loud voice
+      // on the Gemini Live downlink (its PCM runs quieter than mic speech).
+      target = Math.min(1, rms / 0.08);
       const zcr = crossings / samples.length;
       // Low ZCR ≈ rounded vowels (oo), high ≈ spread fricatives/ee.
       blend = blend * 0.7 + Math.min(1, zcr / 0.08) * 0.3;
@@ -99,14 +142,14 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       if (env < 1e-4) env = 0;
 
       out = new Array(count).fill(0);
-      const write = (index: number | undefined, value: number) => {
-        if (index !== undefined && index >= 0 && index < count) out[index] = value;
-      };
-      write(channels.jaw, env * gain);
-      write(channels.spread, env * gain * 0.45 * blend);
-      write(channels.pucker, env * gain * 0.45 * (1 - blend));
-      write(channels.upperLip, env * gain * 0.3);
-      write(channels.lowerLip, env * gain * 0.35);
+      writeAll(channels.jaw, env * gain);
+      writeAll(channels.spread, env * gain * 0.45 * blend);
+      writeAll(channels.pucker, env * gain * 0.45 * (1 - blend));
+      writeAll(channels.upperLip, env * gain * 0.3);
+      writeAll(channels.lowerLip, env * gain * 0.35);
+      // ~140ms eyelid pulse every 2.5-4.5s — alive even mid-silence.
+      while (seconds > nextBlinkAt + 0.14) nextBlinkAt += 2.5 + nextRand() * 2;
+      writeAll(channels.blink, Math.exp(-(((seconds - nextBlinkAt) / 0.06) ** 2)) * 0.95);
       return out;
     },
 
@@ -117,6 +160,7 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       blend = 0.5;
       lastFeed = -Infinity;
       out = new Array(count).fill(0);
+      nextBlinkAt = lastT + 1.8 + nextRand() * 1.6;
     },
   };
 }

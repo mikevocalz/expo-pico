@@ -12,6 +12,8 @@
  * playback, and the UI says so.
  */
 
+import { AudioContext } from 'react-native-audio-api';
+
 import type { AudioTimeline } from './mediaClock';
 import type { Vec3 } from './layout';
 
@@ -19,13 +21,8 @@ type AudioDriver = { AudioContext: any };
 
 let driverCache: AudioDriver | null | undefined;
 function driver(): AudioDriver | null {
-  if (driverCache !== undefined) return driverCache;
-  try {
-    // eslint-disable-next-line no-eval -- optional dep, see callTransport
-    const mod = (eval('require') as (id: string) => any)('react-native-audio-api');
-    driverCache = { AudioContext: mod.AudioContext };
-  } catch {
-    driverCache = null;
+  if (driverCache === undefined) {
+    driverCache = AudioContext ? { AudioContext } : null;
   }
   return driverCache;
 }

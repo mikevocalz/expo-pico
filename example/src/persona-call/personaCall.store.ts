@@ -39,7 +39,9 @@ import {
   type Clock,
 } from './mediaClock';
 import { createPersonaAudio, type PersonaAudio } from './personaAudio';
-import { createSpeechAnimator, DEFAULT_MOUTH, isSpeaking, type SpeechAnimator } from './speechAnim';
+import { liveSplatPassId } from './personaSplat';
+import { setSplatExpression } from '@viro-external/splat-pass';
+import { createSpeechAnimator, GNM68_MOUTH, isSpeaking, type SpeechAnimator } from './speechAnim';
 import { headBus } from './tracking';
 
 export type CallPhase =
@@ -78,7 +80,22 @@ interface Runtime {
   speech: SpeechAnimator;
   animator: PersonaAnimator;
   clock: Clock;
+  starvingSince: number | null;
 }
+
+// One-line probe while the deform path is verified on device: logs once
+// per second whenever coefficients are nonzero or the push is rejected.
+const deformProbe = (() => {
+  let n = 0;
+  return {
+    log(pushed: boolean, expr: number[]) {
+      if (++n % 60 !== 0) return;
+      const jaw = Math.max(expr[24] ?? 0, expr[32] ?? 0, expr[33] ?? 0);
+      const blink = expr[12] ?? 0;
+      console.log(`[deform] pushed=${pushed} jaw=${jaw.toFixed(3)} blink=${blink.toFixed(3)}`);
+    },
+  };
+})();
 
 interface PersonaCallState {
   phase: CallPhase;
@@ -219,9 +236,9 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     }
 
     set({ phase: 'joining' });
-    const speech = createSpeechAnimator({ expressionCount: 383, channels: DEFAULT_MOUTH });
+    const speech = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
     const animator = createFixtureAnimator();
-    rt = { session, control: null, audio, timeline, speech, animator, clock };
+    rt = { session, control: null, audio, timeline, speech, animator, clock, starvingSince: null };
 
     const ok = await session.join(ticket, {
       peerJoined: () => {
@@ -245,7 +262,15 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       const handlers = {
         onPcm: (bytes: ArrayBuffer) => {
           audio.pushPcm(bytes, PERSONA_PCM_RATE);
-          speech.feed(int16ToFloat(bytes), PERSONA_PCM_RATE, clock.now());
+          // `at` is media time — the play-head position where this chunk
+          // ends (pushPcm already queued it into the timeline). Stamping
+          // with wall/session time would leave the feedGap gate comparing
+          // different epochs.
+          speech.feed(
+            int16ToFloat(bytes),
+            PERSONA_PCM_RATE,
+            timeline.position() + timeline.buffered()
+          );
         },
         onMessage: (msg: { type: string; [k: string]: unknown }) => {
           if (msg.type === 'interrupt') get().interrupt();
@@ -344,6 +369,27 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       gaze: { left: gazeAtUser(get().persona), right: gazeAtUser(get().persona) },
     };
     animator.apply(frame);
+    // Deform path: 68-channel GNM coefficients → the remote splat pass's
+    // SPD1 basis (vertex-shader blend). No-op until the basis is bound.
+    const remotePass = liveSplatPassId('remote');
+    if (remotePass && frame.expression) {
+      const pushed = setSplatExpression(remotePass, frame.expression as number[]);
+      deformProbe.log(pushed, frame.expression as number[]);
+    }
+    // A starved play head clamps position() — env can't decay through
+    // sample() alone (dt=0), so the jaw would hold its last shape through
+    // silence. Reset only after starvation outlasts the feed gap, so
+    // inter-chunk jitter doesn't chop the envelope mid-word.
+    if (timeline.starving()) {
+      const since = rt.starvingSince ?? rt.clock.now();
+      rt.starvingSince = since;
+      if (rt.clock.now() - since > 0.25 && speech.energy() > 0) {
+        speech.reset();
+        rt.starvingSince = null;
+      }
+    } else {
+      rt.starvingSince = null;
+    }
     const speaking = isSpeaking(speech);
     if (speaking !== get().remoteSpeaking)
       set({ remoteSpeaking: speaking, ai: speaking ? 'speaking' : 'listening' });

@@ -157,6 +157,51 @@ Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeDroppedFrames(
     return pass ? static_cast<jint>(pass->droppedFrames()) : 0;
 }
 
+// SPD1 deform-basis blob for a registered pass (fetched by Java over
+// the same URI path as the splat source). Copied into a pending slot;
+// the render thread parses + uploads it once the source is staged.
+JNIEXPORT void JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeBindBasis(
+        JNIEnv *env, jclass, jstring jId, jbyteArray jBytes) {
+    auto pass = viroexternal::splat::ViroSplatPassRegistry::shared().find(jstringToStd(env, jId));
+    if (!pass || !jBytes) return;
+    const jsize len = env->GetArrayLength(jBytes);
+    if (len <= 0) return;
+    jbyte *raw = env->GetByteArrayElements(jBytes, nullptr);
+    if (!raw) return;
+    auto bytes = std::make_shared<std::vector<uint8_t>>(
+        reinterpret_cast<const uint8_t *>(raw),
+        reinterpret_cast<const uint8_t *>(raw) + len);
+    env->ReleaseByteArrayElements(jBytes, raw, JNI_ABORT);
+    pass->setBasis(std::move(bytes));
+}
+
+// One frame of expression coefficients (≤256 floats, rig-order). Called
+// per frame from JS while the persona speaks — memcpy only, the render
+// thread owns the SSBO upload.
+JNIEXPORT void JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeSetExpression(
+        JNIEnv *env, jclass, jstring jId, jfloatArray jCoeffs) {
+    auto pass = viroexternal::splat::ViroSplatPassRegistry::shared().find(jstringToStd(env, jId));
+    if (!pass || !jCoeffs) return;
+    jsize n = env->GetArrayLength(jCoeffs);
+    if (n <= 0) return;
+    float buf[viroexternal::splat::VROSplatRenderPass::kMaxExpressionChannels];
+    n = std::min<jsize>(n, viroexternal::splat::VROSplatRenderPass::kMaxExpressionChannels);
+    env->GetFloatArrayRegion(jCoeffs, 0, n, buf);
+    pass->setExpression(buf, static_cast<size_t>(n));
+}
+
+// True once a worker-sorted draw order is resident on the GPU — the
+// pass's first correctly-ordered frame. JS polls this to drop the
+// loader at the exact moment the persona appears (never unsorted).
+JNIEXPORT jboolean JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeIsSorted(
+        JNIEnv *env, jclass, jstring jId) {
+    auto pass = viroexternal::splat::ViroSplatPassRegistry::shared().find(jstringToStd(env, jId));
+    return pass && pass->isSortedDrawn() ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jstring JNICALL
 Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeDeviceProfile(
         JNIEnv *env, jclass) {

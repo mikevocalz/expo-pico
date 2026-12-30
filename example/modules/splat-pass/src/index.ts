@@ -108,6 +108,44 @@ export async function registerSplatPass(
 }
 
 /**
+ * Bind an SPD1 deform basis to a live pass. Returns false on builds
+ * whose native module predates the deform surface — the splat stays
+ * static rather than crashing.
+ */
+export async function bindSplatBasis(id: string, uri: string): Promise<boolean> {
+  const native = getNativeSplatPass();
+  if (!native?.bindBasis) return false;
+  await native.bindBasis(id, uri);
+  return true;
+}
+
+/**
+ * Push one frame of expression coefficients to a live pass. Cheap enough
+ * for per-frame use while a persona speaks. Returns false on pre-deform
+ * builds.
+ */
+export function setSplatExpression(
+  id: string,
+  coeffs: number[] | Float32Array
+): boolean {
+  const native = getNativeSplatPass();
+  if (!native?.setExpression) return false;
+  native.setExpression(id, coeffs);
+  return true;
+}
+
+/**
+ * True once a worker-sorted draw order is resident on the GPU — the
+ * pass draws correctly ordered splats. `null` on pre-sort-gate builds:
+ * callers should treat null as "unknown", not "unsorted".
+ */
+export function splatPassSorted(id: string): boolean | null {
+  const native = getNativeSplatPass();
+  if (!native?.isSplatSorted) return null;
+  return native.isSplatSorted(id);
+}
+
+/**
  * Detach a previously registered pass. Idempotent. Use this when you
  * already have the id (e.g. from a Zustand selector) and not a handle.
  */

@@ -27,6 +27,7 @@ import { usePersonaCall } from './personaCall.store';
 import {
   attachPersonaSplat,
   attachSelfSplat,
+  awaitWorldDrawn,
   detachPersonaSplat,
   markSplatSettled,
   whenSplatSettled,
@@ -36,12 +37,6 @@ import { headBus } from './tracking';
 const CHROME_IDLE_MS = 6000;
 /** Cap on holding the loader for manifest verdict + splat staging. */
 const ASSET_READY_WAIT_MS = 20000;
-/**
- * Registration-settled is not render-settled: the sort worker publishes
- * the first depth order at 5-15 Hz, and until it lands the splat draws
- * unsorted — the inside-out skull the user sees. Hold the reveal past it.
- */
-const SORT_SETTLE_MS = 2500;
 /** Autostart retries: a transient ws error shouldn't kill the demo. */
 const AUTOSTART_TRIES = 4;
 const AUTOSTART_RETRY_MS = 3000;
@@ -134,7 +129,7 @@ export default function PersonaCallScene(): React.JSX.Element {
     const cap = setTimeout(ready, ASSET_READY_WAIT_MS);
     void Promise.all([
       usePersonaCall.getState().preloadRemoteAsset(),
-      whenSplatSettled().then(() => new Promise((r) => setTimeout(r, SORT_SETTLE_MS))),
+      whenSplatSettled(),
     ]).finally(() => {
       clearTimeout(cap);
       ready();
@@ -166,7 +161,7 @@ export default function PersonaCallScene(): React.JSX.Element {
       }
     };
     void Promise.race([
-      whenSplatSettled().then(() => new Promise((r) => setTimeout(r, SORT_SETTLE_MS))),
+      whenSplatSettled(),
       new Promise((r) => setTimeout(r, ASSET_READY_WAIT_MS)),
     ]).then(() => tryStart(AUTOSTART_TRIES));
     return () => {
@@ -215,7 +210,11 @@ export default function PersonaCallScene(): React.JSX.Element {
               ? 'splat pass'
               : remote.detail;
         usePersonaCall.getState().reportSplatPass(remote.status === 'live', detail);
-        markSplatSettled();
+        // Registration is not render-settled: hold the loader + autostart
+        // until each live pass has a real sorted order on the GPU (the
+        // native raster gate keeps splats undrawn before that) and the
+        // deform bases are bound — voice never precedes a formed world.
+        void awaitWorldDrawn().finally(() => markSplatSettled());
         clearInterval(pulse);
       });
     };

@@ -41,8 +41,37 @@ layout(std430, binding = 1) readonly buffer SortedIndices {
     uint sortedIndex[];
 };
 
+// Expression deform basis (SPD1). Per-splat CSR:
+//   basisRows[splatId .. splatId+1] ranges into basisEntries;
+//   each entry = uvec2 { x = channel | dx<<16, y = dy | dz<<16 }
+//   with deltas in metres / 4e-6 (i16). expr[] is channelCount floats.
+layout(std430, binding = 2) readonly buffer Expressions {
+    float expr[];
+};
+layout(std430, binding = 3) readonly buffer BasisRows {
+    uint basisRows[];
+};
+layout(std430, binding = 4) readonly buffer BasisEntries {
+    uvec2 basisEntries[];
+};
+
 uniform mat4 u_view;
 uniform mat4 u_proj;
+uniform uint u_hasBasis;
+
+vec3 deformDelta(uint splatId) {
+    vec3 d = vec3(0.0);
+    uint lo = basisRows[splatId];
+    uint hi = basisRows[splatId + 1u];
+    for (uint j = lo; j < hi; ++j) {
+        uvec2 e = basisEntries[j];
+        float k = expr[int(e.x & 0xffffu)];
+        d += k * vec3(float(int(e.x) >> 16),
+                      float(int(e.y << 16) >> 16),
+                      float(int(e.y) >> 16));
+    }
+    return d * 4e-6;
+}
 
 out vec4 v_color;
 out vec2 v_uv;
@@ -80,7 +109,10 @@ void main() {
 
     v_color = s.color;
 
-    vec4 viewPos4 = u_view * vec4(s.position.xyz, 1.0);
+    vec3 worldPos = u_hasBasis != 0u
+        ? s.position.xyz + deformDelta(splatId)
+        : s.position.xyz;
+    vec4 viewPos4 = u_view * vec4(worldPos, 1.0);
     vec3 viewPos  = viewPos4.xyz;
 
     // Cull behind-camera splats (OpenGL convention: in-view z < 0).

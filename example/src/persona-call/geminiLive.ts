@@ -437,7 +437,7 @@ export function createGeminiLiveSession(
       const delay = opts.greetingDelayMs ?? 400;
       if (delay > 0) {
         setTimeout(
-          () => sendFrame(geminiTextTurn('(The call just connected — greet the caller briefly.)')),
+          () => sendFrame(geminiTextTurn('(The call just connected — greet the caller warmly and introduce yourself.)')),
           delay
         );
       }

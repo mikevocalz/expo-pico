@@ -85,6 +85,9 @@ VROSplatRenderPass::~VROSplatRenderPass() {
     if (_programRaster) glDeleteProgram(_programRaster);
     if (_emptyVAO)      glDeleteVertexArrays(1, &_emptyVAO);
     if (_placeholderTexture) glDeleteTextures(1, &_placeholderTexture);
+    if (_exprSSBO)       glDeleteBuffers(1, &_exprSSBO);
+    if (_basisRowSSBO)   glDeleteBuffers(1, &_basisRowSSBO);
+    if (_basisEntrySSBO) glDeleteBuffers(1, &_basisEntrySSBO);
 }
 
 void VROSplatRenderPass::compilePrograms() {
@@ -120,8 +123,97 @@ void VROSplatRenderPass::lazyInit() {
     glGenVertexArrays(1, &_emptyVAO);
     create1x1PlaceholderTexture();
     _buffers->ensureAllocated(_config.maxSplats);
+
+    // Expression-deform buffers: 256-float coefficient SSBO plus
+    // 1-element dummy basis buffers so bindings 3/4 are always valid
+    // even before a basis is bound (u_hasBasis gates the reads).
+    glGenBuffers(1, &_exprSSBO);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, _exprSSBO);
+    glBufferData(GL_SHADER_STORAGE_BUFFER,
+                 static_cast<GLsizeiptr>(kMaxExpressionChannels * sizeof(float)),
+                 nullptr, GL_DYNAMIC_DRAW);
+    const uint32_t zero = 0;
+    glGenBuffers(1, &_basisRowSSBO);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, _basisRowSSBO);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(zero), &zero, GL_STATIC_DRAW);
+    glGenBuffers(1, &_basisEntrySSBO);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, _basisEntrySSBO);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(zero) * 2, &zero, GL_STATIC_DRAW);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+
     detectAndPublishDeviceProfile();
     _initialized = true;
+}
+
+void VROSplatRenderPass::setBasis(
+    std::shared_ptr<const std::vector<uint8_t>> bytes)
+{
+    std::lock_guard<std::mutex> lk(_basisMutex);
+    _pendingBasis = std::move(bytes);
+    _basisBound = false;
+}
+
+void VROSplatRenderPass::setExpression(const float *coeffs, size_t count) {
+    if (!coeffs || count == 0) return;
+    std::lock_guard<std::mutex> lk(_exprMutex);
+    _exprPendingCount =
+        static_cast<uint32_t>(std::min(count, kMaxExpressionChannels));
+    std::memcpy(_exprPending.data(), coeffs, _exprPendingCount * sizeof(float));
+    _exprDirty = true;
+}
+
+// Parse an SPD1 blob and upload the two basis SSBOs. Deferred while the
+// staged splat source hasn't landed (a basis bound to the wrong splat
+// order would deform random triangles of the head). Rejected loudly when
+// the counts disagree after the source is live.
+void VROSplatRenderPass::drainPendingBasis() {
+    std::shared_ptr<const std::vector<uint8_t>> bytes;
+    {
+        std::lock_guard<std::mutex> lk(_basisMutex);
+        if (!_pendingBasis) return;
+        if (_splatCount.load() <= 0) return;
+        bytes = std::move(_pendingBasis);
+        _pendingBasis.reset();
+    }
+    const uint8_t *d = bytes->data();
+    const size_t len = bytes->size();
+    auto u32 = [&](size_t off) {
+        uint32_t v;
+        std::memcpy(&v, d + off, sizeof(v));
+        return v;
+    };
+    const uint32_t n = len >= 20 ? u32(8) : 0;
+    const uint32_t ch = len >= 20 ? u32(12) : 0;
+    if (len < 20 || u32(0) != 0x31445053u /* 'SPD1' */ || u32(4) != 1 ||
+        ch == 0 || ch > kMaxExpressionChannels) {
+        pinfo("SplatPass: setBasis rejected — bad SPD1 header (len=%zu)", len);
+        return;
+    }
+    if (n != static_cast<uint32_t>(_splatCount.load())) {
+        pinfo("SplatPass: setBasis rejected — basis N=%u vs staged %d",
+              n, static_cast<int>(_splatCount.load()));
+        return;
+    }
+    const size_t rowsBytes = static_cast<size_t>(n + 1) * 4;
+    if (len < 20 + rowsBytes) {
+        pinfo("SplatPass: setBasis rejected — truncated rowStart");
+        return;
+    }
+    const uint32_t entryCount = u32(20 + n * 4);  // rowStart[n]
+    if (len < 20 + rowsBytes + static_cast<size_t>(entryCount) * 8) {
+        pinfo("SplatPass: setBasis rejected — truncated entries (%u)", entryCount);
+        return;
+    }
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, _basisRowSSBO);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, static_cast<GLsizeiptr>(rowsBytes),
+                 d + 16 + 4, GL_STATIC_DRAW);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, _basisEntrySSBO);
+    glBufferData(GL_SHADER_STORAGE_BUFFER,
+                 static_cast<GLsizeiptr>(entryCount) * 8,
+                 d + 20 + rowsBytes, GL_STATIC_DRAW);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+    _basisBound = true;
+    pinfo("SplatPass: basis bound — splats=%u channels=%u entries=%u", n, ch, entryCount);
 }
 
 namespace {
@@ -199,6 +291,10 @@ void VROSplatRenderPass::stagePendingSource(
             _sortedIndexPublish = _sortedIndexUpload;
             _publishReady = true;
         }
+        // A new source means a new unsorted window — re-arm the raster
+        // gate so nothing draws until the worker publishes fresh order.
+        _sortPublished.store(false);
+        _sortedDrawn.store(false);
         startSortWorker();
     }
     pinfo("SplatPass: stagePendingSource  bytes=%zu  splatCount=%d",
@@ -331,10 +427,13 @@ void VROSplatRenderPass::sortWorkerLoop() {
             outIndex[dst] = splatId;
         }
 
-        // Publish.
+        // Publish. Flagging inside the lock keeps the render thread's
+        // upload atomic with the "this order came from a real sort"
+        // fact — the raster gate opens on exactly that upload.
         {
             std::lock_guard<std::mutex> lk(_publishMutex);
             _sortedIndexPublish.swap(outIndex);
+            _sortPublished.store(true);
             _publishReady = true;
         }
         // Probe: confirm worker is running. First publish + every 60th
@@ -410,6 +509,10 @@ void VROSplatRenderPass::runRasterPass(VRORenderContext *context,
     if (!_programRaster) return;
     const GLuint count = static_cast<GLuint>(_splatCount.load());
     if (count == 0) return;
+    // Never draw unsorted — an identity-order splat set renders the
+    // inside-out "skeleton" users saw during staging. The loader (or
+    // plain scene) shows until the worker's first real sort is resident.
+    if (!_sortedDrawn.load()) return;
 
     const VROMatrix4f view = context->getViewMatrix();
     const VROMatrix4f proj = context->getProjectionMatrix();
@@ -419,11 +522,18 @@ void VROSplatRenderPass::runRasterPass(VRORenderContext *context,
     GLint locProj = glGetUniformLocation(_programRaster, "u_proj");
     glUniformMatrix4fv(locView, 1, GL_FALSE, view.getArray());
     glUniformMatrix4fv(locProj, 1, GL_FALSE, proj.getArray());
+    GLint locHasBasis = glGetUniformLocation(_programRaster, "u_hasBasis");
+    glUniform1ui(locHasBasis, _basisBound ? 1u : 0u);
 
     // Binding 0: decoded splats. Binding 1: sortedIndex (CPU 16-bit radix
     // sort on a worker thread; see sortWorkerLoop + render()).
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, _buffers->currentDecodedSplats());
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, _buffers->currentSortKeys());
+    // Bindings 2-4: expression deform (coefficients + CSR basis). Dummy
+    // 1-element buffers when no basis is bound — u_hasBasis gates reads.
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, _exprSSBO);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, _basisRowSSBO);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, _basisEntrySSBO);
 
     // Indirect draw args: {vertexCount=4, instanceCount=count, first=0, baseInstance=0}.
     // One TRIANGLE_STRIP per instance = one isolated quad per splat
@@ -493,6 +603,21 @@ void VROSplatRenderPass::render(std::shared_ptr<VROScene> scene,
 
     if (_splatCount.load() <= 0) return;
 
+    drainPendingBasis();
+
+    // Per-frame coefficient upload — 272B when a 68-channel rig is bound.
+    {
+        std::lock_guard<std::mutex> lk(_exprMutex);
+        if (_exprDirty) {
+            glBindBuffer(GL_SHADER_STORAGE_BUFFER, _exprSSBO);
+            glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0,
+                            static_cast<GLsizeiptr>(_exprPendingCount) * sizeof(float),
+                            _exprPending.data());
+            glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+            _exprDirty = false;
+        }
+    }
+
     // Decode runs at most once per frame (4D timestamp is per-frame, not
     // per-eye). The OpenXR backend calls us once per eye.
     const int frame = context->getFrame();
@@ -534,6 +659,7 @@ void VROSplatRenderPass::render(std::shared_ptr<VROScene> scene,
         if (_publishReady) {
             _sortedIndexUpload.swap(_sortedIndexPublish);
             _publishReady = false;
+            if (_sortPublished.load()) _sortedDrawn.store(true);
         }
     }
     if (!_sortedIndexUpload.empty()) {

@@ -11,6 +11,8 @@ export const REMOTE_MANIFEST_ENV = 'EXPO_PUBLIC_PERSONA_REMOTE_MANIFEST_URL';
 export const SELF_MANIFEST_ENV = 'EXPO_PUBLIC_PERSONA_SELF_MANIFEST_URL';
 export const SPLAT_URL_ENV = 'EXPO_PUBLIC_PERSONA_SPLAT_URL';
 export const SELF_SPLAT_URL_ENV = 'EXPO_PUBLIC_SELF_SPLAT_URL';
+export const BASIS_URL_ENV = 'EXPO_PUBLIC_PERSONA_BASIS_URL';
+export const SELF_BASIS_URL_ENV = 'EXPO_PUBLIC_SELF_BASIS_URL';
 export const GEMINI_TOKEN_ENV = 'EXPO_PUBLIC_GEMINI_TOKEN';
 export const GEMINI_MODEL_ENV = 'EXPO_PUBLIC_GEMINI_MODEL';
 export const GEMINI_VOICE_ENV = 'EXPO_PUBLIC_GEMINI_VOICE';
@@ -27,6 +29,10 @@ export interface PersonaEnv {
   splatUrl: string | null;
   /** .spz source for the local user's own persona; unset = no self avatar. */
   selfSplatUrl: string | null;
+  /** .spd deform basis for the remote persona; unset = static splat. */
+  basisUrl: string | null;
+  /** .spd deform basis for the self persona; unset = static splat. */
+  selfBasisUrl: string | null;
   /**
    * Gemini Live credential for the direct (no-relay) call path. When set it
    * wins over Fishjam and the session endpoint is skipped entirely.
@@ -63,6 +69,8 @@ export const PERSONA_ENV: PersonaEnv = {
   selfManifestUrl: url(process.env.EXPO_PUBLIC_PERSONA_SELF_MANIFEST_URL),
   splatUrl: fileUrl(process.env.EXPO_PUBLIC_PERSONA_SPLAT_URL),
   selfSplatUrl: fileUrl(process.env.EXPO_PUBLIC_SELF_SPLAT_URL),
+  basisUrl: fileUrl(process.env.EXPO_PUBLIC_PERSONA_BASIS_URL),
+  selfBasisUrl: fileUrl(process.env.EXPO_PUBLIC_SELF_BASIS_URL),
   geminiToken: nonEmpty(process.env.EXPO_PUBLIC_GEMINI_TOKEN),
   geminiModel: nonEmpty(process.env.EXPO_PUBLIC_GEMINI_MODEL),
   geminiVoice: nonEmpty(process.env.EXPO_PUBLIC_GEMINI_VOICE),

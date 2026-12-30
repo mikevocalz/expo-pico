@@ -1,19 +1,9 @@
 #version 310 es
 precision highp float;
 
-// Splat raster vertex stage — INSTANCED.
-//
-// Draw call: glDrawArraysIndirect(GL_TRIANGLE_STRIP) with args
-//   {count=4, instanceCount=splatCount, first=0, baseInstance=0}.
-//
-// Each instance is one splat. Each invocation is one quad corner.
-//   gl_VertexID  ∈ [0, 4)  → quad corner
+// Instanced draw: count=4, instanceCount=splatCount
+//   gl_VertexID  ∈ [0, 4) → quad corner
 //   gl_InstanceID ∈ [0, N) → splat index into decodedSplats[]
-//
-// Sort is intentionally absent here: premultiplied-alpha output blended
-// with glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA) is APPROXIMATELY
-// order-independent for small alphas, which is good enough for the
-// validation/smoke path. A real bitonic sort comes back in M3.5.
 
 struct Splat {
     vec4 position;
@@ -26,12 +16,48 @@ layout(std430, binding = 0) readonly buffer DecodedSplats {
     Splat splats[];
 };
 
+// CPU bucket-sort emits one uint per splat, back-to-front order.
+// gl_InstanceID indexes into this array; the value is the splat id
+// to read from DecodedSplats.
+layout(std430, binding = 1) readonly buffer SortedIndices {
+    uint sortedIndex[];
+};
+
+// Expression deform basis (SPD1). Per-splat CSR:
+//   basisRows[splatId .. splatId+1] ranges into basisEntries;
+//   each entry = uvec2 { x = channel | dx<<16, y = dy | dz<<16 }
+//   with deltas in metres / 4e-6 (i16). expr[] is channelCount floats.
+layout(std430, binding = 2) readonly buffer Expressions {
+    float expr[];
+};
+layout(std430, binding = 3) readonly buffer BasisRows {
+    uint basisRows[];
+};
+layout(std430, binding = 4) readonly buffer BasisEntries {
+    uvec2 basisEntries[];
+};
+
 uniform mat4 u_view;
 uniform mat4 u_proj;
+uniform uint u_hasBasis;
 
-out vec4  v_color;
-out vec2  v_uv;
-out vec3  v_conic;
+vec3 deformDelta(uint splatId) {
+    vec3 d = vec3(0.0);
+    uint lo = basisRows[splatId];
+    uint hi = basisRows[splatId + 1u];
+    for (uint j = lo; j < hi; ++j) {
+        uvec2 e = basisEntries[j];
+        float k = expr[int(e.x & 0xffffu)];
+        d += k * vec3(float(int(e.x) >> 16),
+                      float(int(e.y << 16) >> 16),
+                      float(int(e.y) >> 16));
+    }
+    return d * 4e-6;
+}
+
+out vec4 v_color;
+out vec2 v_uv;
+out vec3 v_conic;
 
 mat3 quatToMat3(vec4 q) {
     float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
@@ -59,14 +85,19 @@ mat3 projectionJacobian(vec3 viewPos, mat4 proj) {
 void main() {
     uint quadVert = uint(gl_VertexID);
     uint sid = uint(gl_InstanceID);
-    Splat s = splats[sid];
+    // sortedIndex maps from draw-order index (back-to-front) to splat id.
+    uint splatId = sortedIndex[sid];
+    Splat s = splats[splatId];
 
     v_color = s.color;
 
-    vec4 viewPos4 = u_view * vec4(s.position.xyz, 1.0);
+    vec3 worldPos = u_hasBasis != 0u
+        ? s.position.xyz + deformDelta(splatId)
+        : s.position.xyz;
+    vec4 viewPos4 = u_view * vec4(worldPos, 1.0);
     vec3 viewPos  = viewPos4.xyz;
 
-    // Cull behind-camera splats (OpenGL +z forward → in-view has z < 0).
+    // Cull behind-camera splats (OpenGL convention: in-view z < 0).
     if (viewPos.z >= 0.0) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         v_uv = vec2(0.0);
@@ -89,8 +120,8 @@ void main() {
     mat3 T = J * W;
     mat3 cov2D3 = T * cov3D * transpose(T);
     mat2 cov2D = mat2(cov2D3[0].xy, cov2D3[1].xy);
-    cov2D[0][0] += 0.00000025;   // NDC-scale low-pass AA: ~0.55px sigma
-    cov2D[1][1] += 0.00000025;   // (0.3 px^2 variance at 2160px across NDC 2)
+    cov2D[0][0] += 0.00000025;
+    cov2D[1][1] += 0.00000025;
 
     float det = cov2D[0][0] * cov2D[1][1] - cov2D[0][1] * cov2D[1][0];
     if (det <= 0.0) {
@@ -106,14 +137,26 @@ void main() {
 
     float mid = 0.5 * (cov2D[0][0] + cov2D[1][1]);
     float lambda = mid + sqrt(max(0.000001, mid * mid - det));
-    float radius = ceil(3.0 * sqrt(lambda));
+    float radius = 3.0 * sqrt(lambda);
+
+    // SAFETY CAP: discard pathologically oversized splats so a broken
+    // quat/scale decode can't pin the GPU through full-screen overdraw.
+    // Real splats from a well-encoded SPZ are ~0.001..0.05 NDC; the
+    // synthetic grid uses radii up to ~0.5 NDC. Keep the cap loose
+    // until the decoder matches the on-disk encoding precisely.
+    if (radius > 0.5) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        v_uv = vec2(0.0);
+        v_conic = vec3(0.0);
+        return;
+    }
 
     vec4 clipCenter = u_proj * viewPos4;
     vec2 corner = vec2(((quadVert & 1u) != 0u) ? 1.0 : -1.0,
                        ((quadVert & 2u) != 0u) ? 1.0 : -1.0);
     vec2 ndcOffset = corner * radius;
 
-    // Multiply by w so the post-divide quad ends up the right size.
+    // Multiply offset by w so the post-perspective-divide size is right.
     gl_Position = vec4(clipCenter.xy + ndcOffset * clipCenter.w,
                        clipCenter.zw);
     v_uv = ndcOffset;

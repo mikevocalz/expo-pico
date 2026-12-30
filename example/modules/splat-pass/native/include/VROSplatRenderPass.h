@@ -86,6 +86,22 @@ public:
     void stagePendingSource(std::shared_ptr<const std::vector<uint8_t>> bytes,
                             GLsizei splatCount);
 
+    // Expression-deform surface (SPD1 per-splat sparse basis). setBasis
+    // stages the packed basis for GPU upload on a later render() — it is
+    // deferred (not rejected) if it arrives before the source drains.
+    // setExpression copies up to kMaxExpressionChannels coefficients for
+    // the per-frame SSBO upload. Both callable from any thread.
+    void setBasis(std::shared_ptr<const std::vector<uint8_t>> bytes);
+    void setExpression(const float *coeffs, size_t count);
+
+    // True once a worker-published (non-identity) sortedIndex is resident
+    // in the sort SSBO. The raster stage gates on it — an unsorted draw
+    // never reaches the lens. JS reads this to drop the loader at the
+    // moment the persona actually appears correctly.
+    bool isSortedDrawn() const { return _sortedDrawn.load(); }
+
+    static constexpr size_t kMaxExpressionChannels = 256;
+
     // Set once on first lazyInit() from glGetString(GL_RENDERER).
     // Readable from any thread without a lock — fed back to JS via the
     // JNI deviceProfile() accessor.
@@ -100,6 +116,7 @@ private:
     void runDecodePass(VRORenderContext *context);
     void runSortPass(VRORenderContext *context);
     void runRasterPass(VRORenderContext *context, VRORenderPassInputOutput &inputs);
+    void drainPendingBasis();
 
     // CPU bucket-sort worker — same algorithm as three.js mkkellogg /
     // SparkJS, but on a dedicated thread so the GL thread never blocks.
@@ -127,6 +144,22 @@ private:
     GLuint _emptyVAO = 0;
 
     GLuint _placeholderTexture = 0;
+
+    // ── Expression deform (SPD1) ────────────────────────────────────
+    // Pending basis staged off-thread; parsed + uploaded on render().
+    // _exprSSBO holds kMaxExpressionChannels floats; _basisRow/_basisEntry
+    // start as 1-element dummies so shader bindings 3/4 are always valid.
+    std::mutex _basisMutex;
+    std::shared_ptr<const std::vector<uint8_t>> _pendingBasis;
+    bool _basisBound = false;
+    GLuint _exprSSBO = 0;
+    GLuint _basisRowSSBO = 0;
+    GLuint _basisEntrySSBO = 0;
+
+    std::mutex _exprMutex;
+    std::array<float, kMaxExpressionChannels> _exprPending {};
+    uint32_t _exprPendingCount = 0;
+    bool _exprDirty = false;
 
     // Track the last frame we decoded so the second eye in the same
     // frame reuses the result. VRORenderContext::getFrame() is the
@@ -162,6 +195,12 @@ private:
     std::mutex              _publishMutex;
     std::vector<uint32_t>   _sortedIndexPublish;
     bool                    _publishReady = false;
+    // Set by the worker inside the publish lock on its first REAL radix
+    // sort (the identity seed in stagePendingSource doesn't count), and
+    // by the render thread when that sorted order is uploaded. Both
+    // reset when a new source stages.
+    std::atomic<bool>       _sortPublished { false };
+    std::atomic<bool>       _sortedDrawn { false };
 
     // Render-thread scratch — refilled from _sortedIndexPublish under the
     // publish lock, then uploaded to the SSBO without the lock held.

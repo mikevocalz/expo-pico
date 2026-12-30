@@ -38,6 +38,24 @@ export interface NativeSplatPassModule {
   /** Detach and free. Idempotent. */
   unregisterPass(id: string): Promise<void>;
 
+  /**
+   * Bind an SPD1 expression-deform basis (URI fetch happens natively).
+   * Absent on pre-deform builds — callers must feature-check.
+   */
+  bindBasis?(id: string, uri: string): Promise<void>;
+
+  /**
+   * One frame of expression coefficients, rig order, ≤256 floats.
+   * No-op on pre-deform builds.
+   */
+  setExpression?(id: string, coeffs: number[] | Float32Array): void;
+
+  /**
+   * True once a worker-sorted draw order is resident on the GPU — the
+   * pass draws correctly ordered splats. Absent on pre-sort-gate builds.
+   */
+  isSplatSorted?(id: string): boolean;
+
   /** Read the live splat count for a registered pass. */
   splatCount(id: string): number;
 

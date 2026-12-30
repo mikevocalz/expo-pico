@@ -21,8 +21,10 @@
 
 import { Asset } from 'expo-asset';
 import {
+  bindSplatBasis,
   isNativeSplatPassAvailable,
   registerSplatPass,
+  splatPassSorted,
   type SplatPassHandle,
 } from '@viro-external/splat-pass';
 
@@ -64,6 +66,25 @@ export async function resolveSplatSourceUri(
 
 const livePasses = new Map<string, SplatPassHandle>();
 
+/** Native pass id for a live pass ('remote' | 'self'); null when absent. */
+export function liveSplatPassId(id: 'remote' | 'self'): string | null {
+  return livePasses.get(id)?.id ?? null;
+}
+
+// Basis binds are tracked so the world-settle gate can await them — a
+// greeting must not start while the face rig is still fetching.
+const basisBinds = new Map<string, Promise<void>>();
+
+const bindBasisIfAny = (handle: SplatPassHandle, basisUri: string | null): void => {
+  if (!basisUri) return;
+  basisBinds.set(
+    handle.id,
+    bindSplatBasis(handle.id, basisUri)
+      .then(() => {})
+      .catch(() => {})
+  );
+};
+
 /** A hung source fetch must not stall settle/reveal forever. */
 const REGISTER_TIMEOUT_MS = 20000;
 
@@ -82,6 +103,35 @@ export function markSplatSettled(): void {
   settled = true;
   for (const resolve of settleWaiters) resolve();
   settleWaiters = [];
+}
+
+/**
+ * Await the moment the world is actually drawn: every live pass has a
+ * worker-sorted order resident on the GPU (the native raster gate keeps
+ * it undrawn before that) and every configured deform basis has bound.
+ * `splatPassSorted` returning null means a pre-sort-gate build — treat
+ * as ready (that build draws identity-order regardless). Bounded so a
+ * wedged sort or fetch can't trap the loader.
+ */
+const SORTED_POLL_MS = 100;
+const WORLD_DRAWN_CAP_MS = 20000;
+
+export async function awaitWorldDrawn(): Promise<void> {
+  const deadline = Date.now() + WORLD_DRAWN_CAP_MS;
+  const pending = new Map([...livePasses.entries()].map(([k, h]) => [k, h.id]));
+  while (pending.size > 0 && Date.now() < deadline) {
+    for (const [key, passId] of [...pending]) {
+      if (splatPassSorted(passId) !== false) pending.delete(key);
+    }
+    if (pending.size > 0) await new Promise((r) => setTimeout(r, SORTED_POLL_MS));
+  }
+  const left = deadline - Date.now();
+  if (left > 0) {
+    await Promise.race([
+      Promise.all([...basisBinds.values()]),
+      new Promise((r) => setTimeout(r, left)),
+    ]);
+  }
 }
 
 async function attachOne(
@@ -129,7 +179,12 @@ export async function attachPersonaSplat(
     deps.loadBundledUri ?? bundledAssetUri,
     deps.splatUrl === undefined ? PERSONA_ENV.splatUrl : deps.splatUrl
   );
-  return attachOne('remote', uri, 'no splat URI (env or bundled asset)', { navTag, register });
+  const result = await attachOne('remote', uri, 'no splat URI (env or bundled asset)', {
+    navTag,
+    register,
+  });
+  if (result.status === 'live') bindBasisIfAny(result.handle, PERSONA_ENV.basisUrl);
+  return result;
 }
 
 /**
@@ -147,15 +202,18 @@ export async function attachSelfSplat(
   if (navTag == null) return { status: 'unavailable', detail: 'scene navigator tag unset' };
 
   const uri = deps.splatUrl === undefined ? PERSONA_ENV.selfSplatUrl : deps.splatUrl;
-  return attachOne('self', uri, 'no self splat URI (EXPO_PUBLIC_SELF_SPLAT_URL)', {
+  const result = await attachOne('self', uri, 'no self splat URI (EXPO_PUBLIC_SELF_SPLAT_URL)', {
     navTag,
     register,
   });
+  if (result.status === 'live') bindBasisIfAny(result.handle, PERSONA_ENV.selfBasisUrl);
+  return result;
 }
 
 export async function detachPersonaSplat(): Promise<void> {
   settled = false;
   const handles = [...livePasses.values()];
   livePasses.clear();
+  basisBinds.clear();
   for (const handle of handles) await handle.release();
 }
