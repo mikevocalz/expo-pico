@@ -1,0 +1,26 @@
+{
+  "name": "@viro-external/splat-pass",
+  "version": "0.2.0",
+  "description": "Native 3DGS render-pass stage for ViroCore. GPU-decode + sort + raster, inserted in VROChoreographer after opaque geometry, depth-test on, depth-write off.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "src",
+    "config",
+    "doc",
+    "shaders",
+    "native"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "peerDependencies": {
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0 || >=3.6.0-moyo.0 <4.0.0",
+    "react": ">=19.3.0 <20.0.0",
+    "react-native": ">=0.88.0 <0.90.0",
+    "react-native-viro-mux": "*",
+    "zustand": "^5.0.15"
+  },
+  "sideEffects": false
+}

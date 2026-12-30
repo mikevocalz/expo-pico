@@ -128,6 +128,43 @@ and expire — mint per deploy or use a standard AI Studio key. See
   marker for your own persona (splat pixels pending the same bridge
   workstream as hers).
 
+## Splat rendering (out of the box)
+
+Her visible body is a Gaussian splat rendered by the vendored
+`@viro-external/splat-pass` (`example/modules/splat-pass`) — a native
+`VROSplatRenderPass` inserted into `VROChoreographer` via
+`setCustomPostOpaquePass()` (after opaque geometry, before post-process,
+per eye; GPU compute decode + bitonic sort). Wiring:
+
+- The `splat-pass` config plugin (auto-applied from `example/app.config.ts`)
+  writes `android/app/src/main/jni/CMakeLists.txt` — RN `appmodules` +
+  `@viro-external/render-passes` (the choreographer-slot multiplex) +
+  `splat-pass` via `add_subdirectory` — injects the
+  `externalNativeBuild` + `-DVIROCORE_*` block into `app/build.gradle`,
+  and extracts `libviro_renderer.so` from the installed react-viro AAR
+  for linking. It needs a virocore checkout for headers (default
+  `../../virocore`, override with `virocoreRoot` or `VIROCORE_ROOT`) and
+  **no-ops when absent**, so CI and header-less machines build an APK
+  where the pass reports `unavailable` and the placeholder anchor shows.
+- The published `@reactvision/react-viro` 3.6.0 AAR predates the
+  `ViroSplatPass` Java module — a locally rebuilt `react_viro` +
+  `viro_renderer` AAR (viro main) is required for the pass to attach;
+  without it the JS falls back gracefully.
+- Source: `EXPO_PUBLIC_PERSONA_SPLAT_URL` (http(s):// or file://)
+  overrides the bundled `assets/persona/persona.spz` — a deterministic
+  placeholder bust (37k splats, `scripts/gen-persona-spz.mjs`) copied to
+  `file://` through expo-asset, so splats render with no server or
+  manifest.
+- Attach path: `VrSceneRoot` captures the navigator's
+  `VRT3DSceneNavigator` tag (`navigator._component` + `findNodeHandle`)
+  into `sceneNav.ts`; `PersonaCallScene` calls `attachPersonaSplat`,
+  retrying while the choreographer is still being built (transient
+  "renderer has no choreographer"), and releases on unmount.
+- The pass renders authored world coordinates — it has no transform —
+  so the .spz is authored at the persona anchor `[0, ~1.0–1.5, -1.5]`.
+  Dragging the anchor moves the plate and hit volume but not her body;
+  a movable splat needs a transform on the pass (viro-external follow-up).
+
 ## Audio and lip sync
 
 - One media clock: chunks queue on the audio context clock through a
@@ -144,11 +181,13 @@ and expire — mint per deploy or use a standard AI Studio key. See
 
 ## Known limitations (honest list)
 
-- **No stereoscopic splat pixels yet.** `VROSpatialAvatarPass` landed in
-  virocore (#137) but `viro_bridge` has no JS/native surface for it — a
-  viro bridge PR is required before the persona renders as true in-world
-  splats. The presence anchor is a placeholder for the anchor point, not
-  for the person.
+- **Static splats only.** `registerSplatPass` renders a .spz at authored
+  world coordinates — no transform (the bust doesn't follow a dragged
+  anchor) and no temporal/4D playback. The animated GaussianExpo rig is
+  the follow-up path for a talking, movable persona.
+- **Requires the rebuilt react-viro AAR.** npm 3.6.0 predates the
+  `ViroSplatPass` module; without a locally built AAR the scene shows
+  the placeholder anchor (verified fallback, not a crash).
 - **The remote asset is pending**; `checkPersonaManifest` validates what
   the contract needs, `PersonaAnimator` is bound to the fixture.
 - **Speech animation is energy-driven**, not phoneme/viseme inference;

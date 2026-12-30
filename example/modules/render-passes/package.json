@@ -1,0 +1,28 @@
+{
+  "name": "@viro-external/render-passes",
+  "version": "0.2.0",
+  "description": "Multiplex layer for VROChoreographer::setCustomPostOpaquePass. Hosts orb + splat + future custom passes as ordered children of a single VRORenderPass, since the choreographer slot is single.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "src",
+    "config",
+    "doc",
+    "android",
+    "native",
+    "expo-module.config.json"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0 || >=3.6.0-moyo.0 <4.0.0",
+    "@viro-external/splat-pass": "*",
+    "expo": ">=58.0.0 <60.0.0",
+    "expo-modules-core": ">=58.0.0 <60.0.0",
+    "react": ">=19.3.0 <20.0.0",
+    "react-native": ">=0.88.0 <0.90.0",
+    "zustand": "^5.0.15"
+  },
+  "sideEffects": false
+}

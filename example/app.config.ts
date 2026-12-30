@@ -242,6 +242,13 @@ export default ({ config }: ConfigContext): ExpoConfig & { newArchEnabled: boole
         questExcludeDependencies: ['com.google.android.gms:play-services-location'],
       },
     ],
+    // Gaussian-splat render pass for the persona-call scene. Builds
+    // libsplat_pass.so + libviro_external_render_passes.so through the host
+    // app's CMake and hooks VROChoreographer::setCustomPostOpaquePass().
+    // No-op when virocore headers are absent (CI / machines without a
+    // virocore checkout); the JS layer reports unavailable and the persona
+    // falls back to its placeholder anchor.
+    '@viro-external/splat-pass',
     // Keeps one launcher tile, marks Viro's VRActivity for
     // enterImmersiveScene() and builds the pico flavor with or without an app
     // ID. The feature plugins below only add pico-flavor permissions; their

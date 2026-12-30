@@ -4,14 +4,12 @@
  * A Vision Pro-style spatial call: the remote persona is world-anchored
  * ahead of the viewer, dragged with gaze + pinch inside comfortable
  * limits, and voiced through a spatial emitter parked at her mouth. Her
- * final GaussianExpo asset is still being produced — until it lands, the
- * scene shows an honest presence anchor (a position marker, never a
- * substitute character) and runs the full call + animation contract
- * against the nonvisual fixture.
- *
- * Stereoscopic splat pixels need the Viro spatial avatar pass bridged to
- * JS/native (virocore#137 native side exists; no bridge surface yet) —
- * docs/EXPERIENCE-04-SPATIAL-PERSONA-CALL.md tracks that workstream.
+ * visible body is a Gaussian splat rendered by `@viro-external/splat-pass`
+ * through the choreographer's post-opaque slot — the bundled bust SPZ
+ * shows out of the box, `EXPO_PUBLIC_PERSONA_SPLAT_URL` overrides it
+ * with a real capture, and when the native bridge is absent the scene
+ * falls back to an honest presence anchor (a position marker, never a
+ * substitute character).
  */
 
 import React, { useEffect } from 'react';
@@ -25,6 +23,7 @@ import { At, ScenesButton } from '../showcase/parts';
 import { CallPlate } from './callPlate';
 import { selfPreviewPose, type Vec3 } from './layout';
 import { usePersonaCall } from './personaCall.store';
+import { attachPersonaSplat, detachPersonaSplat } from './personaSplat';
 import { headBus } from './tracking';
 
 const CHROME_IDLE_MS = 6000;
@@ -128,6 +127,37 @@ export default function PersonaCallScene(): React.JSX.Element {
     };
   }, []);
 
+  // Her splat body: register the render pass against this activity's
+  // navigator and release it on exit. The scene mounts before the OpenXR
+  // renderer has built its choreographer — "renderer has no choreographer"
+  // is the transient case, so retry on a fixed cadence until the pass is
+  // live or the attempt window closes. An absent bridge only annotates
+  // the plate — the placeholder anchor keeps marking her spot.
+  useEffect(() => {
+    let live = true;
+    let timer = 0;
+    let attempts = 0;
+    const tryAttach = () => {
+      void attachPersonaSplat().then((r) => {
+        if (!live) return;
+        const transient = r.status === 'failed' && /choreographer/i.test(r.detail);
+        if (transient && attempts++ < 20) {
+          timer = setTimeout(tryAttach, 750);
+          return;
+        }
+        usePersonaCall
+          .getState()
+          .reportSplatPass(r.status === 'live', r.status === 'live' ? 'splat pass' : r.detail);
+      });
+    };
+    tryAttach();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+      void detachPersonaSplat();
+    };
+  }, []);
+
   // Per-frame seam: listener/emitter poses + speech-driven animation.
   useEffect(() => {
     let live = true;
@@ -158,7 +188,9 @@ export default function PersonaCallScene(): React.JSX.Element {
       <ViroNode position={persona.position} rotation={[0, persona.yaw, 0]}>
         <PresenceAnchor />
         {chrome ? (
-          <ViroNode position={[0, -0.62, 0]}>
+          // +z pulls the plate toward the viewer so her splat bust (an
+          // ellipsoid roughly 20 cm deep at this anchor) doesn't cover it.
+          <ViroNode position={[0, -0.62, 0.28]}>
             <CallPlate distance={1.5} />
           </ViroNode>
         ) : null}

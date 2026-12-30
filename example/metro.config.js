@@ -8,9 +8,10 @@ const config = getDefaultConfig(__dirname);
 // but Metro has to recognize the extension as an asset first or it tries to
 // parse the binary as JavaScript.
 const MODEL_EXTS = ['glb', 'gltf', 'obj', 'mtl', 'vrx', 'hdr'];
-// .riv files are read from disk by the viro-rive module.
+// .riv files are read from disk by the viro-rive module; .spz Gaussian
+// splats are read by the splat-pass fetcher through a file:// URI.
 config.resolver.assetExts = [
-  ...new Set([...(config.resolver.assetExts ?? []), ...MODEL_EXTS, 'riv']),
+  ...new Set([...(config.resolver.assetExts ?? []), ...MODEL_EXTS, 'riv', 'spz']),
 ];
 
 // Monorepo workspaces: tell Metro to watch the workspace root so symlinked

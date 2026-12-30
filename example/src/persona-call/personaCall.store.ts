@@ -126,6 +126,13 @@ interface PersonaCallState {
     fetchManifest?: ManifestFetch
   ) => Promise<void>;
   reportRemoteManifest: (manifest: unknown) => void;
+  /**
+   * The splat render pass is her visible body once registered — a live
+   * pass means "Avatar live" and the placeholder markers hide, whether
+   * or not a manifest URL is configured. A failure only annotates the
+   * plate; the manifest verdict stays authoritative when it exists.
+   */
+  reportSplatPass: (live: boolean, detail: string | null) => void;
 }
 
 export type ManifestFetch = (url: string) => Promise<unknown>;
@@ -341,6 +348,14 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       check.ok
         ? { remoteAsset: 'loaded', remoteAssetDetail: null }
         : { remoteAsset: 'invalid', remoteAssetDetail: check.error }
+    );
+  },
+
+  reportSplatPass(live, detail) {
+    set(
+      live
+        ? { remoteAsset: 'loaded', remoteAssetDetail: detail }
+        : { remoteAssetDetail: detail }
     );
   },
 }));

@@ -16,6 +16,8 @@
     "packages/expo-pico-leaderboards",
     "packages/expo-pico-app-kit",
     "packages/expo-pico-template",
+    "example/modules/render-passes",
+    "example/modules/splat-pass",
     "example/modules/viro-rive",
     "example"
   ],
