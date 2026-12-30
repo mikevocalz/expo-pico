@@ -96,13 +96,25 @@ interface ShowcaseState {
   setViewMenu: (viewMenu: boolean) => void;
 }
 
+const SCENE_IDS: readonly SceneId[] = ['studio', 'panorama', 'screen', 'persona-call'];
+
+/**
+ * Dev hook: `EXPO_PUBLIC_XR_START_SCENE=<scene>` boots the immersive activity
+ * straight into a scene, skipping the selector — how an emulator without
+ * controller input reaches a scene at all. Anything else opens the selector.
+ */
+function startDestination(): Destination {
+  const requested = process.env.EXPO_PUBLIC_XR_START_SCENE;
+  return SCENE_IDS.includes(requested as SceneId) ? (requested as SceneId) : 'selector';
+}
+
 /**
  * State for the scene selector and the three scenes. It outlives each scene,
  * so going back to one restores its layout and playback position. The 2D panel
  * and the immersive activity share one JS runtime and so share this store.
  */
 export const useShowcase = create<ShowcaseState>((set) => ({
-  destination: 'selector',
+  destination: startDestination(),
   ready: false,
   riveLoader: false,
   chrome: true,

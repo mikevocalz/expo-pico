@@ -1,5 +1,5 @@
 import React from 'react';
-import { ViroAnimatedImage, ViroQuad } from '@reactvision/react-viro';
+import { ViroImage, ViroQuad } from '@reactvision/react-viro';
 
 import { EYE_Y, onArc, type Vec3 } from './layout';
 import { At, Label } from './parts';
@@ -18,8 +18,10 @@ const LABELS: Record<SceneId, string> = {
 
 /**
  * Suspense fallback for a scene, kept up until the scene reports it is ready.
- * Rive draws it live (`riveLoader.ts`). The GIF, rendered from the same file,
- * stands in until that is ready and where it cannot run.
+ * Rive draws it live (`riveLoader.ts`). A still of the same file stands in
+ * until that is ready and where it cannot run — not the GIF itself:
+ * ViroAnimatedImage's async AnimatedTexture load null-derefs in
+ * onSourceLoaded when the node unmounts mid-load (virocore).
  */
 export function SceneLoader({ scene }: { scene: SceneId }): React.JSX.Element {
   const live = useShowcase((s) => s.riveLoader);
@@ -35,9 +37,8 @@ export function SceneLoader({ scene }: { scene: SceneId }): React.JSX.Element {
           renderingOrder={2}
         />
       ) : (
-        <ViroAnimatedImage
-          source={require('../../assets/showcase/loader.gif')}
-          loop
+        <ViroImage
+          source={require('../../assets/showcase/loader-still.png')}
           position={ART}
           width={0.6}
           height={0.6}
