@@ -115,7 +115,25 @@ interface PersonaCallState {
   setDebug: (debug: boolean) => void;
   /** Per-frame hook the scene calls: drives the remote animation seam. */
   driveFrame: () => void;
+  /**
+   * Fetches and validates the remote persona manifest so the asset
+   * verdict lands during the scene's loader window — the scene gates
+   * `setReady` on it. No-op without a configured manifest URL or once
+   * a verdict already exists.
+   */
+  preloadRemoteAsset: (
+    manifestUrl?: string | null,
+    fetchManifest?: ManifestFetch
+  ) => Promise<void>;
   reportRemoteManifest: (manifest: unknown) => void;
+}
+
+export type ManifestFetch = (url: string) => Promise<unknown>;
+
+async function defaultManifestFetch(url: string): Promise<unknown> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`manifest fetch failed: HTTP ${res.status}`);
+  return res.json();
 }
 
 let rt: Runtime | null = null;
@@ -300,6 +318,21 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     const speaking = isSpeaking(speech);
     if (speaking !== get().remoteSpeaking)
       set({ remoteSpeaking: speaking, ai: speaking ? 'speaking' : 'listening' });
+  },
+
+  async preloadRemoteAsset(
+    manifestUrl = PERSONA_ENV.remoteManifestUrl,
+    fetchManifest = defaultManifestFetch
+  ) {
+    if (!manifestUrl || get().remoteAsset !== 'missing') return;
+    try {
+      get().reportRemoteManifest(await fetchManifest(manifestUrl));
+    } catch (e) {
+      set({
+        remoteAsset: 'invalid',
+        remoteAssetDetail: e instanceof Error ? e.message : 'manifest fetch failed',
+      });
+    }
   },
 
   reportRemoteManifest(manifest) {

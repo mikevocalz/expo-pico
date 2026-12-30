@@ -182,3 +182,36 @@ it('accepts a valid manifest, rejects a broken one, keeps missing otherwise', ()
 it('endCall with nothing running is safe', async () => {
   await expect(state().endCall()).resolves.toBeUndefined();
 });
+
+it('preloads the remote manifest into a loaded verdict', async () => {
+  const fetchManifest = jest.fn(async () => ({
+    version: 1,
+    format: 'ply',
+    splatCount: 50000,
+    splats: { bytes: 100, sha256: 'a'.repeat(64) },
+    rig: { bytes: 100, sha256: 'b'.repeat(64) },
+    alignment: { rotation: [0, 0, 0, 1] },
+    targets: { androidXR: {} },
+  }));
+  await state().preloadRemoteAsset('https://cdn.test/persona.json', fetchManifest);
+  expect(fetchManifest).toHaveBeenCalledWith('https://cdn.test/persona.json');
+  expect(state().remoteAsset).toBe('loaded');
+  // a settled verdict is not re-fetched
+  await state().preloadRemoteAsset('https://cdn.test/persona.json', fetchManifest);
+  expect(fetchManifest).toHaveBeenCalledTimes(1);
+});
+
+it('reports a failed manifest fetch instead of hanging', async () => {
+  await state().preloadRemoteAsset('https://cdn.test/down.json', async () => {
+    throw new Error('manifest fetch failed: HTTP 404');
+  });
+  expect(state().remoteAsset).toBe('invalid');
+  expect(state().remoteAssetDetail).toContain('HTTP 404');
+});
+
+it('stays missing without a manifest URL', async () => {
+  const fetchManifest = jest.fn();
+  await state().preloadRemoteAsset(null, fetchManifest);
+  expect(fetchManifest).not.toHaveBeenCalled();
+  expect(state().remoteAsset).toBe('missing');
+});

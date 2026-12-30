@@ -80,7 +80,7 @@ only, never keys.
 | Variable                                  | Purpose                                                                                                               |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `EXPO_PUBLIC_PERSONA_SESSION_URL`         | `POST {name}` → `{url, peerToken, control?, personaPeerId?}`. Unset → the call controls report "no session endpoint". |
-| `EXPO_PUBLIC_PERSONA_REMOTE_MANIFEST_URL` | Manifest JSON for her bundle, when it exists. The app validates before attempting a native load.                      |
+| `EXPO_PUBLIC_PERSONA_REMOTE_MANIFEST_URL` | Manifest JSON for her bundle, when it exists. Fetched + validated while the scene loader is up (`preloadRemoteAsset`), before the scene reports ready. |
 | `EXPO_PUBLIC_PERSONA_SELF_MANIFEST_URL`   | Same, for your own avatar (self-view / remote rendering).                                                             |
 
 ## Server contract

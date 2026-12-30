@@ -28,6 +28,8 @@ import { usePersonaCall } from './personaCall.store';
 import { headBus } from './tracking';
 
 const CHROME_IDLE_MS = 6000;
+/** Cap on holding the loader for the manifest — a manifest is small. */
+const ASSET_READY_WAIT_MS = 8000;
 
 ViroMaterials.createMaterials({
   personaAnchor: { lightingModel: 'Constant', diffuseColor: '#1D4A5E' },
@@ -103,10 +105,27 @@ export default function PersonaCallScene(): React.JSX.Element {
   const chrome = usePersonaCall((s) => s.chrome);
   const selfPreview = usePersonaCall((s) => s.selfPreview);
 
-  // Loader contract: the scene is ready as soon as it is mounted — the
-  // call itself is driven entirely by state after that.
+  // Loader contract: hold ready until the remote manifest's verdict is
+  // in — the avatar asset resolves while the loader is on screen instead
+  // of the scene arriving still awaiting it. Bounded so a dead manifest
+  // URL can't trap the loader; a late verdict still lands on the plate.
   useEffect(() => {
-    useShowcase.getState().setReady();
+    let live = true;
+    const ready = () => {
+      if (live) useShowcase.getState().setReady();
+    };
+    const cap = setTimeout(ready, ASSET_READY_WAIT_MS);
+    void usePersonaCall
+      .getState()
+      .preloadRemoteAsset()
+      .finally(() => {
+        clearTimeout(cap);
+        ready();
+      });
+    return () => {
+      live = false;
+      clearTimeout(cap);
+    };
   }, []);
 
   // Per-frame seam: listener/emitter poses + speech-driven animation.
