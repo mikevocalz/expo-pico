@@ -68,7 +68,7 @@ class SceneBoundary extends Component<{ children: React.ReactNode }, { failed: b
 function Opening({ id }: { id: SceneId }): React.JSX.Element {
   return (
     <>
-      <SceneLoader scene={id} />
+      <SceneLoader scene={id} cover={id === 'persona-call'} />
       <ScenesButton pose={onArc(0, 1.6, 0.72)} distance={1.6} />
     </>
   );

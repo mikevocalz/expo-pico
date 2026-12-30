@@ -14,6 +14,7 @@ export const SELF_SPLAT_URL_ENV = 'EXPO_PUBLIC_SELF_SPLAT_URL';
 export const GEMINI_TOKEN_ENV = 'EXPO_PUBLIC_GEMINI_TOKEN';
 export const GEMINI_MODEL_ENV = 'EXPO_PUBLIC_GEMINI_MODEL';
 export const GEMINI_VOICE_ENV = 'EXPO_PUBLIC_GEMINI_VOICE';
+export const AUTOSTART_ENV = 'EXPO_PUBLIC_PERSONA_AUTOSTART';
 
 export interface PersonaEnv {
   /** POST endpoint that returns a SessionTicket; unset = calls unavailable. */
@@ -35,6 +36,8 @@ export interface PersonaEnv {
   geminiToken: string | null;
   geminiModel: string | null;
   geminiVoice: string | null;
+  /** Dev-only: start the call automatically when the scene mounts. */
+  autostart: boolean;
 }
 
 const url = (v: string | undefined): string | null => {
@@ -63,4 +66,5 @@ export const PERSONA_ENV: PersonaEnv = {
   geminiToken: nonEmpty(process.env.EXPO_PUBLIC_GEMINI_TOKEN),
   geminiModel: nonEmpty(process.env.EXPO_PUBLIC_GEMINI_MODEL),
   geminiVoice: nonEmpty(process.env.EXPO_PUBLIC_GEMINI_VOICE),
+  autostart: process.env.EXPO_PUBLIC_PERSONA_AUTOSTART === '1',
 };

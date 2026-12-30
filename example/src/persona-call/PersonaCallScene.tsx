@@ -21,14 +21,30 @@ import { onArc } from '../showcase/layout';
 import { At, ScenesButton } from '../showcase/parts';
 
 import { CallPlate } from './callPlate';
+import { PERSONA_ENV } from './env';
 import { selfPreviewPose, type Vec3 } from './layout';
 import { usePersonaCall } from './personaCall.store';
-import { attachPersonaSplat, attachSelfSplat, detachPersonaSplat } from './personaSplat';
+import {
+  attachPersonaSplat,
+  attachSelfSplat,
+  detachPersonaSplat,
+  markSplatSettled,
+  whenSplatSettled,
+} from './personaSplat';
 import { headBus } from './tracking';
 
 const CHROME_IDLE_MS = 6000;
-/** Cap on holding the loader for the manifest — a manifest is small. */
-const ASSET_READY_WAIT_MS = 8000;
+/** Cap on holding the loader for manifest verdict + splat staging. */
+const ASSET_READY_WAIT_MS = 20000;
+/**
+ * Registration-settled is not render-settled: the sort worker publishes
+ * the first depth order at 5-15 Hz, and until it lands the splat draws
+ * unsorted — the inside-out skull the user sees. Hold the reveal past it.
+ */
+const SORT_SETTLE_MS = 2500;
+/** Autostart retries: a transient ws error shouldn't kill the demo. */
+const AUTOSTART_TRIES = 4;
+const AUTOSTART_RETRY_MS = 3000;
 
 ViroMaterials.createMaterials({
   personaAnchor: { lightingModel: 'Constant', diffuseColor: '#1D4A5E' },
@@ -103,28 +119,61 @@ export default function PersonaCallScene(): React.JSX.Element {
   const persona = usePersonaCall((s) => s.persona);
   const chrome = usePersonaCall((s) => s.chrome);
   const selfPreview = usePersonaCall((s) => s.selfPreview);
+  const attachPulse = usePersonaCall((s) => s.attachPulse);
 
-  // Loader contract: hold ready until the remote manifest's verdict is
-  // in — the avatar asset resolves while the loader is on screen instead
-  // of the scene arriving still awaiting it. Bounded so a dead manifest
-  // URL can't trap the loader; a late verdict still lands on the plate.
+  // Loader contract: hold the spinner until the world is genuinely up —
+  // the remote manifest's verdict AND both splat passes settled (live or
+  // terminally failed) — so nobody lands in an empty scene. Bounded so a
+  // dead manifest or absent bridge can't trap the loader; late verdicts
+  // still land on the plate.
   useEffect(() => {
     let live = true;
     const ready = () => {
       if (live) useShowcase.getState().setReady();
     };
     const cap = setTimeout(ready, ASSET_READY_WAIT_MS);
-    void usePersonaCall
-      .getState()
-      .preloadRemoteAsset()
-      .finally(() => {
-        clearTimeout(cap);
-        ready();
-      });
+    void Promise.all([
+      usePersonaCall.getState().preloadRemoteAsset(),
+      whenSplatSettled().then(() => new Promise((r) => setTimeout(r, SORT_SETTLE_MS))),
+    ]).finally(() => {
+      clearTimeout(cap);
+      ready();
+    });
     return () => {
       live = false;
       clearTimeout(cap);
     };
+  }, []);
+
+  // Dev autostart: EXPO_PUBLIC_PERSONA_AUTOSTART=1 starts the call once
+  // the world is staged AND the first sort has landed — she greets a
+  // scene that's already there, not a void or a skeleton. Retries a
+  // failed join; a transient ws error shouldn't kill the demo.
+  useEffect(() => {
+    if (!PERSONA_ENV.autostart) return;
+    let live = true;
+    let timer = 0;
+    const tryStart = (left: number) => {
+      if (!live || left <= 0) return;
+      const s = usePersonaCall.getState();
+      if (s.phase === 'idle' || s.phase === 'ended' || s.phase === 'failed') {
+        void s.startCall().then(() => {
+          if (!live) return;
+          if (usePersonaCall.getState().phase === 'failed' && left > 1) {
+            timer = setTimeout(() => tryStart(left - 1), AUTOSTART_RETRY_MS);
+          }
+        });
+      }
+    };
+    void Promise.race([
+      whenSplatSettled().then(() => new Promise((r) => setTimeout(r, SORT_SETTLE_MS))),
+      new Promise((r) => setTimeout(r, ASSET_READY_WAIT_MS)),
+    ]).then(() => tryStart(AUTOSTART_TRIES));
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Her splat body: register the render pass against this activity's
@@ -137,11 +186,20 @@ export default function PersonaCallScene(): React.JSX.Element {
     let live = true;
     let timer = 0;
     let attempts = 0;
+    // Keep UI batches flowing while registerPass's addUIBlock waits to
+    // execute — a starved queue means the second pass never attaches.
+    const pulse = setInterval(() => usePersonaCall.getState().pulseAttach(), 100);
     const tryAttach = () => {
-      void Promise.all([attachPersonaSplat(), attachSelfSplat()]).then(([remote, self]) => {
+      // Sequential: concurrent registerPass calls race the native fetch
+      // worker — the second can wedge before its request leaves.
+      void (async () => {
+        const remote = await attachPersonaSplat();
+        const self = await attachSelfSplat();
+        return [remote, self] as const;
+      })().then(([remote, self]) => {
         if (!live) return;
         const transient = [remote, self].some(
-          (r) => r.status === 'failed' && /choreographer/i.test(r.detail)
+          (r) => r.status === 'failed' && /choreographer|timed out/i.test(r.detail)
         );
         if (transient && attempts++ < 20) {
           timer = setTimeout(tryAttach, 750);
@@ -157,12 +215,15 @@ export default function PersonaCallScene(): React.JSX.Element {
               ? 'splat pass'
               : remote.detail;
         usePersonaCall.getState().reportSplatPass(remote.status === 'live', detail);
+        markSplatSettled();
+        clearInterval(pulse);
       });
     };
     tryAttach();
     return () => {
       live = false;
       clearTimeout(timer);
+      clearInterval(pulse);
       void detachPersonaSplat();
     };
   }, []);
@@ -194,6 +255,15 @@ export default function PersonaCallScene(): React.JSX.Element {
 
   return (
     <ViroNode>
+      {/* Attach-flush ticker: alternating width produces real mount items
+          so a queued addUIBlock (registerPass) can't starve. */}
+      <ViroQuad
+        position={[0, -4, 0]}
+        width={attachPulse % 2 === 0 ? 0.001 : 0.0011}
+        height={0.001}
+        materials={['showcaseHit']}
+        shadowCastingBitMask={0}
+      />
       <ViroNode position={persona.position} rotation={[0, persona.yaw, 0]}>
         <PresenceAnchor />
         {chrome ? (

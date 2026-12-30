@@ -64,6 +64,26 @@ export async function resolveSplatSourceUri(
 
 const livePasses = new Map<string, SplatPassHandle>();
 
+/** A hung source fetch must not stall settle/reveal forever. */
+const REGISTER_TIMEOUT_MS = 20000;
+
+// The scene's greeting/autostart must wait until the world is actually
+// staged — settled resolves once attach reaches a terminal state (live
+// or final failure), reset when the passes detach.
+let settled = false;
+let settleWaiters: Array<() => void> = [];
+
+export function whenSplatSettled(): Promise<void> {
+  if (settled) return Promise.resolve();
+  return new Promise((resolve) => settleWaiters.push(resolve));
+}
+
+export function markSplatSettled(): void {
+  settled = true;
+  for (const resolve of settleWaiters) resolve();
+  settleWaiters = [];
+}
+
 async function attachOne(
   id: string,
   uri: string | null,
@@ -74,11 +94,17 @@ async function attachOne(
   if (existing) return { status: 'live', handle: existing, uri: uri ?? '' };
   if (!uri) return { status: 'no-source', detail: noSourceDetail };
   try {
-    const handle = await opts.register({
-      sceneNavTag: opts.navTag,
-      source: { uri, format: 'spz' },
-      quality: { maxSplats: 1_000_000 },
-    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const handle = await Promise.race([
+      opts.register({
+        sceneNavTag: opts.navTag,
+        source: { uri, format: 'spz' },
+        quality: { maxSplats: 1_000_000 },
+      }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('register timed out')), REGISTER_TIMEOUT_MS);
+      }),
+    ]).finally(() => clearTimeout(timer));
     livePasses.set(id, handle);
     return { status: 'live', handle, uri };
   } catch (e) {
@@ -128,6 +154,7 @@ export async function attachSelfSplat(
 }
 
 export async function detachPersonaSplat(): Promise<void> {
+  settled = false;
   const handles = [...livePasses.values()];
   livePasses.clear();
   for (const handle of handles) await handle.release();

@@ -98,6 +98,13 @@ interface PersonaCallState {
   chrome: boolean;
   chromePokeAt: number;
   debug: boolean;
+  /**
+   * Fabric `addUIBlock` (splat-pass registerPass) only executes when a UI
+   * batch flushes — with nothing re-rendering, a queued block starves.
+   * The scene pulses this during attach so commits keep flowing.
+   */
+  attachPulse: number;
+  pulseAttach: () => void;
 
   startCall: (deps?: PersonaCallDeps) => Promise<void>;
   endCall: () => Promise<void>;
@@ -173,6 +180,8 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
   chrome: true,
   chromePokeAt: Date.now(),
   debug: false,
+  attachPulse: 0,
+  pulseAttach: () => set((s) => ({ attachPulse: s.attachPulse + 1 })),
 
   async startCall(deps = {}) {
     if (get().phase !== 'idle' && get().phase !== 'ended' && get().phase !== 'failed') return;

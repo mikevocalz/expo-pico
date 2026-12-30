@@ -13,6 +13,8 @@
  * expire; a standard AI Studio key works on either surface.
  */
 
+import { AudioManager, AudioRecorder } from 'react-native-audio-api';
+
 import type {
   CallEvents,
   CallSession,
@@ -72,6 +74,32 @@ export function base64ToBytes(b64: string): Uint8Array {
 
 /** Fresh, exactly-sized ArrayBuffer copy of a Uint8Array's view. */
 const toArrayBuffer = (u8: Uint8Array): ArrayBuffer => new Uint8Array(u8).buffer;
+
+/**
+ * UTF-8 decode without TextDecoder (absent on some Hermes builds). The
+ * Live API can answer with binary frames — on RN those arrive as
+ * Blob/ArrayBuffer, not strings.
+ */
+export function utf8Decode(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    const b = bytes[i];
+    if (b < 0x80) s += String.fromCharCode(b);
+    else if (b < 0xe0) s += String.fromCharCode(((b & 31) << 6) | (bytes[++i] & 63));
+    else if (b < 0xf0)
+      s += String.fromCharCode(((b & 15) << 12) | ((bytes[++i] & 63) << 6) | (bytes[++i] & 63));
+    else {
+      let cp =
+        ((b & 7) << 18) |
+        ((bytes[++i] & 63) << 12) |
+        ((bytes[++i] & 63) << 6) |
+        (bytes[++i] & 63);
+      cp -= 0x10000;
+      s += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 1023));
+    }
+  }
+  return s;
+}
 
 // ───────── PCM helpers (pure) ─────────
 
@@ -191,15 +219,33 @@ type AudioApiDriver = { AudioRecorder: any; AudioManager: any };
 
 let audioDriverCache: AudioApiDriver | null | undefined;
 function audioDriver(): AudioApiDriver | null {
-  if (audioDriverCache !== undefined) return audioDriverCache;
-  try {
-    // eslint-disable-next-line no-eval -- optional dep, see callTransport
-    const mod = (eval('require') as (id: string) => any)('react-native-audio-api');
-    audioDriverCache = { AudioRecorder: mod.AudioRecorder, AudioManager: mod.AudioManager };
-  } catch {
-    audioDriverCache = null;
+  if (audioDriverCache === undefined) {
+    audioDriverCache =
+      AudioRecorder && AudioManager ? { AudioRecorder, AudioManager } : null;
   }
   return audioDriverCache;
+}
+
+/**
+ * Ask for RECORD_AUDIO up front — at app start on the 2D panel, not
+ * mid-call — so the permission dialog never interrupts the moment the
+ * call connects. Never call this inside VRActivity: the grant dialog's
+ * underlying MainActivity resume trips VRActivity's mutual-exclusion
+ * finish() and tears down the scene.
+ */
+export function requestMicPermissionEarly(
+  deps: { driver?: () => AudioApiDriver | null } = {}
+): void {
+  const load = deps.driver ?? audioDriver;
+  void Promise.resolve()
+    .then(() => load()?.AudioManager?.checkRecordingPermissions?.())
+    .then((status) =>
+      status === 'Granted'
+        ? undefined
+        : load()?.AudioManager?.requestRecordingPermissions?.()
+    )
+    .then(() => console.log('[gemini] mic permission requested at mount'))
+    .catch((err) => console.warn('[gemini] mic permission request failed', err));
 }
 
 /** Live mic → int16 PCM chunks. `onChunk` receives ready-to-send bytes. */
@@ -217,9 +263,20 @@ export function createGeminiMic(
     async start() {
       if (recorder) return;
       const d = load();
-      if (!d?.AudioRecorder) return;
+      if (!d?.AudioRecorder) {
+        console.warn(
+          '[gemini] AudioRecorder missing — module keys: ' +
+            (d ? Object.keys(d).slice(0, 40).join(',') : 'driver null')
+        );
+        return;
+      }
       try {
-        await d.AudioManager?.requestRecordingPermissions?.();
+        // Only prompt when actually needed — inside VRActivity a grant
+        // dialog resumes MainActivity and kills the scene.
+        const status = await d.AudioManager?.checkRecordingPermissions?.();
+        if (status !== 'Granted') {
+          await d.AudioManager?.requestRecordingPermissions?.();
+        }
       } catch {
         // Undetermined/denied surfaces as silent buffers — honest, not fatal.
       }
@@ -233,9 +290,17 @@ export function createGeminiMic(
           onChunk(floatToInt16Bytes(resampleLinear(floats, rate, MIC_RATE)));
         }
       );
+      recorder.onError?.((e: unknown) => console.warn('[gemini] recorder error', e));
       try {
-        await recorder.start();
-      } catch {
+        const res = (await recorder.start()) as
+          | { status?: string; error?: unknown; message?: string }
+          | undefined;
+        if (res && res.status === 'error') {
+          console.warn('[gemini] recorder.start error', res.error ?? res.message);
+          recorder = null;
+        }
+      } catch (err) {
+        console.warn('[gemini] recorder.start threw', err);
         recorder = null;
       }
     },
@@ -331,13 +396,39 @@ export function createGeminiLiveSession(
   };
 
   const onMessage = (e: { data: unknown }) => {
-    if (typeof e.data !== 'string') return;
-    let msg: unknown;
-    try {
-      msg = JSON.parse(e.data);
-    } catch {
+    const d = e.data;
+    if (typeof d === 'string') {
+      handleTextFrame(d);
       return;
     }
+    if (d instanceof ArrayBuffer) {
+      handleTextFrame(utf8Decode(new Uint8Array(d)));
+      return;
+    }
+    if (ArrayBuffer.isView(d)) {
+      const v = d as ArrayBufferView;
+      handleTextFrame(utf8Decode(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)));
+      return;
+    }
+    // Blob (RN binary frames before binaryType applies)
+    const blob = d as { text?: () => Promise<string> };
+    if (blob && typeof blob.text === 'function') {
+      void blob.text().then(handleTextFrame).catch(() => {});
+      return;
+    }
+    console.log('[gemini] undecodable frame type=' + typeof d);
+  };
+
+  const handleTextFrame = (text: string) => {
+    let msg: unknown;
+    try {
+      msg = JSON.parse(text);
+    } catch {
+      console.warn('[gemini] unparseable frame head: ' + text.slice(0, 80));
+      return;
+    }
+    // Frame types only — audio-bearing frames are megabytes of base64.
+    console.log('[gemini] frame keys: ' + Object.keys(msg as object).join(','));
     const m = msg as { setupComplete?: unknown };
     if (m.setupComplete !== undefined) {
       joined = true;
@@ -390,29 +481,63 @@ export function createGeminiLiveSession(
       if (!this.available || ws) return false;
       events = ev;
       return new Promise<boolean>((resolve) => {
-        const sock = mkWs(BIDI(apiVersion, opts.token ?? '')) as WsLike;
+        let sock: WsLike;
+        try {
+          sock = mkWs(BIDI(apiVersion, opts.token ?? '')) as WsLike;
+          // The Live API answers with binary frames — ask for ArrayBuffer
+          // so they decode synchronously (Blob fallback stays in onMessage).
+          (sock as { binaryType?: string }).binaryType = 'arraybuffer';
+        } catch (err) {
+          console.warn('[gemini] ws constructor threw', err);
+          resolve(false);
+          return;
+        }
         ws = sock;
+        const joinTimeout = setTimeout(() => {
+          if (!joined) {
+            console.warn('[gemini] join timed out — no setupComplete');
+            resolve(false);
+            try {
+              sock.close();
+            } catch {
+              /* already gone */
+            }
+          }
+        }, 15000);
         sock.onopen = () => {
-          sendFrame(geminiSetupMessage({ model, voice, system }));
+          console.log('[gemini] ws open readyState=' + String((sock as { readyState?: number }).readyState));
+          const setup = geminiSetupMessage({ model, voice, system });
+          console.log('[gemini] sending setup bytes=' + String(setup.length));
+          sendFrame(setup);
         };
         sock.onmessage = (e) => {
           const wasJoined = joined;
           onMessage(e);
           if (!wasJoined && joined) {
+            clearTimeout(joinTimeout);
+            console.log('[gemini] setupComplete — starting mic');
+            // Join resolves on setupComplete alone; a mic that stalls
+            // (emulator audio, permission churn) must not hang the call.
             mic = mkMic((bytes) => sendFrame(geminiAudioMessage(bytes)));
-            void mic.start().then(() => resolve(true));
-            if (mic.active === false) {
-              // start() may resolve without a recorder (denied permission) —
-              // the call still joins; her side works, the user is muted.
-            }
+            void mic
+              .start()
+              .then(() => console.log('[gemini] mic started active=' + String(mic?.active)))
+              .catch((err) => console.warn('[gemini] mic start failed', err));
+            resolve(true);
           }
         };
-        sock.onerror = () => {
-          if (!joined) resolve(false);
-          else events?.dropped('gemini socket error');
+        sock.onerror = (e) => {
+          console.warn('[gemini] ws error', e);
+          if (!joined) {
+            clearTimeout(joinTimeout);
+            resolve(false);
+          } else events?.dropped('gemini socket error');
         };
         sock.onclose = (e) => {
-          if (!joined) resolve(false);
+          if (!joined) {
+            clearTimeout(joinTimeout);
+            resolve(false);
+          }
           else {
             ev.peerLeft('mina');
             events?.dropped(`gemini socket closed ${e?.code ?? ''}`.trim());

@@ -16,10 +16,12 @@
  * phones). The two rows below open detail content, which goes to the detail
  * panel beside this one on headsets (docs/adr/0001).
  */
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { enterImmersiveScene, getPicoRuntimeInfo } from '@expo-pico/core';
+
+import { requestMicPermissionEarly } from '../persona-call/geminiLive';
 
 import { useOpenDetail } from '../layout/DetailPanelHost';
 import { DETAIL_TITLES } from '../layout/shell';
@@ -83,6 +85,13 @@ function Row({
 export function HomeScreen({ onNavigate }: Props): React.JSX.Element {
   const info = useMemo(() => getPicoRuntimeInfo(), []);
   const L = useLayout();
+
+  // Mic permission belongs here — the panel surface, before XR. Inside
+  // VRActivity the grant dialog's MainActivity resume trips VRActivity's
+  // mutual-exclusion finish() and tears the scene down mid-mount.
+  useEffect(() => {
+    requestMicPermissionEarly();
+  }, []);
   const onHeadset = isHeadsetBuild(info);
   const openDetail = useOpenDetail();
 
