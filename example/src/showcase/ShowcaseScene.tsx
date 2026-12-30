@@ -88,7 +88,10 @@ function OpenScene({ id }: { id: SceneId }): React.JSX.Element {
       <Suspense fallback={null}>
         <Scene />
       </Suspense>
-      <ViroNode visible={!ready}>
+      {/* `visible` alone leaves the text node drawn on this build — the
+          label's visibility change never reaches the renderer. Park the
+          loader well under the floor as well; position updates do apply. */}
+      <ViroNode visible={!ready} position={ready ? [0, -100, 0] : [0, 0, 0]}>
         <Opening id={id} />
       </ViroNode>
     </>
@@ -122,7 +125,7 @@ export function ShowcaseScene(): React.JSX.Element {
         if (!chrome && lookDown.update(forward)) useShowcase.getState().setChrome(true);
       }}
     >
-      <XrController hidden={modal} />
+      <XrController hidden={modal} showModel={destination !== 'persona-call'} />
       <ViroUILightRig shadowsAt={[0, 1.2, -2]} brightness={0.9} />
       {destination === 'selector' ? (
         <SelectorScene />

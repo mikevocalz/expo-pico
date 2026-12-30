@@ -26,24 +26,26 @@ const LABELS: Record<SceneId, string> = {
  */
 export function SceneLoader({ scene }: { scene: SceneId }): React.JSX.Element {
   const live = useShowcase((s) => s.riveLoader);
+  const ready = useShowcase((s) => s.ready);
   usePlayRiveLoader();
   return (
     <At pose={POSE}>
       {live ? (
         <ViroQuad
           position={ART}
-          width={0.6}
-          height={0.6}
+          // Parent-node visible/position changes never reach already-drawn
+          // nodes on this build; zeroing the quad's own size does apply.
+          width={ready ? 0 : 0.6}
+          height={ready ? 0 : 0.6}
           materials={[RIVE_LOADER_MATERIAL]}
           renderingOrder={2}
         />
       ) : null}
       {/* No still-image fallback: ViroImage's async texture can resolve
           after the parent ViroNode flips to invisible, and then it draws
-          anyway — the same mid-load race the GIF had, without the crash.
-          The label below hides correctly, so it is the whole loader here. */}
+          anyway — the same mid-load race the GIF had, without the crash. */}
       <Label
-        text={LABELS[scene]}
+        text={ready ? '' : LABELS[scene]}
         position={[0, -0.31, 0.008]}
         width={0.76}
         size={0.05}
