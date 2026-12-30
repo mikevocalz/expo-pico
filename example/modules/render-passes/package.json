@@ -13,7 +13,8 @@
     "expo-module.config.json"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepare": "tsc --noEmit"
   },
   "peerDependencies": {
     "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0 || >=3.6.0-moyo.0 <4.0.0",
