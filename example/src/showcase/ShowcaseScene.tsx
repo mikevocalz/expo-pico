@@ -1,5 +1,6 @@
 import React, { Component, lazy, Suspense, useEffect, useRef } from 'react';
 import {
+  ViroNode,
   ViroScene,
   ViroUIButton,
   ViroUICard,
@@ -75,8 +76,9 @@ function Opening({ id }: { id: SceneId }): React.JSX.Element {
 
 /**
  * The loader stays until the scene has something to show. It is not the
- * Suspense fallback: in Viro's reconciler a resolved fallback's native nodes
- * stay drawn, so the loader would float over the scene forever.
+ * Suspense fallback, and it is hidden, not unmounted: in Viro's reconciler
+ * a removed subtree's native nodes stay drawn, so the loader would float
+ * over the scene forever.
  */
 function OpenScene({ id }: { id: SceneId }): React.JSX.Element {
   const ready = useShowcase((s) => s.ready);
@@ -86,7 +88,9 @@ function OpenScene({ id }: { id: SceneId }): React.JSX.Element {
       <Suspense fallback={null}>
         <Scene />
       </Suspense>
-      {!ready && <Opening id={id} />}
+      <ViroNode visible={!ready}>
+        <Opening id={id} />
+      </ViroNode>
     </>
   );
 }
