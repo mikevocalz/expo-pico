@@ -9,6 +9,7 @@ import {
 } from '@reactvision/react-viro';
 
 import { XrController } from '../scene/xrInput';
+import { writeHeadPose } from '../persona-call/tracking';
 
 import './theme';
 import { City } from './Environment';
@@ -25,6 +26,7 @@ const SCENES: Record<SceneId, React.LazyExoticComponent<() => React.JSX.Element>
   studio: lazy(() => import('./StudioScene')),
   panorama: lazy(() => import('./PanoramaScene')),
   screen: lazy(() => import('./ScreenScene')),
+  'persona-call': lazy(() => import('../persona-call/PersonaCallScene')),
 };
 
 function SceneFailed(): React.JSX.Element {
@@ -110,7 +112,8 @@ export function ShowcaseScene(): React.JSX.Element {
 
   return (
     <ViroScene
-      onCameraTransformUpdate={({ forward }) => {
+      onCameraTransformUpdate={({ position, forward, up }) => {
+        writeHeadPose(position, forward, up);
         viewer.heading = headingOf(forward);
         if (!chrome && lookDown.update(forward)) useShowcase.getState().setChrome(true);
       }}

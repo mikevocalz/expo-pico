@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import { clamp, SCREEN_HOME, type ScreenPlacement } from './layout';
 
-export type SceneId = 'studio' | 'panorama' | 'screen';
+export type SceneId = 'studio' | 'panorama' | 'screen' | 'persona-call';
 export type Destination = 'selector' | SceneId;
 export type PlayerId = 'panorama' | 'screen';
 

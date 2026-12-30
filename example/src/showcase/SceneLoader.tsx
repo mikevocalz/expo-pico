@@ -13,6 +13,7 @@ const LABELS: Record<SceneId, string> = {
   studio: 'Opening layout studio',
   panorama: 'Opening 360° video',
   screen: 'Opening spatial screen',
+  'persona-call': 'Opening persona calling',
 };
 
 /**

@@ -1,0 +1,63 @@
+import { createSpeechAnimator, isSpeaking } from '../speechAnim';
+
+const RATE = 24000;
+
+/** A tone burst: alternating sign gives a high zero-crossing rate. */
+const buzz = (seconds: number, amplitude = 0.12): Float32Array => {
+  const n = Math.floor(seconds * RATE);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) out[i] = (i % 2 ? -1 : 1) * amplitude;
+  return out;
+};
+
+const flat = (seconds: number): Float32Array => new Float32Array(Math.floor(seconds * RATE));
+
+const make = () => createSpeechAnimator({ expressionCount: 383 });
+
+it('writes nothing before audio arrives', () => {
+  const a = make();
+  expect(Array.from(a.sample(0)).every((v) => v === 0)).toBe(true);
+  expect(isSpeaking(a)).toBe(false);
+});
+
+it('opens the jaw on speech energy and eases it shut', () => {
+  const a = make();
+  a.feed(buzz(0.2), RATE, 0);
+  const open = a.sample(0.06)[200];
+  expect(open).toBeGreaterThan(0.5);
+  // Feed silence, then give the release time to close.
+  a.feed(flat(0.2), RATE, 0.2);
+  const later = a.sample(0.6)[200];
+  expect(later).toBeLessThan(open);
+  expect(later).toBeGreaterThanOrEqual(0);
+});
+
+it('decays to silence after a feed gap — never stuck open mid-word', () => {
+  const a = make();
+  a.feed(buzz(0.2), RATE, 0);
+  a.sample(0.05);
+  const late = a.sample(2.0)[200];
+  expect(late).toBeLessThan(0.05);
+});
+
+it('is deterministic for the same feeds', () => {
+  const a = make();
+  const b = make();
+  a.feed(buzz(0.1), RATE, 0);
+  b.feed(buzz(0.1), RATE, 0);
+  expect(Array.from(a.sample(0.04))).toEqual(Array.from(b.sample(0.04)));
+});
+
+it('returns exactly expressionCount channels', () => {
+  const a = make();
+  expect(a.sample(0)).toHaveLength(383);
+});
+
+it('reports speaking while energy is up, quiet after decay', () => {
+  const a = make();
+  a.feed(buzz(0.3), RATE, 0);
+  a.sample(0.05);
+  expect(isSpeaking(a)).toBe(true);
+  a.sample(3);
+  expect(isSpeaking(a)).toBe(false);
+});

@@ -7283,6 +7283,11 @@ react-is@^19.1.0:
   resolved "https://registry.yarnpkg.com/react-is/-/react-is-19.2.8.tgz#09826f9fbc187bc668e3e5c62edc001f804d5018"
   integrity sha512-s5un28nYxKJw5gvUHyW5PCC28CvBqLu9r3cWgzHT4Vo/5fqqkFcdRYsGcKf50WMPpjjFZS5d76fn3YCo2njKwQ==
 
+react-native-audio-api@1.0.3:
+  version "1.0.3"
+  resolved "https://registry.yarnpkg.com/react-native-audio-api/-/react-native-audio-api-1.0.3.tgz#c241c32a3e680f407f1910561b8fd32820c41ebe"
+  integrity sha512-CrQExDejVb5RW08eHbiaQsWKdR31rB6mA/Le5kBKxppiJGyntmB8pKdLHWYfLBoisfi8ZcrQ/27fNqmFIahWxw==
+
 react-native-drawer-layout@^4.2.12:
   version "4.2.12"
   resolved "https://registry.yarnpkg.com/react-native-drawer-layout/-/react-native-drawer-layout-4.2.12.tgz#dd863622d5b3dc09b8becfb6c5ce527f1dbaaad8"

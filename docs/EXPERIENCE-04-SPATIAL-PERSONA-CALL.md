@@ -1,0 +1,174 @@
+# Experience 04 — Spatial Persona Calling
+
+A Vision Pro-style spatial call inside the Expo Pico example: the remote
+GaussianExpo persona is anchored in your space ahead of you, voiced from
+her mouth in 3D, and animated by live speech and tracking. Fishjam is the
+call transport, a server-side Gemini Live session is the remote
+participant's voice and mind, and Viro stays the only tracking and
+OpenXR layer.
+
+**Her final avatar asset is still in production.** Everything else —
+calling, placement, audio, animation contract, controls, tests — is built
+and works today against the nonvisual fixture the spec allows. No
+substitute character is rendered; while the asset is pending the scene
+draws a presence anchor that is honest about being a marker.
+
+## Architecture
+
+```
+            ┌────────────── Expo Pico example (headset JS) ──────────────┐
+            │                                                            │
+  camera ──▶ headBus ─┐              ┌─ personaCall.store (Zustand) ──┐   │
+  (Viro)              │              │  phase · ai · placement · caps │   │
+  hands ──▶ handBus ──┤              └──────┬──────────────┬──────────┘   │
+  (Viro)              │                     │ driveFrame    │ controls    │
+            ┌─────────▼─────────┐   ┌───────▼────────┐  ┌───▼─────────┐   │
+            │ PersonaAnimator   │◀──│ speechAnim     │  │  CallPlate  │   │
+            │ (contract;        │   │ ExpressionTimeline│ (ViroUICard)│   │
+            │  fixture → splat) │   │ energy→GNM expr│  └─────────────┘   │
+            └───────────────────┘   └───────▲────────┘                  │
+            ┌───────────────────┐   ┌───────┴────────┐                  │
+            │ personaAudio      │──▶│ AudioTimeline  │  shared media     │
+            │ PCM → PannerNode  │   │ (media clock)  │  clock            │
+            │   at her mouth    │   └───────▲────────┘                  │
+            └───────▲───────────┘           │                           │
+            └───────┬───────────────────────┴───────────────────────────┘
+                    │ PCM (binary) + control (JSON)
+            ┌───────▼───────────────────────────────────────────────────┐
+            │ Session server  (yours — see "Server contract")           │
+            │  · mints Fishjam peer tokens (management key stays here)  │
+            │  · runs the Gemini Live session (API key stays here)      │
+            │  · relays persona PCM + interrupt/state on `control`      │
+            └───────────────────────────────────────────────────────────┘
+                    ▲
+            Fishjam room: your mic track out, peer lifecycle
+```
+
+## Repository resources used
+
+| Repo                     | What this experience reuses                                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `expo-pico`              | `picoRtc`'s optional-driver pattern, `layout.ts`/`parts.tsx` primitives, `@expo-pico/core` + `@expo-pico/spatial` capability probes, the showcase registration contract                       |
+| `viro` 3.6.0             | `ViroScene` camera transform, `ViroVRSceneNavigator.onHandUpdate` (25-joint OpenXR frames with orientations from viro#104), `onHover`/`onGaze`/`onClickState`/`onDrag` on nodes, `ViroUI` kit |
+| `gaussianexpo`           | The contract mirrors `ExpressionTimeline`, `SpatialFrame`, `createSpatialPersonaDriver` and the avatar-bundle manifest shape so a bound rig drops in without the scene changing               |
+| `evolvewh`               | The Fishjam session pattern: server-owned room/peers, client gets only a peer token, delayed upstream admission, `Promise.allSettled` cleanup                                                 |
+| `react-native-audio-api` | `PannerNode` emitter + smoothed listener (equal-power; HRTF via ConvolverNode is a documented next step)                                                                                      |
+
+## Files
+
+```
+example/src/persona-call/
+  PersonaCallScene.tsx   the scene: world anchor, drag, chrome, self-view
+  callPlate.tsx          the control card + status strip
+  personaCall.store.ts   Zustand session state + orchestration
+  layout.ts              spawn/clamp/recenter/mouth/self-preview maths (pure)
+  tracking.ts            head + hand buses (per-frame, non-React)
+  callTransport.ts       session ticket, Fishjam session, control channel
+  personaAudio.ts        PCM sink → PannerNode → listener (spatial audio)
+  mediaClock.ts          media clock + jitter-buffered timeline (pure)
+  speechAnim.ts          audio → GNM expression timeline (pure)
+  avatarContract.ts      manifest check + PersonaAnimator port + fixture
+  env.ts                 EXPO_PUBLIC_* wiring
+  __tests__/             47 unit tests
+```
+
+## Environment variables
+
+All `EXPO_PUBLIC_` values ship inside the app — endpoints and asset URLs
+only, never keys.
+
+| Variable                                  | Purpose                                                                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_PERSONA_SESSION_URL`         | `POST {name}` → `{url, peerToken, control?, personaPeerId?}`. Unset → the call controls report "no session endpoint". |
+| `EXPO_PUBLIC_PERSONA_REMOTE_MANIFEST_URL` | Manifest JSON for her bundle, when it exists. The app validates before attempting a native load.                      |
+| `EXPO_PUBLIC_PERSONA_SELF_MANIFEST_URL`   | Same, for your own avatar (self-view / remote rendering).                                                             |
+
+## Server contract
+
+The session server is the same shape as Evolve's `consultation-avatar`
+relay, minus anything healthcare:
+
+1. `POST /sessions {name}` → creates a Fishjam room (2 peers), returns
+   `{url, peerToken, control}` — the management token never leaves.
+2. The server connects its peer to Gemini Live (native-audio model, e.g.
+   `gemini-3.8-live`, a female voice from Google's voice options) and
+   relays each audio chunk to `control` as binary little-endian int16
+   mono PCM at 24 kHz.
+3. `control` also carries JSON: `{type:'ai', state:'listening'|'thinking'|'speaking'|'idle'}`,
+   `{type:'interrupt'}`, `{type:'end'}`. The client may send
+   `{type:'interrupt'}` for barge-in — the server cancels Gemini's
+   in-flight audio and the client flushes playback on the same message.
+4. `DELETE /sessions/:id` tears down room + upstream, `allSettled`.
+
+## Spatial placement
+
+- Spawns at **1.5 m** along your horizontal gaze, eyes at your eye
+  height, already facing you (falls back to the composition eye height
+  1.35 m until the first camera pose).
+- World-anchored: walking around gives correct parallax; she never rides
+  the headset.
+- Drag with gaze + pinch (or a controller ray) over her volume —
+  `ReportOnly` drags feed `placePersona`, which clamps to **0.8–3 m**
+  distance and **0.9–2.2 m** eye height.
+- Recenter returns her to conversational distance wherever you face.
+- Gaze eye contact: her `gaze` frame points at your head each frame,
+  clamped to the Body-v4 eye limits — presence, not face-tracking.
+- Self-view is off by default; the toggle shows a small near-field
+  marker for your own persona (splat pixels pending the same bridge
+  workstream as hers).
+
+## Audio and lip sync
+
+- One media clock: chunks queue on the audio context clock through a
+  jitter buffer (`leadTime` 80 ms), and the expression sampler reads the
+  play head's media position — not arrival time. Barge-in flushes the
+  buffer and resets the mouth on the same frame (target < 200 ms; the
+  mechanism is immediate, the number needs hardware measurement).
+- The emitter sits at her mouth (eye point −12 cm); the listener is the
+  Viro camera pose, smoothed at ~12 ms per `setTargetAtTime`.
+- Equal-power panning + inverse distance today; `react-native-audio-api`
+  1.0 has no HRTF flag — a ConvolverNode HRIR bank (the
+  `@gaussianexpo/avatar-audio` package already ships KEMAR tables) is the
+  documented upgrade.
+
+## Known limitations (honest list)
+
+- **No stereoscopic splat pixels yet.** `VROSpatialAvatarPass` landed in
+  virocore (#137) but `viro_bridge` has no JS/native surface for it — a
+  viro bridge PR is required before the persona renders as true in-world
+  splats. The presence anchor is a placeholder for the anchor point, not
+  for the person.
+- **The remote asset is pending**; `checkPersonaManifest` validates what
+  the contract needs, `PersonaAnimator` is bound to the fixture.
+- **Speech animation is energy-driven**, not phoneme/viseme inference;
+  `face_tracks.bin` bundles carry aligned tracks when available.
+- **Equal-power, not HRTF** panning.
+- **Tracking on PICO OS 5** reports capability states through
+  `@expo-pico/spatial`; nothing simulates eye/body tracking the hardware
+  does not provide.
+- The 30-minute continuous session, FPS/memory/thermal targets, and the
+  two-avatar visual acceptance are physical-device gates — not claimed
+  until run on hardware.
+
+## Testing
+
+```sh
+cd example && yarn jest src/persona-call   # 47 unit tests
+```
+
+Coverage: spawn/clamp/recenter/mouth/self-preview geometry; media clock
+jitter, underrun and interrupt; speech envelope determinism and decay;
+manifest validation; fixture animator gating; the full store lifecycle
+(ticket → join → PCM → interrupt → end) against fakes; plus the existing
+104-test suite as the three-scene regression.
+
+Physical-device validation (PICO 4 Ultra or Swan, Fishjam session server
+running):
+
+1. `yarn pico:build && yarn pico:install --device <serial>`.
+2. Enter XR, open the "Persona calling" card, Start call.
+3. Verify room join, persona presence anchor at ~1.5 m, drag inside the
+   comfort band, recenter, mute/volume, auto-hide controls, end call.
+4. With the relay up: bidirectional speech, spatial voice while rotating
+   and while dragging her, interruption, 30-minute session, FPS/memory/
+   thermal capture via `yarn pico:perf`.

@@ -1,0 +1,351 @@
+/**
+ * Session state for Spatial Persona Calling. Zustand only — transport,
+ * audio graph and animator live in module refs (Evolve's pattern: DOM/
+ * native objects never enter state), and per-frame tracking lives in
+ * `tracking.ts` buses. Everything the UI shows is derived or explicitly
+ * reported by the drivers; nothing is guessed.
+ */
+
+import { create } from 'zustand';
+
+import {
+  checkPersonaManifest,
+  createFixtureAnimator,
+  type PersonaAnimator,
+  type PersonaAssetStatus,
+  type PersonaFrame,
+} from './avatarContract';
+import {
+  createFishjamSession,
+  createFixtureSession,
+  openControlChannel,
+  requestSessionTicket,
+  type CallSession,
+  type ControlChannel,
+} from './callTransport';
+import { PERSONA_ENV } from './env';
+import {
+  mouthPosition,
+  placePersona,
+  recenterPersona,
+  type PersonaPlacement,
+  type Vec3,
+} from './layout';
+import {
+  createAudioTimeline,
+  createMediaClock,
+  type AudioTimeline,
+  type Clock,
+} from './mediaClock';
+import { createPersonaAudio, type PersonaAudio } from './personaAudio';
+import { createSpeechAnimator, DEFAULT_MOUTH, isSpeaking, type SpeechAnimator } from './speechAnim';
+import { headBus } from './tracking';
+
+export type CallPhase =
+  'idle' | 'requesting' | 'joining' | 'connected' | 'reconnecting' | 'ended' | 'failed';
+
+/** What the Gemini-side relay last said it was doing. */
+export type AiPresence = 'offline' | 'idle' | 'listening' | 'thinking' | 'speaking';
+
+export interface PersonaCapabilities {
+  /** Fishjam packages load and a session endpoint is configured. */
+  fishjam: boolean;
+  /** react-native-audio-api present — required for spatialized playback. */
+  audioApi: boolean;
+  /** gaussianexpo present — required for live splat animation binding. */
+  gaussian: boolean;
+  /** Control channel (AI PCM + call control) connected. */
+  control: boolean;
+}
+
+/** Injectable seams so unit tests drive the store with fakes. */
+export interface PersonaCallDeps {
+  session?: CallSession;
+  audio?: PersonaAudio;
+  clock?: Clock;
+  timeline?: AudioTimeline;
+  fetchTicket?: typeof requestSessionTicket;
+  controlSocket?: typeof openControlChannel;
+  sessionUrl?: string | null;
+}
+
+interface Runtime {
+  session: CallSession;
+  control: ControlChannel | null;
+  audio: PersonaAudio;
+  timeline: AudioTimeline;
+  speech: SpeechAnimator;
+  animator: PersonaAnimator;
+  clock: Clock;
+}
+
+interface PersonaCallState {
+  phase: CallPhase;
+  error: string | null;
+  ai: AiPresence;
+  remoteSpeaking: boolean;
+  muted: boolean;
+  volume: number;
+  /** World-anchored placement of the remote persona. */
+  persona: PersonaPlacement;
+  grabbing: boolean;
+  selfPreview: boolean;
+  remoteAsset: PersonaAssetStatus;
+  remoteAssetDetail: string | null;
+  caps: PersonaCapabilities;
+  /** Call controls visible; they auto-hide after `idleMs`. */
+  chrome: boolean;
+  chromePokeAt: number;
+  debug: boolean;
+
+  startCall: (deps?: PersonaCallDeps) => Promise<void>;
+  endCall: () => Promise<void>;
+  /** User spoke over her — stop her voice and face mid-word. */
+  interrupt: () => void;
+  toggleMute: () => Promise<void>;
+  setVolume: (volume: number) => Promise<void>;
+  movePersona: (center: Vec3) => void;
+  setGrabbing: (grabbing: boolean) => void;
+  recenter: () => void;
+  toggleSelfPreview: () => void;
+  pokeChrome: () => void;
+  /** Interval tick: hides chrome after `idleMs` of no interaction. */
+  tickChrome: (idleMs: number) => void;
+  hideChrome: () => void;
+  setDebug: (debug: boolean) => void;
+  /** Per-frame hook the scene calls: drives the remote animation seam. */
+  driveFrame: () => void;
+  reportRemoteManifest: (manifest: unknown) => void;
+}
+
+let rt: Runtime | null = null;
+
+const viewerPos = (): Vec3 => headBus.pose?.position ?? [0, 1.35, 0];
+
+const defaultSession = (): CallSession => createFishjamSession();
+
+export const usePersonaCall = create<PersonaCallState>((set, get) => ({
+  phase: 'idle',
+  error: null,
+  ai: 'offline',
+  remoteSpeaking: false,
+  muted: false,
+  volume: 0.8,
+  persona: recenterPersona(null),
+  grabbing: false,
+  selfPreview: false,
+  remoteAsset: 'missing',
+  remoteAssetDetail: null,
+  caps: { fishjam: false, audioApi: false, gaussian: false, control: false },
+  chrome: true,
+  chromePokeAt: Date.now(),
+  debug: false,
+
+  async startCall(deps = {}) {
+    if (get().phase !== 'idle' && get().phase !== 'ended' && get().phase !== 'failed') return;
+    set({ phase: 'requesting', error: null, chrome: true, chromePokeAt: Date.now() });
+
+    const sessionUrl = deps.sessionUrl !== undefined ? deps.sessionUrl : PERSONA_ENV.sessionUrl;
+    const clock = deps.clock ?? createMediaClock();
+    const timeline = deps.timeline ?? createAudioTimeline(clock);
+    const audio = deps.audio ?? createPersonaAudio({ timeline });
+    const session = deps.session ?? defaultSession();
+
+    set((s) => ({
+      caps: { ...s.caps, audioApi: audio.available, fishjam: session.available },
+    }));
+
+    if (!session.available || !sessionUrl) {
+      set({
+        phase: 'failed',
+        error: !sessionUrl
+          ? 'No session endpoint configured (EXPO_PUBLIC_PERSONA_SESSION_URL)'
+          : 'Fishjam client unavailable in this build',
+      });
+      return;
+    }
+
+    let ticket;
+    try {
+      ticket = await (deps.fetchTicket ?? requestSessionTicket)(sessionUrl, 'guest');
+    } catch (e) {
+      set({ phase: 'failed', error: e instanceof Error ? e.message : 'session request failed' });
+      return;
+    }
+
+    set({ phase: 'joining' });
+    const speech = createSpeechAnimator({ expressionCount: 383, channels: DEFAULT_MOUTH });
+    const animator = createFixtureAnimator();
+    rt = { session, control: null, audio, timeline, speech, animator, clock };
+
+    const ok = await session.join(ticket, {
+      peerJoined: () => {
+        set({ ai: 'listening' });
+        if (get().phase !== 'connected') set({ phase: 'connected' });
+      },
+      peerLeft: () => set({ ai: 'offline' }),
+      remoteTrack: () => {},
+      dropped: (reason) => {
+        set({ phase: 'reconnecting', error: `Connection dropped: ${reason}` });
+      },
+    });
+    if (!ok) {
+      rt = null;
+      set({ phase: 'failed', error: 'could not join the Fishjam room' });
+      return;
+    }
+    set((s) => ({ phase: 'connected', ai: s.ai === 'offline' ? 'idle' : s.ai }));
+
+    if (ticket.control && rt) {
+      const open = deps.controlSocket ?? openControlChannel;
+      rt.control = open(ticket.control, {
+        onPcm: (bytes) => {
+          audio.pushPcm(bytes, PERSONA_PCM_RATE);
+          speech.feed(int16ToFloat(bytes), PERSONA_PCM_RATE, clock.now());
+        },
+        onMessage: (msg) => {
+          if (msg.type === 'interrupt') get().interrupt();
+          else if (msg.type === 'ai' && typeof msg.state === 'string')
+            set({ ai: msg.state as AiPresence });
+          else if (msg.type === 'end') void get().endCall();
+        },
+        onClose: () => set((s) => ({ caps: { ...s.caps, control: false } })),
+      });
+      set((s) => ({ caps: { ...s.caps, control: true } }));
+    }
+  },
+
+  async endCall() {
+    const was = rt;
+    rt = null;
+    set({
+      phase: 'ended',
+      ai: 'offline',
+      remoteSpeaking: false,
+      remoteAsset: 'missing',
+      remoteAssetDetail: null,
+    });
+    if (!was) return;
+    was.control?.close();
+    was.audio.dispose();
+    was.animator.dispose();
+    await was.session.leave();
+  },
+
+  interrupt() {
+    if (!rt) return;
+    rt.control?.send({ type: 'interrupt' });
+    rt.audio.interrupt();
+    rt.speech.reset();
+    set({ remoteSpeaking: false, ai: 'listening' });
+  },
+
+  async toggleMute() {
+    const muted = !get().muted;
+    set({ muted });
+    await rt?.session.setMuted(muted);
+  },
+
+  async setVolume(volume) {
+    set({ volume: Math.min(1, Math.max(0, volume)) });
+    await rt?.session.setVolume(get().volume);
+  },
+
+  movePersona(center) {
+    set({ persona: placePersona(center, viewerPos()), chrome: true, chromePokeAt: Date.now() });
+  },
+
+  setGrabbing: (grabbing) => set({ grabbing, chrome: true, chromePokeAt: Date.now() }),
+
+  recenter() {
+    set({
+      persona: recenterPersona(headBus.pose),
+      chrome: true,
+      chromePokeAt: Date.now(),
+    });
+  },
+
+  toggleSelfPreview: () =>
+    set((s) => ({ selfPreview: !s.selfPreview, chrome: true, chromePokeAt: Date.now() })),
+
+  pokeChrome: () => set({ chrome: true, chromePokeAt: Date.now() }),
+
+  hideChrome: () => set({ chrome: false }),
+
+  tickChrome: (idleMs) => {
+    const s = get();
+    if (s.chrome && Date.now() - s.chromePokeAt > idleMs && s.phase === 'connected')
+      set({ chrome: false });
+  },
+
+  setDebug: (debug) => set({ debug }),
+
+  driveFrame() {
+    if (!rt) return;
+    const { speech, animator, timeline, audio } = rt;
+    const pose = headBus.pose;
+    if (pose) audio.setListener(pose.position, pose.forward, pose.up);
+    audio.setEmitter(mouthPosition(get().persona));
+    const frame: PersonaFrame = {
+      seconds: timeline.position(),
+      // Speech fills every channel; the remote persona's hands are
+      // semantic/procedural — the user's hand tracking drives HER view,
+      // never the remote persona's body.
+      expression: Array.from(speech.sample(timeline.position())),
+      left: null,
+      right: null,
+      gaze: { left: gazeAtUser(get().persona), right: gazeAtUser(get().persona) },
+    };
+    animator.apply(frame);
+    const speaking = isSpeaking(speech);
+    if (speaking !== get().remoteSpeaking)
+      set({ remoteSpeaking: speaking, ai: speaking ? 'speaking' : 'listening' });
+  },
+
+  reportRemoteManifest(manifest) {
+    const check = checkPersonaManifest(manifest);
+    set(
+      check.ok
+        ? { remoteAsset: 'loaded', remoteAssetDetail: null }
+        : { remoteAsset: 'invalid', remoteAssetDetail: check.error }
+    );
+  },
+}));
+
+/** PCM rate the relay sends: Gemini Live native audio out is 24 kHz. */
+export const PERSONA_PCM_RATE = 24000;
+
+const int16ToFloat = (bytes: ArrayBuffer): Float32Array => {
+  const ints = new Int16Array(bytes);
+  const out = new Float32Array(ints.length);
+  for (let i = 0; i < ints.length; i += 1) out[i] = ints[i] / 32768;
+  return out;
+};
+
+/**
+ * Natural eye contact: she looks at the user's face, i.e. the delta from
+ * her eye point to the viewer's head, in her local facing frame.
+ */
+function gazeAtUser(p: PersonaPlacement) {
+  const pose = headBus.pose;
+  if (!pose) return undefined;
+  const dx = pose.position[0] - p.position[0];
+  const dy = pose.position[1] - p.position[1];
+  const dz = pose.position[2] - p.position[2];
+  const yaw = (p.yaw * Math.PI) / 180;
+  // Rotate the world-space delta into her facing frame (inverse Y-rotation).
+  const lx = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+  const lz = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  return {
+    yaw: Math.max(-0.42, Math.min(0.42, Math.atan2(lx, lz))),
+    pitch: Math.max(-0.32, Math.min(0.32, Math.atan2(-dy, Math.hypot(lx, lz)))),
+  };
+}
+
+/** Mouth-emitter world position for the audio graph — call on placement change. */
+export const emitterOf = mouthPosition;
+
+/** Test seam: swap in a fixture session without going through the backend. */
+export function fixtureSession() {
+  return createFixtureSession();
+}
