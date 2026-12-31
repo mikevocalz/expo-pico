@@ -24,7 +24,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.18.0
+          node-version: 22.22.2
           cache: yarn
       - name: Refresh lockfile only
         run: yarn install --ignore-scripts --non-interactive
