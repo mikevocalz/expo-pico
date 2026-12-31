@@ -89,6 +89,8 @@ export interface YouTubePlaylist {
 
 export interface StreamTicket {
   uri: string;
+  /** A DASH manifest (1080p picture and sound files) rather than one 360p file. */
+  dash: boolean;
   /** Unix seconds after which the gateway refuses the URL. */
   expires: number;
 }
@@ -139,7 +141,11 @@ export function readPlaylist(id: string, body: unknown): YouTubePlaylist {
 
 export interface GatewayClient {
   playlist: (playlistId: string, signal?: AbortSignal) => Promise<YouTubePlaylist>;
-  streamTicket: (videoId: string, signal?: AbortSignal) => Promise<StreamTicket>;
+  /** `dash` asks for the 1080p manifest; without it, the single progressive file. */
+  streamTicket: (
+    videoId: string,
+    options?: { dash?: boolean; signal?: AbortSignal }
+  ) => Promise<StreamTicket>;
 }
 
 export function createGatewayClient(config: {
@@ -173,18 +179,24 @@ export function createGatewayClient(config: {
       if (!PLAYLIST_ID.test(playlistId)) throw new GatewayError('Invalid playlist ID.', null);
       return readPlaylist(playlistId, await json(`/playlist/${playlistId}`, signal));
     },
-    async streamTicket(videoId, signal) {
+    async streamTicket(videoId, { dash = false, signal } = {}) {
       if (!VIDEO_ID.test(videoId)) throw new GatewayError('Invalid video ID.', null);
-      const query = new URLSearchParams({ quality: 'auto', audio_only: 'false' });
+      const query = new URLSearchParams(
+        dash
+          ? { quality: '1080', audio_only: 'false', dash: 'true' }
+          : { quality: 'auto', audio_only: 'false' }
+      );
       const body = (await json(`/ticket/${videoId}?${query.toString()}`, signal)) as {
         path?: unknown;
         expires?: unknown;
       };
       const path = text(body.path);
-      if (!path.startsWith(`/stream/${videoId}?`) || typeof body.expires !== 'number') {
+      // Viro picks its DASH player from a path ending in `.mpd`.
+      const prefix = dash ? `/dash/${videoId}/manifest.mpd?` : `/stream/${videoId}?`;
+      if (!path.startsWith(prefix) || typeof body.expires !== 'number') {
         throw new GatewayError('Unexpected ticket.', null);
       }
-      return { uri: root + path, expires: body.expires };
+      return { uri: root + path, expires: body.expires, dash };
     },
   };
 }

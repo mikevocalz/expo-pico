@@ -180,6 +180,7 @@ describe('gateway client', () => {
     await expect(client.streamTicket('aaaaaaaaaaa')).resolves.toEqual({
       uri: base + streamPath,
       expires: 2000,
+      dash: false,
     });
 
     const other = fakeFetch({
@@ -187,6 +188,24 @@ describe('gateway client', () => {
     });
     const wrong = createGatewayClient({ baseUrl: base, token: 'secret', fetcher: other.fetcher });
     await expect(wrong.streamTicket('aaaaaaaaaaa')).rejects.toThrow('Unexpected ticket.');
+  });
+
+  it('asks for the 1080p manifest and accepts only a manifest path for that video', async () => {
+    const dashUrl = `${base}/ticket/aaaaaaaaaaa?quality=1080&audio_only=false&dash=true`;
+    const dashPath = '/dash/aaaaaaaaaaa/manifest.mpd?quality=1080&expires=2000&signature=ab';
+    const { fetcher } = fakeFetch({ [dashUrl]: [200, { path: dashPath, expires: 2000 }] });
+    const client = createGatewayClient({ baseUrl: base, token: 'secret', fetcher });
+    await expect(client.streamTicket('aaaaaaaaaaa', { dash: true })).resolves.toEqual({
+      uri: base + dashPath,
+      expires: 2000,
+      dash: true,
+    });
+
+    const file = fakeFetch({ [dashUrl]: [200, { path: streamPath, expires: 2000 }] });
+    const wrong = createGatewayClient({ baseUrl: base, token: 'secret', fetcher: file.fetcher });
+    await expect(wrong.streamTicket('aaaaaaaaaaa', { dash: true })).rejects.toThrow(
+      'Unexpected ticket.'
+    );
   });
 
   it('reads a missing or malformed listing as empty', () => {
@@ -197,9 +216,11 @@ describe('gateway client', () => {
 
 describe('YouTube store', () => {
   const base = 'https://media.example.com';
-  const ticketUrl = `${base}/ticket/aaaaaaaaaaa?quality=auto&audio_only=false`;
+  const fileUrl = `${base}/ticket/aaaaaaaaaaa?quality=auto&audio_only=false`;
+  const ticketUrl = `${base}/ticket/aaaaaaaaaaa?quality=1080&audio_only=false&dash=true`;
+  const filePath = `/stream/aaaaaaaaaaa?quality=auto&audio_only=false&expires=5000&signature=${SIGNATURE}`;
   const path = (expires: number) =>
-    `/stream/aaaaaaaaaaa?quality=auto&audio_only=false&expires=${expires}&signature=${SIGNATURE}`;
+    `/dash/aaaaaaaaaaa/manifest.mpd?quality=1080&audio_only=false&expires=${expires}&signature=${SIGNATURE}`;
   const listing = { id: LIST, title: 'Approved', entries: [{ id: 'aaaaaaaaaaa', title: 'One' }] };
 
   function store(routes: Record<string, [number, unknown]>, now = () => 1000) {
@@ -250,6 +271,29 @@ describe('YouTube store', () => {
     const { store: s } = store({ [ticketUrl]: [503, { error: { code: 'stream_capacity' } }] });
     await expect(s.getState().resolve('aaaaaaaaaaa')).resolves.toBeNull();
     expect(s.getState().failed).toEqual({ aaaaaaaaaaa: 'stream_capacity' });
+  });
+
+  it('falls back once from the 1080p manifest to the single file', async () => {
+    const { store: s, calls } = store({
+      [ticketUrl]: [200, { path: path(5000), expires: 5000 }],
+      [fileUrl]: [200, { path: filePath, expires: 5000 }],
+    });
+    expect(await s.getState().resolve('aaaaaaaaaaa')).toBe(base + path(5000));
+    expect(s.getState().tickets.aaaaaaaaaaa?.dash).toBe(true);
+
+    expect(s.getState().fallback('aaaaaaaaaaa')).toBe(true);
+    expect(s.getState().tickets.aaaaaaaaaaa).toBeUndefined();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(s.getState().tickets.aaaaaaaaaaa).toEqual({
+      uri: base + filePath,
+      expires: 5000,
+      dash: false,
+    });
+    expect(calls.map((c) => c.url)).toEqual([ticketUrl, fileUrl]);
+    // The single file has nothing below it, and later asks stay on it.
+    expect(s.getState().fallback('aaaaaaaaaaa')).toBe(false);
+    expect(await s.getState().resolve('aaaaaaaaaaa')).toBe(base + filePath);
+    expect(calls).toHaveLength(2);
   });
 
   it('is an error without configuration', async () => {

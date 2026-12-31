@@ -35,6 +35,7 @@ import { PLAYLIST, PLAYLIST_ENV, stepIndex, streamUrl, thumbnailUrl } from './me
 import { MissingVideo } from './MissingVideo';
 import { At, HideButton, Label, ScenesButton } from './parts';
 import { PlayerDock } from './PlayerDock';
+import { fitText, textBlockHeight } from './fitText';
 import { useShowcase, type ScreenSource, type Surroundings } from './showcase.store';
 import { useMuxPlayer } from './useMuxPlayer';
 import { YOUTUBE, YOUTUBE_PLAYLIST_ENV, type YouTubePlaylist } from './youtube';
@@ -164,8 +165,13 @@ const LIST_INNER = LIST_W - 0.14;
 const ROW_W = LIST_INNER - 0.07;
 const TILE_IMG_W = ROW_W - 0.04;
 const TILE_IMG_H = (TILE_IMG_W * 9) / 16;
-const TILE_TEXT_H = 0.05;
-const TILE_ROW_H = 0.04 + TILE_IMG_H + 0.02 + TILE_TEXT_H;
+const TILE_TEXT_SIZE = 40;
+const TILE_TEXT_LINES = 2;
+const TILE_TEXT_W = TILE_IMG_W - 0.02;
+const TILE_TEXT_H = textBlockHeight(TILE_TEXT_LINES, TILE_TEXT_SIZE);
+const TILE_ROW_H = 0.04 + TILE_IMG_H + 0.025 + TILE_TEXT_H + 0.02;
+/** The kit's card title size. */
+const CARD_TITLE_SIZE = 60;
 
 function VideoRow({
   video,
@@ -209,12 +215,17 @@ function VideoRow({
         />
       )}
       <ViroUIText
-        text={video.title}
-        y={-TILE_ROW_H / 2 + 0.02 + TILE_TEXT_H / 2}
-        width={ROW_W - 0.08}
-        lines={1}
+        text={fitText(video.title, TILE_TEXT_W, {
+          lines: TILE_TEXT_LINES,
+          fontSize: TILE_TEXT_SIZE,
+          bold: playing,
+        })}
+        y={-TILE_ROW_H / 2 + 0.03 + TILE_TEXT_H / 2}
+        width={TILE_TEXT_W}
+        fontSize={TILE_TEXT_SIZE}
+        lines={TILE_TEXT_LINES}
+        maxLines={TILE_TEXT_LINES}
         bold={playing}
-        align="center"
       />
     </ViroUIPressable>
   );
@@ -257,7 +268,11 @@ function NextTiles({
   return (
     <ViroNode position={[-width / 2 - LIST_W / 2 - 0.14, 0, 0.08]} rotation={[0, 24, 0]}>
       <ViroUICard width={LIST_W} readFrom={distance}>
-        <ViroUITitle text={title} width={LIST_INNER} lines={1} />
+        <ViroUITitle
+          text={fitText(title, LIST_INNER, { fontSize: CARD_TITLE_SIZE, bold: true })}
+          width={LIST_INNER}
+          lines={1}
+        />
         <SourceButton source={source} />
         <ViroUIScrollView width={LIST_INNER} height={TILE_ROW_H * 3 + 0.1} gap={0.02}>
           {videos.map((video, index) => (
@@ -489,7 +504,15 @@ function YouTubeScreen({ playlist }: { playlist: YouTubePlaylist }): React.JSX.E
   const tickets = useYouTube((s) => s.tickets);
   const index = useShowcase((s) => s.videoIndex) % playlist.entries.length;
   const attempt = useShowcase((s) => s.players.screen.attempt);
+  const status = useShowcase((s) => s.players.screen.status);
   const videoId = playlist.entries[index]!.videoId;
+
+  // A manifest the player cannot play gives way to the entry's single file.
+  useEffect(() => {
+    if (status === 'error' && youtubeStore.getState().fallback(videoId)) {
+      useShowcase.getState().setPlayer('screen', { status: 'loading' });
+    }
+  }, [status, videoId]);
 
   useEffect(() => {
     let live = true;
