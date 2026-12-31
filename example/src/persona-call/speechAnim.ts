@@ -82,8 +82,13 @@ export interface SpeechAnimator {
    * WebRTC's `audioLevel`. Drives the jaw only; the vowel shape holds.
    */
   feedLevel(level: number, at: number): void;
-  /** Expression coefficients for clock time `seconds` (the timeline API). */
-  sample(seconds: number): readonly number[];
+  /**
+   * Expression coefficients for media time `seconds` (the timeline API).
+   * A play-head stops whenever its speaker pauses, and a face must not stop
+   * with it: pass `live` so the mouth eases shut, the smile drifts and the
+   * eyes blink on real time. `silent` says nothing is playing at `seconds`.
+   */
+  sample(seconds: number, live?: { now: number; silent?: boolean }): readonly number[];
   /** RMS envelope [0..1]; `> 0.05` reads as "currently speaking". */
   energy(): number;
   reset(): void;
@@ -218,16 +223,20 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       });
     },
 
-    sample(seconds) {
-      const dt = Math.max(0, seconds - lastT);
-      lastT = seconds;
+    sample(seconds, live) {
+      const clock = live ? live.now : seconds;
+      const dt = Math.min(2, Math.max(0, clock - lastT));
+      lastT = clock;
       // Windows wholly past are dropped; the newest is kept so live audio,
       // stamped as it ends, still reads until the feed gap runs out.
       let keep = 0;
       while (keep < windows.length - 1 && windows[keep].end <= seconds) keep += 1;
       if (keep > 0) windows = windows.slice(keep);
       const w = windows[0];
-      const heard = w !== undefined && w.start <= seconds && seconds - w.end <= feedGap ? w : null;
+      const heard =
+        !live?.silent && w !== undefined && w.start <= seconds && seconds - w.end <= feedGap
+          ? w
+          : null;
       const tau = (heard ? heard.level : 0) > env ? attack : release;
       env += ((heard ? heard.level : 0) - env) * (1 - Math.exp(-dt / tau));
       if (env < 1e-4) env = 0;
@@ -240,7 +249,7 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       let level = 0;
       let round = 0;
       let hiss = 0;
-      for (const ahead of windows) {
+      for (const ahead of live?.silent ? [] : windows) {
         if (ahead.start >= from + SPAN) break;
         const overlap = Math.min(ahead.end, from + SPAN) - Math.max(ahead.start, from);
         if (overlap <= 0) continue;
@@ -280,7 +289,7 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       quietFor = speaking ? 0 : quietFor + dt;
       wasSpeaking = speaking;
       warmth *= Math.exp(-dt / 1.4);
-      const drift = 0.5 + 0.5 * Math.sin(seconds * 0.9 + 1.3) * Math.sin(seconds * 0.37);
+      const drift = 0.5 + 0.5 * Math.sin(clock * 0.9 + 1.3) * Math.sin(clock * 0.37);
       // A wide jaw or pursed lips flatten a smile.
       const smile = follow(
         'smile',
@@ -297,8 +306,8 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       writeAll(channels.upperLip, upper * gain);
       writeAll(channels.lowerLip, lower * gain);
       // ~140ms eyelid pulse every 2.5-4.5s — alive even mid-silence.
-      while (seconds > nextBlinkAt + 0.14) nextBlinkAt += 2.5 + nextRand() * 2;
-      writeAll(channels.blink, Math.exp(-(((seconds - nextBlinkAt) / 0.06) ** 2)) * 0.95);
+      while (clock > nextBlinkAt + 0.14) nextBlinkAt += 2.5 + nextRand() * 2;
+      writeAll(channels.blink, Math.exp(-(((clock - nextBlinkAt) / 0.06) ** 2)) * 0.95);
       return out;
     },
 
