@@ -202,6 +202,9 @@ export default ({ config }: ConfigContext): ExpoConfig & { newArchEnabled: boole
         android: {
           xRMode: ['QUEST', 'PICO'],
           questSupportedDevices: 'quest3|quest3s|vrglasses',
+          // Persona splats are blended per pixel: render at the runtime's own
+          // eye-buffer size and shade the edges of each eye at lower resolution.
+          openxr: { eyeBufferScale: 1.0, foveation: { level: 'high', dynamic: true } },
         },
       },
     ],
