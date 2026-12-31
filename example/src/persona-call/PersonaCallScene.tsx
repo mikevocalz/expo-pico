@@ -265,7 +265,14 @@ export default function PersonaCallScene(): React.JSX.Element {
   }, []);
 
   // Leaving the scene ends the call and frees the audio graph.
-  useEffect(() => () => void usePersonaCall.getState().endCall(), []);
+  useEffect(
+    () => () => {
+      // Re-entering the scene seats the pair at the viewer's eye height again.
+      usePersonaCall.setState({ anchoredToViewer: false });
+      void usePersonaCall.getState().endCall();
+    },
+    []
+  );
 
   return (
     <ViroNode>

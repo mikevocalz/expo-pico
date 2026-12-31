@@ -113,8 +113,10 @@ interface PersonaCallState {
   remoteSpeaking: boolean;
   muted: boolean;
   volume: number;
-  /** World-anchored placement of the remote persona. */
+  /** World-anchored centre of the call's two seats. */
   persona: PersonaPlacement;
+  /** Whether `persona` has been moved to the viewer's own eye height and gaze. */
+  anchoredToViewer: boolean;
   grabbing: boolean;
   selfPreview: boolean;
   remoteAsset: PersonaAssetStatus;
@@ -195,6 +197,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
   muted: false,
   volume: 0.8,
   persona: recenterPersona(null),
+  anchoredToViewer: false,
   grabbing: false,
   selfPreview: false,
   remoteAsset: 'missing',
@@ -359,6 +362,11 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
   setDebug: (debug) => set({ debug }),
 
   driveFrame() {
+    // The default seats assume a seated eye height. The first head pose
+    // moves them to the viewer's real eye level and gaze, before they show.
+    if (!get().anchoredToViewer && headBus.pose) {
+      set({ persona: recenterPersona(headBus.pose), anchoredToViewer: true });
+    }
     driveGaussianPersonas(get(), rt?.speech ?? null, rt?.timeline ?? null);
     if (!rt) return;
     const { speech, animator, timeline, audio } = rt;

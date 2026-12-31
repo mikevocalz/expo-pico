@@ -123,13 +123,15 @@ export function selfPreviewPose(head: HeadPose | null): PersonaPlacement {
 }
 
 /**
- * A spatial call's participants sit side by side on an arc at eye height,
- * life-size, the way Vision Pro seats them: about 18° either side of the
- * group’s centre, about 1.15 m away, nearer than the group centre so a
- * head-and-shoulders bust reads at conversational size, each turned
- * between the viewer and the other participant.
+ * A spatial call's participants sit side by side at eye height, turned
+ * between the viewer and each other, the way Vision Pro seats them. The
+ * numbers match the call composition the personas were first tuned in: 55 cm
+ * apart, about 1.4 m away, drawn at 1.6x so a head-and-shoulders bust reads
+ * at the size a Vision Pro persona does.
  */
-export const CALL_PAIR = { half: 0.38, nearer: 0.35 } as const;
+export const CALL_PAIR = { half: 0.27, nearer: 0.08 } as const;
+/** Uniform scale each persona is drawn at in a call. */
+export const PERSONA_SCALE = 1.6;
 
 export interface CallSeats {
   /** The remote participant, on the viewer's left. */

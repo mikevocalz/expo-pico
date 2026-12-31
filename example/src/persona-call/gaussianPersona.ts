@@ -32,7 +32,7 @@ import {
   type SplatPlacement,
 } from '@viro-external/splat-pass';
 
-import type { PersonaPlacement, Vec3 } from './layout';
+import { PERSONA_SCALE, type PersonaPlacement, type Vec3 } from './layout';
 import type { HandFrame } from './tracking';
 
 /** OpenXR joint order GaussianExpo's `HandSample` uses. */
@@ -300,7 +300,7 @@ async function createGaussianPersona(opts: AttachPersonaOptions): Promise<Gaussi
         if (mode !== 'splats') return;
         const key = `${p.position.join(',')},${p.yaw}`;
         if (key === placed) return;
-        if (setSplatPlacement(live.id, splatPlacement(p, eye))) placed = key;
+        if (setSplatPlacement(live.id, splatPlacement(p, eye, PERSONA_SCALE))) placed = key;
       },
       async dispose() {
         personas.delete(opts.id);
