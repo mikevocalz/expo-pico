@@ -93,10 +93,12 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
   const feedGap = opts.feedGap ?? 0.25;
 
   let env = 0;
-  let target = 0;
   let blend = 0.5; // spread vs. pucker, from zero-crossing rate
   let lastT = 0;
-  let lastFeed = -Infinity;
+  // Audio arrives faster than it plays (a live model sends a sentence in
+  // about a second), so loudness is kept per 20 ms window on the media axis
+  // and read back at the moment that window is heard.
+  let windows: { start: number; end: number; level: number; zcr: number }[] = [];
   let out: number[] = new Array(count).fill(0);
 
   // Deterministic blink schedule — a seeded LCG so tests are repeatable.
@@ -122,32 +124,52 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
   return {
     feed(samples, sampleRate, at) {
       if (samples.length === 0 || sampleRate <= 0) return;
-      let sumSq = 0;
-      let crossings = 0;
-      for (let i = 0; i < samples.length; i += 1) {
-        sumSq += samples[i] * samples[i];
-        if (i > 0 && samples[i - 1] * samples[i] < 0) crossings += 1;
+      const start = at - samples.length / sampleRate;
+      const step = Math.max(1, Math.round(sampleRate * 0.02));
+      for (let from = 0; from < samples.length; from += step) {
+        const to = Math.min(samples.length, from + step);
+        let sumSq = 0;
+        let crossings = 0;
+        for (let i = from; i < to; i += 1) {
+          sumSq += samples[i] * samples[i];
+          if (i > from && samples[i - 1] * samples[i] < 0) crossings += 1;
+        }
+        // Speech full-scale RMS sits far below 1; ~0.08 reads as a loud voice
+        // on the Gemini Live downlink (its PCM runs quieter than mic speech).
+        windows.push({
+          start: start + from / sampleRate,
+          end: start + to / sampleRate,
+          level: Math.min(1, Math.sqrt(sumSq / (to - from)) / 0.08),
+          zcr: crossings / (to - from),
+        });
       }
-      const rms = Math.sqrt(sumSq / samples.length);
-      // Speech full-scale RMS sits far below 1; ~0.08 reads as a loud voice
-      // on the Gemini Live downlink (its PCM runs quieter than mic speech).
-      target = Math.min(1, rms / 0.08);
-      const zcr = crossings / samples.length;
-      // Low ZCR ≈ rounded vowels (oo), high ≈ spread fricatives/ee.
-      blend = blend * 0.7 + Math.min(1, zcr / 0.08) * 0.3;
-      lastFeed = at;
+      if (
+        windows.length > 1 &&
+        windows[windows.length - 1].start < windows[windows.length - 2].start
+      ) {
+        windows.sort((a, b) => a.start - b.start);
+      }
     },
 
     feedLevel(level, at) {
       if (!Number.isFinite(level)) return;
-      target = Math.min(1, Math.max(0, level) / 0.08);
-      lastFeed = at;
+      // A measured level is heard as it is stamped and holds for the feed gap.
+      windows.push({ start: at, end: at, level: Math.min(1, Math.max(0, level) / 0.08), zcr: 0.04 });
     },
 
     sample(seconds) {
       const dt = Math.max(0, seconds - lastT);
       lastT = seconds;
-      const want = seconds - lastFeed > feedGap ? 0 : target;
+      // Windows wholly past are dropped; the newest is kept so live audio,
+      // stamped as it ends, still reads until the feed gap runs out.
+      let keep = 0;
+      while (keep < windows.length - 1 && windows[keep].end <= seconds) keep += 1;
+      if (keep > 0) windows = windows.slice(keep);
+      const w = windows[0];
+      const heard = w !== undefined && w.start <= seconds && seconds - w.end <= feedGap ? w : null;
+      const want = heard ? heard.level : 0;
+      // Low ZCR ≈ rounded vowels (oo), high ≈ spread fricatives/ee.
+      if (heard) blend = blend * 0.7 + Math.min(1, heard.zcr / 0.08) * 0.3;
       const tau = want > env ? attack : release;
       env += (want - env) * (1 - Math.exp(-dt / tau));
       if (env < 1e-4) env = 0;
@@ -167,9 +189,8 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
     energy: () => env,
     reset: () => {
       env = 0;
-      target = 0;
       blend = 0.5;
-      lastFeed = -Infinity;
+      windows = [];
       out = new Array(count).fill(0);
       nextBlinkAt = lastT + 1.8 + nextRand() * 1.6;
     },

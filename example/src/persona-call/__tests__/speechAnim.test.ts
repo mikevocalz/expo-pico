@@ -1,4 +1,4 @@
-import { createSpeechAnimator, isSpeaking } from '../speechAnim';
+import { createSpeechAnimator, GNM68_MOUTH, isSpeaking } from '../speechAnim';
 
 const RATE = 24000;
 
@@ -72,4 +72,21 @@ it('opens the jaw from a measured level and closes it when levels stop', () => {
   expect(isSpeaking(anim)).toBe(true);
   anim.feedLevel(NaN, 11 / 30);
   expect(anim.sample(2)[24]).toBeLessThan(0.01);
+});
+
+it('follows audio as it plays when a sentence arrives faster than real time', () => {
+  const a = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
+  const rate = 24000;
+  const chunk = (amp: number) =>
+    Float32Array.from({ length: rate / 2 }, (_, i) => amp * Math.sin(i * 0.3));
+  // Three seconds of speech then a second of silence, all received by t=0.2.
+  const amps = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0, 0];
+  amps.forEach((amp, i) => a.feed(chunk(amp), rate, (i + 1) * 0.5));
+  const jawAt = (t: number) => {
+    for (let s = Math.max(0, t - 0.3); s < t; s += 1 / 90) a.sample(s);
+    return a.sample(t)[32];
+  };
+  expect(jawAt(1)).toBeGreaterThan(0.5);
+  expect(jawAt(2.5)).toBeGreaterThan(0.5);
+  expect(jawAt(3.9)).toBeLessThan(0.05);
 });
