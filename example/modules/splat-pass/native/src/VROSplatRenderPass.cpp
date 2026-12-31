@@ -363,6 +363,13 @@ void VROSplatRenderPass::pollFeed(int frame) {
                     _feedDecoded.data());
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
     publishPositions(_feedDecoded.data(), count);
+    if (!_revealed && feed->placed()) {
+        // The first placed write moves the persona off its default pose; the
+        // reveal waits for a sort of these positions, not the old ones.
+        std::lock_guard<std::mutex> lk(_positionsMutex);
+        _revealVersion = _positionsVersion;
+        _revealed = true;
+    }
     if (_splatCount.load() != count) {
         // First frame of this feed: seed identity order and keep the raster
         // gate shut until the worker publishes a real sort.
@@ -516,6 +523,7 @@ void VROSplatRenderPass::sortWorkerLoop() {
         {
             std::lock_guard<std::mutex> lk(_publishMutex);
             _sortedIndexPublish.swap(outIndex);
+            _publishedVersion.store(positionsSeen);
             _sortPublished.store(true);
             _publishReady = true;
         }
@@ -596,6 +604,15 @@ void VROSplatRenderPass::runRasterPass(VRORenderContext *context,
     // inside-out "skeleton" users saw during staging. The loader (or
     // plain scene) shows until the worker's first real sort is resident.
     if (!_sortedDrawn.load()) return;
+    // A GaussianExpo persona stays hidden until the app places it, so it
+    // never shows through the loader at its default pose.
+    {
+        std::lock_guard<std::mutex> lk(_feedMutex);
+        if (_feed && _feedMode == FeedMode::Splats &&
+            (!_revealed || _publishedVersion.load() < _revealVersion)) {
+            return;
+        }
+    }
 
     const VROMatrix4f view = context->getViewMatrix();
     const VROMatrix4f proj = context->getProjectionMatrix();

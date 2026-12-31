@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <atomic>
 #include <mutex>
 #include <string>
 
@@ -32,8 +33,10 @@ class GaussianExpoFeed {
 
     uint32_t splatCount() const { return _splatCount; }
 
-    // Where the persona stands in the world. Callable from any thread.
+    // Where the persona stands in the world. Callable from any thread. The
+    // persona is not drawn until the first placement.
     void setPlacement(const GaussianWorldPlacement &placement);
+    bool placed() const { return _placed.load(); }
 
     // Render thread only. Writes every splat in the pass's decoded layout
     // (log scale) into `decoded`, which holds `capacity` splats of 16 floats,
@@ -52,6 +55,7 @@ class GaussianExpoFeed {
     uint32_t _splatCount;
     std::mutex _placementMutex;
     GaussianWorldPlacement _placement{{0.0f, 0.0f, 0.0f}, 1.0f, {0.0f, 0.0f, 0.0f, 1.0f}};
+    std::atomic<bool> _placed{false};
 };
 
 }  // namespace splat

@@ -191,6 +191,12 @@ private:
     mutable std::mutex _positionsMutex;
     std::vector<float> _positionsXYZ;
     uint64_t _positionsVersion = 0;
+    // The positions version the last published sort was computed from, and
+    // the version a placed GaussianExpo persona must be sorted at before it
+    // is first drawn.
+    std::atomic<uint64_t> _publishedVersion { 0 };
+    uint64_t _revealVersion = 0;
+    bool _revealed = false;
     void publishPositions(const float *decoded, GLsizei splatCount);
 
     // GaussianExpo feed, polled once per frame on the render thread.

@@ -54,8 +54,11 @@ GaussianExpoFeed::~GaussianExpoFeed() {
 }
 
 void GaussianExpoFeed::setPlacement(const GaussianWorldPlacement &placement) {
-    std::lock_guard<std::mutex> lock(_placementMutex);
-    _placement = placement;
+    {
+        std::lock_guard<std::mutex> lock(_placementMutex);
+        _placement = placement;
+    }
+    _placed.store(true);
 }
 
 bool GaussianExpoFeed::fill(float *decoded, uint32_t capacity, std::string &error) {

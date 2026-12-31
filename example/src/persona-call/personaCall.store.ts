@@ -51,6 +51,7 @@ import { liveSplatPassId } from './personaSplat';
 import { setSplatExpression } from '@viro-external/splat-pass';
 import { createSpeechAnimator, GNM68_MOUTH, isSpeaking, type SpeechAnimator } from './speechAnim';
 import { handBus, headBus } from './tracking';
+import { useShowcase } from '../showcase/showcase.store';
 
 export type CallPhase =
   'idle' | 'requesting' | 'joining' | 'connected' | 'reconnecting' | 'ended' | 'failed';
@@ -490,10 +491,12 @@ function driveGaussianPersonas(
   timeline: AudioTimeline | null
 ): void {
   const timeSeconds = driverSeconds();
+  // An unplaced persona is not drawn: both wait until the loader is gone.
+  const revealed = useShowcase.getState().ready;
   const seats = callSeats(state.persona);
   const remote = gaussianPersona('remote');
   if (remote) {
-    remote.place(seats.remote);
+    if (revealed) remote.place(seats.remote);
     const count = remote.avatar.rig.expressionCount;
     remote.driver.update({
       timeSeconds,
@@ -507,7 +510,7 @@ function driveGaussianPersonas(
   }
   const self = gaussianPersona('self');
   if (self) {
-    self.place(seats.self);
+    if (revealed) self.place(seats.self);
     self.driver.update({
       timeSeconds,
       hands: { left: handSample(handBus.left), right: handSample(handBus.right) },
