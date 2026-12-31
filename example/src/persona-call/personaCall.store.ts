@@ -180,12 +180,26 @@ let rt: Runtime | null = null;
 
 const viewerPos = (): Vec3 => headBus.pose?.position ?? [0, 1.35, 0];
 
+/**
+ * The local user's voice, from the mic chunks sent to the call. It moves the
+ * self persona's mouth, so both people in the call visibly talk.
+ */
+const selfSpeech = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
+
 const defaultSession = (): CallSession =>
   PERSONA_ENV.geminiToken
     ? createGeminiLiveSession({
         token: PERSONA_ENV.geminiToken,
         model: PERSONA_ENV.geminiModel ?? undefined,
         voice: PERSONA_ENV.geminiVoice ?? undefined,
+        onMicAudio: (pcm, rate) =>
+          selfSpeech.feed(
+            int16ToFloat(
+              pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength) as ArrayBuffer
+            ),
+            rate,
+            driverSeconds()
+          ),
       })
     : createFishjamSession();
 
@@ -519,10 +533,16 @@ function driveGaussianPersonas(
   const self = gaussianPersona('self');
   if (self) {
     if (revealed) self.place(seats.self);
+    const selfCount = self.avatar.rig.expressionCount;
+    const userSpeaking = isSpeaking(selfSpeech);
     self.driver.update({
       timeSeconds,
+      face:
+        selfCount === 68
+          ? mouthFace(selfSpeech.sample(timeSeconds), SPEECH_MOUTH_CHANNELS, selfCount)
+          : undefined,
       hands: { left: handSample(handBus.left), right: handSample(handBus.right) },
-      conversation: state.remoteSpeaking ? 'listening' : undefined,
+      conversation: userSpeaking ? 'speaking' : state.remoteSpeaking ? 'listening' : undefined,
       lookDirection: lookDirectionTo(seats.self, seats.remote.position),
     });
   }

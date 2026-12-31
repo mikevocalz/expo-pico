@@ -6,6 +6,7 @@ import {
   geminiAudioMessage,
   geminiSetupMessage,
   geminiTextTurn,
+  pcmPeak,
   resampleLinear,
   translateLiveFrame,
 } from '../geminiLive';
@@ -144,6 +145,13 @@ describe('translateLiveFrame', () => {
   });
 });
 
+describe('pcmPeak', () => {
+  it('reads the loudest 16-bit sample as a fraction of full scale', () => {
+    expect(pcmPeak(floatToInt16Bytes(new Float32Array([0.1, -0.5, 0.25])))).toBeCloseTo(0.5, 3);
+    expect(pcmPeak(new Uint8Array(0))).toBe(0);
+  });
+});
+
 describe('createGeminiLiveSession', () => {
   const make = (extra: Record<string, unknown> = {}) => ({
     session: createGeminiLiveSession({
@@ -158,6 +166,38 @@ describe('createGeminiLiveSession', () => {
       greetingDelayMs: 0,
       ...extra,
     }),
+  });
+
+  it('asks for transcripts of both sides and hands each mic chunk to onMicAudio', async () => {
+    let chunk: ((bytes: Uint8Array) => void) | null = null;
+    const onMicAudio = jest.fn();
+    const session = createGeminiLiveSession({
+      token: 'tok',
+      wsFactory: (url: string) => new FakeWs(url),
+      micFactory: (onChunk) => {
+        chunk = onChunk;
+        return { active: true, start: jest.fn(async () => {}), stop: jest.fn(async () => {}), setMuted: jest.fn() };
+      },
+      greetingDelayMs: 0,
+      onMicAudio,
+    });
+    const joinP = session.join(session.ticket!(), {
+      peerJoined: jest.fn(),
+      peerLeft: jest.fn(),
+      remoteTrack: jest.fn(),
+      dropped: jest.fn(),
+    });
+    const ws = FakeWs.last!;
+    ws.open();
+    const setup = JSON.parse(ws.sent[0]).setup;
+    expect(setup.inputAudioTranscription).toEqual({});
+    expect(setup.outputAudioTranscription).toEqual({});
+    ws.deliver({ setupComplete: {} });
+    await joinP;
+    const pcm = floatToInt16Bytes(new Float32Array([0.25]));
+    chunk!(pcm);
+    expect(onMicAudio).toHaveBeenCalledWith(pcm, 16000);
+    expect(JSON.parse(ws.sent[ws.sent.length - 1]).realtimeInput.audio.data).toBe(bytesToBase64(pcm));
   });
 
   it('is unavailable without a token', () => {

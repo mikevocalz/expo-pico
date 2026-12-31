@@ -113,6 +113,16 @@ export function floatToInt16Bytes(samples: Float32Array): Uint8Array {
   return out;
 }
 
+/** Largest absolute sample of little-endian 16-bit PCM, in [0, 1]. */
+export function pcmPeak(bytes: Uint8Array): number {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let peak = 0;
+  for (let i = 0; i + 1 < bytes.byteLength; i += 2) {
+    peak = Math.max(peak, Math.abs(view.getInt16(i, true)));
+  }
+  return peak / 32768;
+}
+
 /** Linear resample — voice-grade; skipped entirely when rates match. */
 export function resampleLinear(
   samples: Float32Array,
@@ -148,6 +158,9 @@ export function geminiSetupMessage(opts: {
         },
       },
       systemInstruction: { parts: [{ text: opts.system }] },
+      // Transcripts of both sides, so a dev build can log what was heard.
+      inputAudioTranscription: {},
+      outputAudioTranscription: {},
     },
   });
 }
@@ -334,6 +347,8 @@ export interface GeminiLiveOptions {
   micFactory?: (onChunk: (bytes: Uint8Array) => void) => MicSource;
   /** Delay before the greeting turn is sent (ms); 0 disables the greeting. */
   greetingDelayMs?: number;
+  /** Each mic chunk sent to Gemini, as 16-bit PCM at `sampleRate`, for local lip sync. */
+  onMicAudio?: (pcm16: Uint8Array, sampleRate: number) => void;
 }
 
 interface WsLike {
@@ -429,6 +444,16 @@ export function createGeminiLiveSession(
     }
     // Frame types only — audio-bearing frames are megabytes of base64.
     console.log('[gemini] frame keys: ' + Object.keys(msg as object).join(','));
+    const heard = (
+      msg as {
+        serverContent?: {
+          inputTranscription?: { text?: string };
+          outputTranscription?: { text?: string };
+        };
+      }
+    ).serverContent;
+    if (heard?.inputTranscription?.text) console.log('[gemini] heard: ' + heard.inputTranscription.text);
+    if (heard?.outputTranscription?.text) console.log('[gemini] said: ' + heard.outputTranscription.text);
     const m = msg as { setupComplete?: unknown };
     if (m.setupComplete !== undefined) {
       joined = true;
@@ -518,7 +543,18 @@ export function createGeminiLiveSession(
             console.log('[gemini] setupComplete — starting mic');
             // Join resolves on setupComplete alone; a mic that stalls
             // (emulator audio, permission churn) must not hang the call.
-            mic = mkMic((bytes) => sendFrame(geminiAudioMessage(bytes)));
+            let level = 0;
+            let levelChunks = 0;
+            mic = mkMic((bytes) => {
+              sendFrame(geminiAudioMessage(bytes));
+              opts.onMicAudio?.(bytes, MIC_RATE);
+              level = Math.max(level, pcmPeak(bytes));
+              // About every two seconds: proves the mic hears more than silence.
+              if (++levelChunks % 32 === 0) {
+                console.log('[gemini] mic peak ' + level.toFixed(3));
+                level = 0;
+              }
+            });
             void mic
               .start()
               .then(() => console.log('[gemini] mic started active=' + String(mic?.active)))
