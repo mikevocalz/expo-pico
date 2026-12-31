@@ -38,12 +38,12 @@ class GaussianExpoFeed {
     void setPlacement(const GaussianWorldPlacement &placement);
     bool placed() const { return _placed.load(); }
 
-    // Render thread only. Writes every splat in the pass's decoded layout
+    // One thread at a time (the pass's feed worker). Writes every splat in the pass's decoded layout
     // (log scale) into `decoded`, which holds `capacity` splats of 16 floats,
     // if the persona or its placement changed. Returns whether it wrote.
     bool fill(float *decoded, uint32_t capacity, std::string &error);
 
-    // Render thread only. Copies the driver's solved expression weights.
+    // One thread at a time (the render thread). Copies the driver's solved expression weights.
     // Returns how many, or 0 with `error` set.
     uint32_t expression(float *out, uint32_t capacity, std::string &error);
 

@@ -3,6 +3,7 @@
 //  @viro-external/splat-pass
 //
 
+#include <chrono>
 #include "VROSplatRenderPass.h"
 #include "SplatBuffers.h"
 #include "GLStateScope.h"
@@ -80,6 +81,7 @@ VROSplatRenderPass::VROSplatRenderPass(const SplatPassConfig &config)
       _buffers(std::make_unique<SplatBuffers>()) {}
 
 VROSplatRenderPass::~VROSplatRenderPass() {
+    stopFeedWorker();
     stopSortWorker();
     if (_programDecode) glDeleteProgram(_programDecode);
     if (_programSort)   glDeleteProgram(_programSort);
@@ -334,12 +336,10 @@ std::shared_ptr<SkinnedHands> VROSplatRenderPass::hands() const {
 
 void VROSplatRenderPass::pollFeed(int frame) {
     std::shared_ptr<GaussianExpoFeed> feed;
-    std::shared_ptr<SkinnedHands> hands;
     FeedMode mode;
     {
         std::lock_guard<std::mutex> lk(_feedMutex);
         feed = _feed;
-        hands = _hands;
         mode = _feedMode;
     }
     if (!feed || frame == _lastFedFrame) return;
@@ -364,21 +364,14 @@ void VROSplatRenderPass::pollFeed(int frame) {
         return;
     }
 
-    const GLsizei headCount = static_cast<GLsizei>(feed->splatCount());
-    const GLsizei count = headCount + (hands ? static_cast<GLsizei>(hands->splatCount()) : 0);
-    if (count > _config.maxSplats) {
-        pinfo("SplatPass: feed has %d splats, more than the pass holds (%d)", count, _config.maxSplats);
-        return;
+    startFeedWorker();
+    {
+        std::lock_guard<std::mutex> lk(_feedFrameMutex);
+        if (!_feedFrameFresh || _feedFrameSource != feed) return;
+        _feedDecoded.swap(_feedFrame);
+        _feedFrameFresh = false;
     }
-    if (_feedDecoded.size() != static_cast<size_t>(count) * 16) {
-        _feedDecoded.assign(static_cast<size_t>(count) * 16, 0.0f);
-        _feedHeadWritten = false;
-    }
-    bool wrote = feed->fill(_feedDecoded.data(), static_cast<uint32_t>(headCount), error);
-    if (!wrote && !error.empty()) report("write");
-    if (wrote) _feedHeadWritten = true;
-    if (hands && hands->take(_feedDecoded.data() + static_cast<size_t>(headCount) * 16)) wrote = true;
-    if (!wrote || !_feedHeadWritten) return;
+    const GLsizei count = static_cast<GLsizei>(_feedDecoded.size() / 16);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, _buffers->currentDecodedSplats());
     glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, static_cast<GLsizeiptr>(_feedDecoded.size() * sizeof(float)),
                     _feedDecoded.data());
@@ -402,6 +395,72 @@ void VROSplatRenderPass::pollFeed(int frame) {
         startSortWorker();
     }
     _sortAfterMove = true;
+}
+
+void VROSplatRenderPass::startFeedWorker() {
+    if (_feedRunning.load()) return;
+    _feedRunning.store(true);
+    _feedThread = std::thread([this]() { feedWorkerLoop(); });
+}
+
+void VROSplatRenderPass::stopFeedWorker() {
+    if (!_feedRunning.load()) return;
+    _feedRunning.store(false);
+    if (_feedThread.joinable()) _feedThread.join();
+}
+
+void VROSplatRenderPass::feedWorkerLoop() {
+    // 30 frames a second of persona motion; the headset still draws every
+    // frame at its own rate from the newest one.
+    constexpr auto kInterval = std::chrono::milliseconds(33);
+    std::vector<float> work;
+    std::shared_ptr<GaussianExpoFeed> workFeed;
+    bool headWritten = false;
+    auto next = std::chrono::steady_clock::now();
+    while (_feedRunning.load()) {
+        next += kInterval;
+        std::shared_ptr<GaussianExpoFeed> feed;
+        std::shared_ptr<SkinnedHands> hands;
+        FeedMode mode;
+        {
+            std::lock_guard<std::mutex> lk(_feedMutex);
+            feed = _feed;
+            hands = _hands;
+            mode = _feedMode;
+        }
+        if (feed && mode == FeedMode::Splats) {
+            if (feed != workFeed) {
+                workFeed = feed;
+                headWritten = false;
+            }
+            const uint32_t headCount = feed->splatCount();
+            const size_t count = headCount + (hands ? hands->splatCount() : 0);
+            if (count <= static_cast<size_t>(_config.maxSplats)) {
+                if (work.size() != count * 16) {
+                    work.assign(count * 16, 0.0f);
+                    headWritten = false;
+                }
+                std::string error;
+                bool wrote = feed->fill(work.data(), headCount, error);
+                if (!wrote && !error.empty() && _feedFailures++ % 30 == 0) {
+                    pinfo("SplatPass: feed write failed: %s", error.c_str());
+                }
+                if (wrote) headWritten = true;
+                if (hands && hands->take(work.data() + static_cast<size_t>(headCount) * 16)) wrote = true;
+                if (wrote && headWritten) {
+                    std::lock_guard<std::mutex> lk(_feedFrameMutex);
+                    _feedFrame = work;
+                    _feedFrameSource = feed;
+                    _feedFrameFresh = true;
+                }
+            } else if (_feedFailures++ % 30 == 0) {
+                pinfo("SplatPass: feed has %zu splats, more than the pass holds (%d)", count, _config.maxSplats);
+            }
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now > next) next = now;
+        std::this_thread::sleep_until(next);
+    }
 }
 
 void VROSplatRenderPass::startSortWorker() {

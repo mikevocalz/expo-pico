@@ -207,7 +207,9 @@ private:
     bool _revealed = false;
     void publishPositions(const float *decoded, GLsizei splatCount);
 
-    // GaussianExpo feed, polled once per frame on the render thread.
+    // GaussianExpo feed. A worker thread writes the persona and its hands
+    // into whole frames; the render thread uploads the newest one, so a
+    // 300k-splat deform never holds up the headset's frame.
     mutable std::mutex _feedMutex;
     std::shared_ptr<GaussianExpoFeed> _feed;
     FeedMode _feedMode = FeedMode::Splats;
@@ -215,11 +217,18 @@ private:
     uint32_t _feedFailures = 0;
     std::vector<float> _feedDecoded;
     std::shared_ptr<SkinnedHands> _hands;
-    // Whether _feedDecoded holds the head's splats yet; the hands are only
-    // uploaded beside a written head.
-    bool _feedHeadWritten = false;
     bool _sortAfterMove = false;
     void pollFeed(int frame);
+
+    std::thread _feedThread;
+    std::atomic<bool> _feedRunning { false };
+    std::mutex _feedFrameMutex;
+    std::vector<float> _feedFrame;
+    std::shared_ptr<GaussianExpoFeed> _feedFrameSource;
+    bool _feedFrameFresh = false;
+    void startFeedWorker();
+    void stopFeedWorker();
+    void feedWorkerLoop();
 
     // ── Sort worker plumbing ────────────────────────────────────────
     // Render thread pushes the latest view matrix; worker pulls it,
