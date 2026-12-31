@@ -31,6 +31,8 @@ export interface MouthChannels {
   /** Upper/lower lip emphasis, scaled with energy. */
   upperLip?: ChannelRef | ChannelRef[];
   lowerLip?: ChannelRef | ChannelRef[];
+  /** Lip corners pulled up and back: the smile that comes and goes in talk. */
+  smile?: ChannelRef | ChannelRef[];
   /** Eyelid close for auto-blink (not energy-driven). */
   blink?: ChannelRef | ChannelRef[];
 }
@@ -55,6 +57,7 @@ export const GNM68_MOUTH: MouthChannels = {
   pucker: [40, 41],
   upperLip: [61, 62],
   lowerLip: [51, 52],
+  smile: [32, 33],
   blink: [12, 13],
 };
 
@@ -105,7 +108,20 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
   let low = 0;
   let mid = 0;
   // Spring state per mouth part: position and velocity.
-  const parts = { jaw: [0, 0], spread: [0, 0], pucker: [0, 0], upper: [0, 0], lower: [0, 0] };
+  const parts = {
+    jaw: [0, 0],
+    spread: [0, 0],
+    pucker: [0, 0],
+    upper: [0, 0],
+    lower: [0, 0],
+    smile: [0, 0],
+  };
+  // Nobody tracks the face, so the smile is the one people wear in talk: a
+  // faint one throughout, warmer as they start to speak and as they finish.
+  let heardAny = false;
+  let wasSpeaking = false;
+  let quietFor = 0;
+  let warmth = 0;
   type Part = keyof typeof parts;
   const follow = (part: Part, target: number, dt: number, omega: number) => {
     const state = parts[part];
@@ -257,7 +273,24 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       const upper = follow('upper', open * (0.2 + 0.25 * fricative), dt, 45);
       const lower = follow('lower', open * (0.3 + 0.2 * wide) * (1 - 0.5 * rounded), dt, 45);
 
+      const speaking = env > SPEAKING_THRESHOLD;
+      if (heard) heardAny = true;
+      if (speaking && !wasSpeaking && quietFor > 0.6) warmth = 1;
+      if (!speaking && wasSpeaking) warmth = Math.max(warmth, 0.7);
+      quietFor = speaking ? 0 : quietFor + dt;
+      wasSpeaking = speaking;
+      warmth *= Math.exp(-dt / 1.4);
+      const drift = 0.5 + 0.5 * Math.sin(seconds * 0.9 + 1.3) * Math.sin(seconds * 0.37);
+      // A wide jaw or pursed lips flatten a smile.
+      const smile = follow(
+        'smile',
+        heardAny ? (0.1 + 0.08 * drift + 0.3 * warmth) * (1 - 0.5 * jaw) * (1 - pucker) : 0,
+        dt,
+        7
+      );
+
       out = new Array(count).fill(0);
+      writeAll(channels.smile, smile);
       writeAll(channels.jaw, jaw * gain);
       writeAll(channels.spread, spread * gain);
       writeAll(channels.pucker, pucker * gain);
@@ -275,6 +308,10 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       low = 0;
       mid = 0;
       for (const state of Object.values(parts)) state[0] = state[1] = 0;
+      heardAny = false;
+      wasSpeaking = false;
+      quietFor = 0;
+      warmth = 0;
       windows = [];
       out = new Array(count).fill(0);
       nextBlinkAt = lastT + 1.8 + nextRand() * 1.6;
