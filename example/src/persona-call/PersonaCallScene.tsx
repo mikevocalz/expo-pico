@@ -121,6 +121,7 @@ export default function PersonaCallScene(): React.JSX.Element {
   const chrome = usePersonaCall((s) => s.chrome);
   const selfPreview = usePersonaCall((s) => s.selfPreview);
   const attachPulse = usePersonaCall((s) => s.attachPulse);
+  const sceneReady = useShowcase((s) => s.ready);
 
   // Loader contract: hold the spinner until the world is genuinely up —
   // the remote manifest's verdict AND both splat passes settled (live or
@@ -277,11 +278,15 @@ export default function PersonaCallScene(): React.JSX.Element {
   return (
     <ViroNode>
       {/* The call takes place in a penthouse salon: a 360° backdrop around the
-          viewer, with the windows and skyline straight ahead. */}
-      <Viro360Image
-        source={require('../../assets/persona/penthouse-salon.jpg')}
-        rotation={[0, 90, 0]}
-      />
+          viewer, with the windows and skyline straight ahead. It mounts once
+          the loader is done: by then the splat passes have queued Viro's
+          render-thread placeholders, which a still-uploading backdrop needs. */}
+      {sceneReady ? (
+        <Viro360Image
+          source={require('../../assets/persona/penthouse-salon.jpg')}
+          rotation={[0, 90, 0]}
+        />
+      ) : null}
       {/* Attach-flush ticker: alternating width produces real mount items
           so a queued addUIBlock (registerPass) can't starve. */}
       <ViroQuad

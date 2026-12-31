@@ -21,6 +21,10 @@
 #include "VROSplatRenderPass.h"
 #include "SpzReader.h"
 #include "GaussianExpoFeed.h"
+#include "VROImageUtil.h"         // virocore
+#include "VRORenderContext.h"     // virocore
+#include "VROPlatformUtil.h"      // virocore
+#include "VROTexture.h"           // virocore
 
 #include <vector>
 
@@ -49,6 +53,22 @@ viroexternal::splat::SplatSourceFormat parseFormat(const std::string &s) {
     return F::SPZ;
 }
 
+// Viro keeps its blank placeholder textures in thread_locals and creates
+// them on the thread that builds the renderer. OpenXR draws on a separate
+// thread, where they stay null, and any texture still uploading (a large 360
+// background) then binds a null placeholder and crashes the render thread.
+// Queue their creation on the render thread, ahead of anything added after
+// this pass, so that thread has them before it draws such a texture.
+// Android's initBlankTexture reads nothing from the context it is given.
+void ensureRenderThreadPlaceholders() {
+    VROPlatformDispatchAsyncRenderer([] {
+        if (!getBlankTexture(VROTextureType::Texture2D)) {
+            const VRORenderContext unused(nullptr);
+            initBlankTexture(unused);
+        }
+    });
+}
+
 }  // namespace
 
 extern "C" {
@@ -65,6 +85,7 @@ Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeAttach(
                       "ViroSplatPass: null choreographer ref");
         return nullptr;
     }
+    ensureRenderThreadPlaceholders();
     viroexternal::splat::SplatPassConfig cfg{};
     cfg.uri          = jstringToStd(env, jUri);
     cfg.format       = parseFormat(jstringToStd(env, jFormat));
