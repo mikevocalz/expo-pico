@@ -14,6 +14,7 @@ import {
   ViroUITitle,
 } from '@reactvision/react-viro';
 
+import { fitText } from './fitText';
 import { onArc } from './layout';
 import { At } from './parts';
 
