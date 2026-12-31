@@ -3,36 +3,35 @@
 @import 'fumadocs-ui/css/preset.css';
 
 /*
- * The look is ported from the react-native-qnx docs site: a cool grey ground, one teal,
- * Archivo (expanded for display) and Azeret Mono. The --ep-* tokens are the source; the
- * Fumadocs colours read from them.
+ * The look follows the NYC Tron UI site: a white ground, a cool #f7f9fe rail, ink #10182d,
+ * one blue (#234de1), hairlines in #dce4f2, Inter, and navy code panels. The --ep-* tokens
+ * are the source; the Fumadocs colours read from them.
  */
 :root {
-  --ep-ground: #eef1f2;
-  --ep-ground-2: #e4e9ea;
-  --ep-raise: #f7f9f9;
-  --ep-ink: #10181b;
-  --ep-ink-2: #445257;
-  --ep-line: rgba(16, 24, 27, 0.14);
-  --ep-line-2: rgba(16, 24, 27, 0.055);
-  --ep-teal: #0a6a62; /* passes AA on the ground */
-  --ep-teal-tint: #d3e7e3;
-  --ep-teal-lit: #7be8dc; /* the same teal on navy */
-  --ep-on-teal: #ffffff;
-  --ep-navy: #0e1a2b; /* terminal cards and code blocks */
-  --ep-on-navy: #dde7ee;
-  --ep-on-navy-2: #93a6b6;
-  --ep-bezel: #1b2327;
+  --ep-ground: #ffffff;
+  --ep-ground-2: #f7f9fe;
+  --ep-raise: #ffffff;
+  --ep-ink: #10182d;
+  --ep-ink-2: #48556e;
+  --ep-line: #dce4f2;
+  --ep-line-2: #edf1f8;
+  --ep-blue: #234de1; /* 6.4:1 on white */
+  --ep-blue-deep: #193dc2;
+  --ep-blue-tint: #e9efff;
+  --ep-blue-lit: #8dcfff; /* the blue on navy */
+  --ep-on-blue: #ffffff;
+  --ep-navy: #11192c; /* code panels */
+  --ep-on-navy: #e5eeff;
+  --ep-on-navy-2: #9fb0cf;
   --ep-r-s: 6px;
-  --ep-r-m: 10px;
+  --ep-r-m: 9px;
   --ep-r-l: 14px;
+  --ep-shadow: 0 8px 26px -14px rgba(23, 53, 110, 0.22);
 
   --font-sans:
-    var(--font-archivo), 'Helvetica Neue', Helvetica, Arial, system-ui, 'Segoe UI', Roboto,
-    'Liberation Sans', sans-serif;
+    var(--font-inter), 'Segoe UI', 'Helvetica Neue', Arial, system-ui, Roboto, sans-serif;
   --font-mono:
-    var(--font-azeret), ui-monospace, 'SF Mono', Menlo, Consolas, 'Cascadia Mono',
-    'Liberation Mono', monospace;
+    var(--font-jetbrains), ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
   --color-fd-background: var(--ep-ground);
   --color-fd-foreground: var(--ep-ink);
@@ -43,27 +42,28 @@
   --color-fd-card: var(--ep-raise);
   --color-fd-card-foreground: var(--ep-ink);
   --color-fd-border: var(--ep-line);
-  --color-fd-primary: var(--ep-teal);
-  --color-fd-primary-foreground: var(--ep-on-teal);
-  --color-fd-secondary: var(--ep-raise);
+  --color-fd-primary: var(--ep-blue);
+  --color-fd-primary-foreground: var(--ep-on-blue);
+  --color-fd-secondary: var(--ep-ground-2);
   --color-fd-secondary-foreground: var(--ep-ink);
-  --color-fd-accent: var(--ep-teal-tint);
-  --color-fd-accent-foreground: var(--ep-ink);
-  --color-fd-ring: var(--ep-teal);
+  --color-fd-accent: var(--ep-blue-tint);
+  --color-fd-accent-foreground: var(--ep-blue-deep);
+  --color-fd-ring: var(--ep-blue);
 }
 
 .dark {
-  --ep-ground: #0f1619;
-  --ep-ground-2: #0b1113;
-  --ep-raise: #162025;
-  --ep-ink: #e8eeef;
-  --ep-ink-2: #a3b1b6;
-  --ep-line: rgba(232, 238, 239, 0.16);
-  --ep-line-2: rgba(232, 238, 239, 0.07);
-  --ep-teal: #7be8dc;
-  --ep-teal-tint: #143c3a;
-  --ep-on-teal: #06211f;
-  --ep-bezel: #000000;
+  --ep-ground: #0b1122;
+  --ep-ground-2: #0f172b;
+  --ep-raise: #131c33;
+  --ep-ink: #e8eeff;
+  --ep-ink-2: #a7b4d0;
+  --ep-line: rgba(220, 228, 242, 0.14);
+  --ep-line-2: rgba(220, 228, 242, 0.06);
+  --ep-blue: #8db0ff;
+  --ep-blue-deep: #b5ccff;
+  --ep-blue-tint: #18264d;
+  --ep-on-blue: #07112e;
+  --ep-shadow: 0 8px 26px -14px rgba(0, 0, 0, 0.6);
 
   --color-fd-background: var(--ep-ground);
   --color-fd-foreground: var(--ep-ink);
@@ -74,16 +74,19 @@
   --color-fd-card: var(--ep-raise);
   --color-fd-card-foreground: var(--ep-ink);
   --color-fd-border: var(--ep-line);
-  --color-fd-primary: var(--ep-teal);
-  --color-fd-primary-foreground: var(--ep-on-teal);
-  --color-fd-secondary: var(--ep-raise);
+  --color-fd-primary: var(--ep-blue);
+  --color-fd-primary-foreground: var(--ep-on-blue);
+  --color-fd-secondary: var(--ep-ground-2);
   --color-fd-secondary-foreground: var(--ep-ink);
-  --color-fd-accent: var(--ep-teal-tint);
-  --color-fd-accent-foreground: var(--ep-ink);
-  --color-fd-ring: var(--ep-teal);
+  --color-fd-accent: var(--ep-blue-tint);
+  --color-fd-accent-foreground: var(--ep-blue-deep);
+  --color-fd-ring: var(--ep-blue);
 }
 
-/* The sidebar keeps the page ground: one surface, hairlines only. */
+/* The rail is the cool #f7f9fe surface, as on the Tron UI site. */
+#nd-sidebar {
+  background: var(--ep-ground-2);
+}
 .dark #nd-sidebar {
   --color-fd-muted: var(--ep-ground-2);
   --color-fd-secondary: var(--ep-raise);
@@ -92,7 +95,6 @@
 
 body {
   font-family: var(--font-sans);
-  font-stretch: 100%;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -104,7 +106,7 @@ kbd {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ep-teal);
+  outline: 2px solid var(--ep-blue);
   outline-offset: 2px;
 }
 

@@ -14,6 +14,7 @@ CI compiles and links the example for all three flavors. The maintainer confirme
 | --------------------------------------------- | -------------------------------------------------------------- |
 | [Quickstart](QUICKSTART.md)                   | From a new Expo project to a PICO build.                       |
 | [Install from GitHub](INSTALL-FROM-GITHUB.md) | The release branch for each package, its peers, and pinning.   |
+| [Testing on PICO](TESTING-ON-PICO.md)         | Unit tests, the PICO emulator and a headset, in that order.    |
 | [FAQ](FAQ.md)                                 | Why Expo, why Android only, which renderer, how versions work. |
 
 ## Guides
@@ -28,6 +29,15 @@ CI compiles and links the example for all three flavors. The maintainer confirme
 | [Example app](EXAMPLE-APP.md)                                             | The example's flavors, layout and Meta Horizon build.             |
 | [EAS Build](EAS.md)                                                       | Build profiles, secrets, signing and store submission.            |
 | [An unregistered app ID blocks launch](PICO-ENTITLEMENT-BLOCKS-LAUNCH.md) | Why PICO OS 5 closes an immersive app whose ID is not registered. |
+
+## Persona call
+
+| Page                                                                         | What it covers                                                                     |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Persona call setup](PERSONA-CALL-SETUP.md)                                  | Settings and the three ways to run a call: AI direct, AI over Fishjam, two people. |
+| [Gaussian avatars](GAUSSIAN-AVATARS.md)                                      | Avatar files, how they load and render through Viro, and the splat budget.         |
+| [YouTube in the spatial screen](YOUTUBE-IN-THE-SPATIAL-SCREEN.md)            | Playing a YouTube playlist through the Mux media gateway.                          |
+| [Experience 04: spatial persona call](EXPERIENCE-04-SPATIAL-PERSONA-CALL.md) | The call's architecture, server contract and motion-packet format.                 |
 
 ## Packages
 

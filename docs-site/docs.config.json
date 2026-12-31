@@ -14,6 +14,11 @@
           "source": "docs/QUICKSTART.md"
         },
         {
+          "slug": "testing-on-pico",
+          "source": "docs/TESTING-ON-PICO.md",
+          "nav": "Testing on PICO"
+        },
+        {
           "slug": "install-from-github",
           "source": "docs/INSTALL-FROM-GITHUB.md",
           "nav": "Install from GitHub"
@@ -65,11 +70,32 @@
           "slug": "entitlement-blocks-launch",
           "source": "docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md",
           "nav": "App ID and launch"
+        }
+      ]
+    },
+    {
+      "title": "Persona call",
+      "slug": "persona-call",
+      "pages": [
+        {
+          "slug": "setup",
+          "source": "docs/PERSONA-CALL-SETUP.md",
+          "nav": "Setup"
+        },
+        {
+          "slug": "gaussian-avatars",
+          "source": "docs/GAUSSIAN-AVATARS.md",
+          "nav": "Gaussian avatars"
+        },
+        {
+          "slug": "youtube",
+          "source": "docs/YOUTUBE-IN-THE-SPATIAL-SCREEN.md",
+          "nav": "YouTube on the screen"
         },
         {
           "slug": "experience-04-persona-call",
           "source": "docs/EXPERIENCE-04-SPATIAL-PERSONA-CALL.md",
-          "nav": "Experience 04: persona call"
+          "nav": "Experience 04 architecture"
         }
       ]
     },

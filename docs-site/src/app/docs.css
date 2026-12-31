@@ -1,46 +1,61 @@
 /* Docs pages and site chrome: wordmark, titles, numbered steps, links, code, search. */
-/* Wordmark: the one loud thing in the nav. */
+/* Wordmark: the stacked-glass glyph from the Tron UI mark, then the name. */
 .ep-mark {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   white-space: nowrap;
 }
+.ep-mark::before {
+  content: '';
+  width: 26px;
+  height: 27px;
+  background: linear-gradient(145deg, #51cbff, #2147ec 70%);
+  clip-path: polygon(
+    50% 0, 100% 25%, 50% 50%, 0 25%, 0 42%, 50% 67%, 100% 42%, 100% 56%, 50% 82%, 0 56%, 0 74%,
+    50% 100%, 100% 74%, 100% 25%
+  );
+}
 .ep-mark b {
-  font: italic 900 20px/1 var(--font-sans);
-  font-stretch: 125%;
-  letter-spacing: -0.035em;
-  text-transform: uppercase;
+  font: 750 19px/1 var(--font-sans);
+  letter-spacing: -0.05em;
+}
+.ep-mark b span {
+  color: var(--ep-blue);
+  font-weight: 400;
+  margin-left: 2px;
 }
 @media (max-width: 600px) {
   .ep-mark b {
-    font-size: 15px;
+    font-size: 16px;
   }
 }
 
 /* Docs pages: titles, numbered steps, links, code. */
 #nd-page h1 {
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  font-size: 2.5rem;
-  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  font-size: clamp(2.1rem, 3.6vw, 2.9rem);
+  line-height: 1.08;
 }
 .prose :where(h2, h3, h4) {
   letter-spacing: -0.015em;
 }
 .prose h2 {
-  font-weight: 700;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  padding-top: 0.4em;
+  border-top: 1px solid var(--ep-line);
 }
 .prose .ep-step {
-  font: italic 900 1em/1 var(--font-sans);
-  font-stretch: 125%;
-  letter-spacing: -0.04em;
-  color: var(--ep-teal);
+  font: 600 0.8em/1 var(--font-mono);
+  letter-spacing: 0;
+  color: var(--ep-blue);
   margin-right: 0.5em;
 }
 .prose :where(a):not(:where([data-card], [data-card] *, h1 a, h2 a, h3 a, h4 a)) {
   font-weight: 600;
-  text-decoration-color: var(--ep-teal);
+  text-decoration-color: var(--ep-blue);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
@@ -73,7 +88,7 @@ a[href='#nd-page'].sr-only:focus-visible {
 }
 /* Scrollable regions that take keyboard focus clip an outset ring; draw it inside. */
 :where(div, ul, nav, pre, table, [role='region'])[tabindex]:focus-visible {
-  outline: 2px solid var(--ep-teal);
+  outline: 2px solid var(--ep-blue);
   outline-offset: -2px;
 }
 
@@ -82,7 +97,7 @@ a[href='#nd-page'].sr-only:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* Docs code blocks use the same navy terminal as the home page, in both themes. */
+/* Docs code blocks are the navy panel the Tron UI site uses for snippets, in both themes. */
 figure.shiki {
   --color-fd-muted-foreground: var(--ep-on-navy-2);
   --color-fd-accent: rgba(221, 231, 238, 0.12);
@@ -163,7 +178,7 @@ figure.shiki code span {
 /* Search trigger: focus ring is the site-wide teal ring on both the field and the icon button. */
 [data-search-full]:focus-visible,
 [data-search]:focus-visible {
-  outline: 2px solid var(--ep-teal);
+  outline: 2px solid var(--ep-blue);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -175,4 +190,31 @@ figure.shiki code span {
 }
 #fd-search-list > * {
   border-radius: var(--ep-r-m);
+}
+
+/* Rail: mono section labels and a blue inset bar on the current page, as on the Tron UI site. */
+#nd-sidebar [data-active='true'] {
+  background: var(--ep-blue-tint);
+  color: var(--ep-blue-deep);
+  box-shadow: inset 3px 0 var(--ep-blue);
+  font-weight: 600;
+}
+#nd-sidebar p,
+#nd-sidebar [data-separator] {
+  font: 600 11px/1.6 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ep-ink-2);
+}
+/* Callouts read as the Tron UI notice: tint ground, blue rule on the left. */
+.prose [role='note'],
+.prose blockquote {
+  border-left: 3px solid var(--ep-blue);
+  background: var(--ep-ground-2);
+  border-radius: 0 var(--ep-r-m) var(--ep-r-m) 0;
+}
+.prose table {
+  border: 1px solid var(--ep-line);
+  border-radius: var(--ep-r-l);
+  box-shadow: var(--ep-shadow);
 }
