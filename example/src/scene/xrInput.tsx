@@ -37,21 +37,12 @@ export function useTargetFocus(): TargetFocus {
 export const usePressState = useAnySourcePressed;
 
 /**
- * Reticle and controller models always on. The renderer draws a controller
- * only while the runtime tracks it, so a headset with no controllers in hand
- * (Meta VR Glasses, or a Quest in hands mode) shows hands and the reticle
+ * Reticle and controller models, mounted once in every ViroScene and never
+ * hidden. The renderer draws a controller only while the runtime tracks it,
+ * so a headset with no controllers in hand shows hands and the reticle
  * without any JS gating. Viro's onControllerStatus never fires on the OpenXR
- * backend, so gating on it hid Quest controllers entirely.
+ * backend, so gating on it hid controllers entirely.
  */
-export function XrController({
-  hidden = false,
-  showModel = true,
-}: {
-  hidden?: boolean;
-  /** The controller mesh itself — off in scenes where it breaks presence. */
-  showModel?: boolean;
-}): React.JSX.Element {
-  return (
-    <ViroController reticleVisibility={!hidden} controllerVisibility={!hidden && showModel} />
-  );
+export function XrController(): React.JSX.Element {
+  return <ViroController reticleVisibility controllerVisibility />;
 }
