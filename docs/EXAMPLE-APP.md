@@ -12,9 +12,9 @@ npx expo prebuild --clean
 npx expo run:android --variant picoDebug
 ```
 
-The home screen shows an isometric cube mark, live `getPicoRuntimeInfo()` status chips and an **Enter XR Scene** button. The button opens a selector with three immersive scenes in a headset build (PICO or Meta Horizon) and an interactive cube in a flat preview on a phone. Targets carry a resting outline that brightens on hover or eye gaze, so they read as pressable on devices that send no hover. A caption above the cube shows its live position during a drag. `DiagnosticsPanel` (build-time and runtime diagnostics plus the SDK probe) and `ValidationHarness` (exercises every sibling module's public API) are reachable from the home screen.
+The home screen shows an isometric cube mark, live `getPicoRuntimeInfo()` status chips and an **Enter XR Scene** button. The button opens a selector with four immersive scenes in a headset build (PICO or Meta Horizon) and an interactive cube in a flat preview on a phone. Targets carry a resting outline that brightens on hover or eye gaze, so they read as pressable on devices that send no hover. A caption above the cube shows its live position during a drag. `DiagnosticsPanel` (build-time and runtime diagnostics plus the SDK probe) and `ValidationHarness` (exercises every sibling module's public API) are reachable from the home screen.
 
-The scenes are a layout studio, a 360° video and a floating 16:9 screen you can move and resize ([ADR 0002](adr/0002-scene-selector-and-three-scenes.md)). The two video scenes play from Mux. Set public playback IDs before you build. They ship inside the app, so never use signed ones:
+The scenes are a layout studio, a 360° video, a floating 16:9 screen you can move and resize ([ADR 0002](adr/0002-scene-selector-and-three-scenes.md)) and Spatial Persona Calling — a Vision Pro-style spatial call with a GaussianExpo persona ([ADR 0003](adr/0003-spatial-persona-call.md), [experience doc](EXPERIENCE-04-SPATIAL-PERSONA-CALL.md)). The call needs a session server; `EXPO_PUBLIC_PERSONA_SESSION_URL` points at it, and the experience says so when it is unset. The remote persona's final avatar asset is pending, so until it lands the scene renders an explicit presence anchor, never a substitute character. The two video scenes play from Mux. Set public playback IDs before you build. They ship inside the app, so never use signed ones:
 
 ```sh
 EXPO_PUBLIC_MUX_360_PLAYBACK_ID=yourPlaybackId
@@ -30,6 +30,18 @@ Put these in an uncommitted `.env.local` under `example/`, or export them in the
 | Spatial screen | Drag the bar to snap left, center or right. Resize from a corner; the opposite corner stays fixed and the screen stays 16:9. Up Next switches videos in place. View selects City, Dark cinema or My room; My room depends on passthrough availability. |
 
 Use **Scenes** or hardware Back to return to the selector; Back there exits the immersive activity. Gaze focuses a control; pinch, trigger or press activates it. A live Rive loading animation falls back to a GIF when the native surface is unavailable.
+
+### YouTube playlist on the spatial screen
+
+The spatial screen can also play a YouTube playlist through the authorized media gateway in `mikevocalz/mux-react-native-player` (`rust/media-gateway`, branch `feat/gateway-playlists`). The gateway lists only playlists its operator approved, signs a four-hour stream URL per video (`ViroVideo` cannot send an `Authorization` header) and streams progressive MP4 with range forwarding. Approve only playlists whose videos you have the rights to stream this way.
+
+```sh
+EXPO_PUBLIC_YOUTUBE_PLAYLIST_ID=PLxxxxxxxxxxxxxxxx   # or a youtube.com link with list=
+EXPO_PUBLIC_MEDIA_GATEWAY_URL=http://10.0.2.2:8080   # emulator; a LAN address or HTTPS for a headset
+EXPO_PUBLIC_MEDIA_GATEWAY_TOKEN=yourGatewayToken
+```
+
+All three are required; keep them in `.env.local`, never in git. The token ships inside the bundle, so use it only against your own development gateway. Plain HTTP is accepted only for `localhost`, `10.0.2.2` and private LAN addresses; anything else needs HTTPS. With the playlist configured the screen opens on it; **Play Mux videos** in the list card switches to the Mux list, and the dock's **Previous** and **Next** step through whichever list is playing.
 
 ## Headset test evidence
 

@@ -1,6 +1,5 @@
 import { useMemo, useRef } from 'react';
 
-import { streamUrl } from './media';
 import { useShowcase, type PlayerId, type PlayerState } from './showcase.store';
 
 interface Seekable {
@@ -15,7 +14,7 @@ const TIME_STEP = 0.25;
  * reports: a command changes `wantsPlay`, `volume` or `muted`, and `status`
  * and `time` follow from the player's own events.
  */
-export function useMuxPlayer(id: PlayerId, playbackId: string, onEnd?: () => void) {
+export function useMuxPlayer(id: PlayerId, uri: string, onEnd?: () => void) {
   const player = useRef<Seekable | null>(null);
   /** Saved position to go back to, until the first report after a mount. */
   const resumeAt = useRef<number | null>(null);
@@ -26,7 +25,7 @@ export function useMuxPlayer(id: PlayerId, playbackId: string, onEnd?: () => voi
   const attempt = useShowcase((s) => s.players[id].attempt);
   const status = useShowcase((s) => s.players[id].status);
 
-  const key = `${playbackId}:${attempt}`;
+  const key = `${uri}:${attempt}`;
   if (mounted.current !== key) {
     mounted.current = key;
     resumeAt.current = useShowcase.getState().players[id].time;
@@ -105,7 +104,7 @@ export function useMuxPlayer(id: PlayerId, playbackId: string, onEnd?: () => voi
     ref: (instance: Seekable | null) => {
       player.current = instance;
     },
-    source: { uri: streamUrl(playbackId) },
+    source: { uri },
     paused: !wantsPlay || status === 'ended',
     muted,
     volume,

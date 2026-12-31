@@ -148,6 +148,9 @@ export default ({ config }: ConfigContext): ExpoConfig & { newArchEnabled: boole
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#ffffff',
     },
+    // Persona-call mic (AudioRecorder → Gemini Live input). The runtime
+    // request happens via AudioManager.requestRecordingPermissions().
+    permissions: ['android.permission.RECORD_AUDIO'],
   },
   ios: {
     bundleIdentifier: 'com.example.expopico',
@@ -199,6 +202,9 @@ export default ({ config }: ConfigContext): ExpoConfig & { newArchEnabled: boole
         android: {
           xRMode: ['QUEST', 'PICO'],
           questSupportedDevices: 'quest3|quest3s|vrglasses',
+          // Persona splats are blended per pixel: render at the runtime's own
+          // eye-buffer size and shade the edges of each eye at lower resolution.
+          openxr: { eyeBufferScale: 1.0, foveation: { level: 'high', dynamic: true } },
         },
       },
     ],
@@ -242,6 +248,13 @@ export default ({ config }: ConfigContext): ExpoConfig & { newArchEnabled: boole
         questExcludeDependencies: ['com.google.android.gms:play-services-location'],
       },
     ],
+    // Gaussian-splat render pass for the persona-call scene. Builds
+    // libsplat_pass.so + libviro_external_render_passes.so through the host
+    // app's CMake and hooks VROChoreographer::setCustomPostOpaquePass().
+    // No-op when virocore headers are absent (CI / machines without a
+    // virocore checkout); the JS layer reports unavailable and the persona
+    // falls back to its placeholder anchor.
+    '@viro-external/splat-pass',
     // Keeps one launcher tile, marks Viro's VRActivity for
     // enterImmersiveScene() and builds the pico flavor with or without an app
     // ID. The feature plugins below only add pico-flavor permissions; their

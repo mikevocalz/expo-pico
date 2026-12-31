@@ -73,3 +73,6 @@ docs/validation/
 # PICO automation output and test scratch
 /artifacts/
 /pico-automation-test-*/
+
+# Persona-call relay server local secrets (never commit real values)
+server/persona-call/.env

@@ -47,6 +47,13 @@ const CARDS: readonly SceneCard[] = [
     detail: 'Watch on a floating 16:9 screen you can resize.',
     image: require('../../assets/showcase/screen.png'),
   },
+  {
+    id: 'persona-call',
+    angle: 52,
+    title: 'Persona calling',
+    detail: 'A spatial call with a GaussianExpo persona at 1.5 m.',
+    image: require('../../assets/showcase/persona-call.png'),
+  },
 ];
 
 /**
