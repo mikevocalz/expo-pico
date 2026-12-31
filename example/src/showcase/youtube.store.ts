@@ -16,11 +16,18 @@ export interface YouTubeState {
   tickets: Record<string, StreamTicket>;
   /** Video IDs whose ticket request failed; cleared when it is asked for again. */
   failed: Record<string, string>;
+  /** Video IDs whose 1080p manifest did not play; they get the single 360p file. */
+  plain: Record<string, true>;
 
   /** Lists the configured playlist. A second call while one is loading does nothing. */
   load: () => Promise<void>;
   /** A playable URL for the entry: a cached ticket while it has time left, else a new one. */
   resolve: (videoId: string) => Promise<string | null>;
+  /**
+   * After the player fails on an entry's 1080p manifest: asks for its single
+   * file instead. False when the entry was already on the single file.
+   */
+  fallback: (videoId: string) => boolean;
 }
 
 const nowSecs = (): number => Math.floor(Date.now() / 1000);
@@ -34,6 +41,7 @@ export function createYouTubeStore(config: YouTubeConfig | null, now: () => numb
     error: null,
     tickets: {},
     failed: {},
+    plain: {},
 
     load: async () => {
       if (get().status === 'loading') return;
@@ -66,13 +74,26 @@ export function createYouTubeStore(config: YouTubeConfig | null, now: () => numb
         });
       }
       try {
-        const ticket = await config.client.streamTicket(videoId);
+        const ticket = await config.client.streamTicket(videoId, {
+          dash: !(videoId in get().plain),
+        });
         set((s) => ({ tickets: { ...s.tickets, [videoId]: ticket } }));
         return ticket.uri;
       } catch (e) {
         set((s) => ({ failed: { ...s.failed, [videoId]: message(e) } }));
         return null;
       }
+    },
+
+    fallback: (videoId) => {
+      if (!config || videoId in get().plain) return false;
+      set((s) => {
+        const tickets = { ...s.tickets };
+        delete tickets[videoId];
+        return { tickets, plain: { ...s.plain, [videoId]: true } };
+      });
+      get().resolve(videoId);
+      return true;
     },
   }));
 }

@@ -8,6 +8,7 @@ import {
   ViroUIText,
 } from '@reactvision/react-viro';
 
+import { fitText } from './fitText';
 import { clock } from './media';
 import { skipTo, useShowcase, type PlaybackStatus, type PlayerId } from './showcase.store';
 import type { PlayerControls } from './useMuxPlayer';
@@ -67,7 +68,13 @@ export function PlayerDock({
   return (
     <ViroUICard width={WIDTH} anchor="top" readFrom={distance}>
       <ViroUIRow width={INNER}>
-        <ViroUIText text={title} width={INNER * 0.62} lines={1} bold />
+        <ViroUIText
+          text={fitText(title, INNER * 0.62, { bold: true })}
+          width={INNER * 0.62}
+          lines={1}
+          maxLines={1}
+          bold
+        />
         <ViroUIText text={STATUS[player.status]} width={INNER * 0.34} lines={1} align="right" />
       </ViroUIRow>
       <ViroUIRow width={INNER}>
