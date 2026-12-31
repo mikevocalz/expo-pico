@@ -13,6 +13,13 @@ and works today against the nonvisual fixture the spec allows. No
 substitute character is rendered; while the asset is pending the scene
 draws a presence anchor that is honest about being a marker.
 
+To set up and run a call, start with [Persona call setup](PERSONA-CALL-SETUP.md). It covers every
+setting, the three call modes (an AI participant with no server, an AI participant over Fishjam,
+and another person over Fishjam), and troubleshooting. [Gaussian avatars](GAUSSIAN-AVATARS.md)
+covers the avatar files and the splat budget, and [Testing on PICO](TESTING-ON-PICO.md) covers the
+emulator and headset runs. Some sections below predate the direct Gemini Live path and the
+GaussianExpo-placed avatars; where they disagree, the setup guide follows the current code.
+
 ## Architecture
 
 ```
@@ -76,6 +83,9 @@ example/src/persona-call/
 
 All `EXPO_PUBLIC_` values ship inside the app — endpoints and asset URLs
 only, never keys.
+
+This table lists the first three. The full list, including the Gemini, splat, basis and hand
+settings, is in [Persona call setup](PERSONA-CALL-SETUP.md#settings).
 
 | Variable                                  | Purpose                                                                                                                                                |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |

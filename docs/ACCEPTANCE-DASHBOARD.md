@@ -25,23 +25,23 @@ against the Viro runtime." Items 9 and 11 are judged against that sentence, the 
 | --- | ---------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | PICO CLI 1.0 integration     | GREEN — implemented and verified                      | One pin, `@picoxr/pico-cli@1.0.1`; CI runs the real CLI's `--help` for every subcommand and flag the scripts pass                                         |
 | 2   | Official agent skills        | GREEN — implemented and verified                      | CI installs the pack with `pico-cli setup` into an empty home and finds all 12 skills for three hosts                                                     |
-| 3   | Device management            | YELLOW — implemented but awaiting external validation | `pico:devices` is unit-tested against a mocked device; the classification rule has not met a headset                                                      |
-| 4   | Build/install/launch         | YELLOW — implemented but awaiting external validation | Split: CI builds the APK; install and launch are mocked-device tests only                                                                                 |
-| 5   | Emulator workflows           | YELLOW — implemented but awaiting external validation | `pico:emulator` is unit-tested against a mocked emulator; no emulator has been started                                                                    |
-| 6   | Screenshot and capture       | YELLOW — implemented but awaiting external validation | Split: `pico:compare` is fully tested without a device; `pico:screenshot` is mocked-device only                                                           |
-| 7   | Logs and debugging           | YELLOW — implemented but awaiting external validation | Split: the log scanner is tested on a saved file; collecting from a device is mocked-device only                                                          |
+| 3   | Device management            | GREEN — implemented and verified                      | `pico:devices` on a PICO 4 Ultra reported `os5-hardware`, ROM 5.15.7, model A9210 (December 31, 2026)                                                     |
+| 4   | Build/install/launch         | GREEN — implemented and verified                      | CI builds the APK; `pico:run` installed and launched debug and release builds on a PICO 4 Ultra                                                           |
+| 5   | Emulator workflows           | GREEN — implemented and verified                      | `pico:emulator list`, `start`, `input` and `stop` ran against PICO Emulator 6.3.1 (API 36) on an Apple Silicon Mac                                        |
+| 6   | Screenshot and capture       | YELLOW — implemented but awaiting external validation | `pico:compare` is fully tested; `pico:screenshot` on PICO OS 5.15.7 fails inside PICO CLI 1.0.1 (`cmd power wakeup`)                                      |
+| 7   | Logs and debugging           | GREEN — implemented and verified                      | `pico:logs` collected from a PICO 4 Ultra, and its crash scan caught real native crashes from earlier runs                                                |
 | 8   | Performance tooling          | YELLOW — implemented but awaiting external validation | Baseline comparison is tested; no trace has been recorded, so the metric names are unknown                                                                |
 | 9   | Accessibility                | RED — incomplete or failing                           | Split: the panel tree audit is implemented (mocked-device tests); contract mode is refused with exit 6 and the separate Spatial SDK profile was not built |
 | 10  | App Function                 | YELLOW — implemented but awaiting external validation | Plugin, JS API, CLI and the Kotlin call handling are unit-tested and CI builds the service; no function has been registered or called on a ROM            |
 | 11  | Scene Inspector              | RED — incomplete or failing                           | `--mode scene` returns a typed refusal, exit 6; the separate Spatial SDK profile was not built, and nothing inspects Viro's scene                         |
 | 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.7`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                                          |
 | 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                                         |
-| 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | Maintainer-confirmed headset playback in both Mux scenes; passthrough, haptics, hand tracking and foveation still need the device runbook                 |
+| 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | Headset: both Mux scenes, the persona call, YouTube and PICO controller models; passthrough, haptics and foveation not yet run                            |
 | 15  | Native Android configuration | GREEN — implemented and verified                      | Plugin tests, Gradle guard tests and manifest and library checks on the built APKs all pass in CI                                                         |
 | 16  | Automated tests              | GREEN — implemented and verified                      | All automated suites passed in run 52472011077; none uses a headset or emulator                                                                           |
 | 17  | CI workflows                 | RED — incomplete or failing                           | Build CI and Release branches passed. Version Packages succeeded on retry after #75 was opened manually; Pages deployment is still blocked                |
-| 18  | OS 5 hardware acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:device` exists and is tested against mocks; it has not been run on a headset                                                             |
-| 19  | OS 6 emulator acceptance     | YELLOW — implemented but awaiting external validation | `pico:acceptance:emulator` exists and is tested against mocks, and CI builds the `pico-swan` APK; it has not been run on an emulator                      |
+| 18  | OS 5 hardware acceptance     | YELLOW — implemented but awaiting external validation | The headset run installs, launches and scans the log, then stops at the screenshot step on the same PICO CLI failure                                      |
+| 19  | OS 6 emulator acceptance     | GREEN — implemented and verified                      | `pico:acceptance:emulator --avd pico` passed every step on PICO Emulator 6.3.1 with the `pico-swan` APK (December 31, 2026)                               |
 | 20  | Documentation                | YELLOW — implemented but awaiting external validation | The README, the docs and the docs site are checked and built in CI; GitHub Pages is not enabled on the repository, so the site is not deployed            |
 
 Six items are GREEN, eleven are YELLOW and three are RED.
@@ -107,7 +107,7 @@ GREEN — implemented and verified
 
 ## 3. Device management
 
-YELLOW — implemented but awaiting external validation
+GREEN — implemented and verified
 
 - Exists: `scripts/pico/device.mjs` (`pico:devices`, `classify`, `compatibility`,
   `requireTarget`).
@@ -117,12 +117,13 @@ YELLOW — implemented but awaiting external validation
 - Evidence: [#60](https://github.com/mikevocalz/expo-pico/pull/60)
   [`3f9cf17f`](https://github.com/mikevocalz/expo-pico/commit/3f9cf17f); jobs [verify][verify] and
   [pico-cli-contract][contract].
-- Missing: a run against a headset. The rule that reads the OS version from
-  `ro.build.display.id` comes from the CLI's source and has not been checked on a device.
+- Headset evidence: on December 31, 2026, `yarn pico:devices --device SERIAL --json` against a
+  PICO 4 Ultra returned `ok: true` with profile `os5-hardware`, ROM `5.15.7` and model `A9210`, so
+  the `ro.build.display.id` rule matched a real device.
 
 ## 4. Build/install/launch
 
-YELLOW — implemented but awaiting external validation
+GREEN — implemented and verified
 
 Split item. The build is CI-proven; install and launch need a device, so the item takes YELLOW.
 
@@ -134,14 +135,17 @@ Split item. The build is CI-proven; install and launch need a device, so the ite
   [`3f9cf17f`](https://github.com/mikevocalz/expo-pico/commit/3f9cf17f); jobs
   [example-android][android] and [example-android-pico][pico] build the APK, and the second runs
   `yarn pico:artifact --json` on it.
-- Missing: `pico:install`, `pico:launch` and `pico:run` on a headset. The CI build uses an
-  unregistered PICO app ID, and PICO OS closes an app without a registered one at launch
-  ([PICO-ENTITLEMENT-BLOCKS-LAUNCH.md](./PICO-ENTITLEMENT-BLOCKS-LAUNCH.md)), so a device run needs
-  a real ID.
+- Headset evidence: `yarn pico:build --prebuild` with `PICO_XR_MODE=pico-os5`, then
+  `yarn pico:run --device SERIAL --skip-build --xr-mode pico-os5`, installed and launched the
+  example app on a PICO 4 Ultra (PICO OS 5.15.7) many times in December 2026. A release APK
+  (`assemblePicoRelease`) also installed and launched there with no crash in the log.
+- Still separate: the headset was in developer mode. A launch gated by the Store entitlement with
+  a registered `PICO_APP_ID` is covered in
+  [PICO-ENTITLEMENT-BLOCKS-LAUNCH.md](./PICO-ENTITLEMENT-BLOCKS-LAUNCH.md).
 
 ## 5. Emulator workflows
 
-YELLOW — implemented but awaiting external validation
+GREEN — implemented and verified
 
 - Exists: `scripts/pico/emulator.mjs` (`pico:emulator list`, `status`, `start`, `stop`, `config`,
   `input`, `screenshot`, `logs`); [EMULATOR-AND-ACCEPTANCE.md](./EMULATOR-AND-ACCEPTANCE.md).
@@ -151,9 +155,11 @@ YELLOW — implemented but awaiting external validation
 - Evidence: [#68](https://github.com/mikevocalz/expo-pico/pull/68)
   [`284c6c97`](https://github.com/mikevocalz/expo-pico/commit/284c6c97); jobs [verify][verify] and
   [pico-cli-contract][contract].
-- Missing: an emulator. The PICO emulator runs on Apple Silicon macOS 14+ and Windows, not Linux,
-  so there is no emulator CI job, and none has been installed locally. Start, boot wait, the Test
-  Server commands (`config`, `input`) and stop are unverified.
+- Emulator evidence: on December 31, 2026, on an Apple Silicon Mac with PICO Emulator 6.3.1
+  (API 36, `picosdk_spaceos_oversea_arm64-user`), `yarn pico:emulator list --json` found the `pico`
+  AVD, and the emulator acceptance run below started it, waited for boot, sent four input steps
+  through the Test Server and stopped it. There is still no emulator CI job, because the emulator
+  does not run on Linux.
 
 ## 6. Screenshot and capture
 
@@ -169,13 +175,15 @@ Split item. `pico:compare` needs no device and is fully tested; `pico:screenshot
   no-evidence-file-on-failure rule).
 - Evidence: [#60](https://github.com/mikevocalz/expo-pico/pull/60)
   [`3f9cf17f`](https://github.com/mikevocalz/expo-pico/commit/3f9cf17f); job [verify][verify].
-- Missing: a capture from a headset or emulator. The file format per target (PNG on an emulator,
-  JPEG on a headset without `--spatial`) is read from the CLI, not observed. `--camera-text` is
-  untested.
+- Headset result: on a PICO 4 Ultra with PICO OS 5.15.7, `yarn pico:screenshot` exits 5 because
+  PICO CLI 1.0.1's `capture screenshot` first runs `cmd power wakeup`, which that ROM rejects
+  (`Unknown command: wakeup`). The wrapper reports the CLI failure as it should.
+- Missing: a capture from a headset whose ROM accepts the wake command, or a PICO CLI release that
+  skips it, and a capture from the emulator. `--camera-text` is untested.
 
 ## 7. Logs and debugging
 
-YELLOW — implemented but awaiting external validation
+GREEN — implemented and verified
 
 Split item. Scanning a saved log needs no device and is tested; collecting from a device is not.
 
@@ -185,8 +193,11 @@ Split item. Scanning a saved log needs no device and is tested; collecting from 
   crash buffer against a mocked device).
 - Evidence: [#60](https://github.com/mikevocalz/expo-pico/pull/60)
   [`3f9cf17f`](https://github.com/mikevocalz/expo-pico/commit/3f9cf17f); job [verify][verify].
-- Missing: a log collected from a device. The fixture is hand-written, so the patterns have not
-  been matched against a real PICO crash.
+- Headset evidence: `yarn pico:logs --device SERIAL --out artifacts/... --json` collected the
+  package log and crash buffer from a PICO 4 Ultra (`ok: true`). During earlier device runs the
+  scanner flagged real native crashes from a previous build, which is why `pico:run` now leaves out
+  crash-buffer lines that were already there before the install
+  ([#83](https://github.com/mikevocalz/expo-pico/pull/83)).
 
 ## 8. Performance tooling
 
@@ -331,8 +342,8 @@ YELLOW — implemented but awaiting external validation
   [#67](https://github.com/mikevocalz/expo-pico/pull/67)
   [`1ba478aa`](https://github.com/mikevocalz/expo-pico/commit/1ba478aa); job
   [example-android-pico][pico] ("Viro view bridge unit tests" and the APK build).
-- Headset evidence: the maintainer confirmed both real Mux streams played in [the example](./EXAMPLE-APP.md#headset-test-evidence).
-- Missing: current device-runbook results for passthrough, haptics, hand tracking and foveation. The September handoff and release ledger are for older pre-3.6.0 builds.
+- Headset evidence: the maintainer confirmed both real Mux streams played in [the example](./EXAMPLE-APP.md#headset-test-evidence). On a PICO 4 Ultra (PICO OS 5.15.7) in December 2026, the persona call drew both Gaussian avatars in the 360° room, YouTube played on the spatial screen through the Mux gateway, and PICO's own controller models showed and worked while the maintainer wore the headset.
+- Missing: current device-runbook results for passthrough, haptics and foveation. Hand tracking was requested but the runtime reported no tracked hands during those calls, so the avatars used procedural gestures. The September handoff and release ledger are for older pre-3.6.0 builds.
 
 ## 15. Native Android configuration
 
@@ -409,12 +420,13 @@ YELLOW — implemented but awaiting external validation
   hardware evidence and refuses an emulator serial").
 - Evidence: [#68](https://github.com/mikevocalz/expo-pico/pull/68)
   [`284c6c97`](https://github.com/mikevocalz/expo-pico/commit/284c6c97); job [verify][verify].
-- Missing: the run itself. No report with `"evidenceClass": "hardware"` exists. An emulator result
+- Headset result: on a PICO 4 Ultra the run gets through target, install, launch and the log scan, then fails at the screenshot step for the reason in item 6.
+- Missing: a complete report with `"evidenceClass": "hardware"`. An emulator result
   cannot fill this item.
 
 ## 19. OS 6 emulator acceptance
 
-YELLOW — implemented but awaiting external validation
+GREEN — implemented and verified
 
 - Exists: `yarn pico:acceptance:emulator` (`scripts/pico/acceptance.mjs`,
   `scripts/pico/emulator.mjs`).
@@ -425,10 +437,12 @@ YELLOW — implemented but awaiting external validation
 - Evidence: [#68](https://github.com/mikevocalz/expo-pico/pull/68)
   [`284c6c97`](https://github.com/mikevocalz/expo-pico/commit/284c6c97); jobs [verify][verify] and
   [pico-cli-contract][contract].
-- Missing: the run itself, on an Apple Silicon Mac or a Windows machine with the emulator
-  installed. CI builds the `pico-swan` example the emulator needs
-  ([example-android-pico][pico]) and `pico:run` refuses an APK built for the other mode, but no
-  job starts an emulator. A pass here is emulator evidence and says nothing about OS 6 hardware.
+- Emulator evidence: `PICO_XR_MODE=pico-swan yarn pico:build --prebuild`, then
+  `yarn pico:acceptance:emulator --avd pico --skip-build --json`, exited 0 with every step `ok`:
+  environment, emulator start (`emulator-5554`), target `os6-emulator`, install and launch with 0
+  error lines in 514 log lines, a 2160x2158 PNG screenshot of the example's home panel (XR mode
+  `pico-swan`, Platform SDK `live`), four interaction steps, and emulator stop. The report's
+  `evidenceClass` is `emulator`; it says nothing about PICO OS 5 hardware.
 
 ## 20. Documentation
 
@@ -455,11 +469,7 @@ item for its own class of target.
 
 | #   | Run                                                                                                                                                                                                                       | Commit as evidence                                                                    |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| 3   | `yarn pico:devices --device SERIAL --json > EVIDENCE/target.json` on a headset; check `data.selected.profile` and `rom` by eye                                                                                            | `EVIDENCE/target.json`                                                                |
-| 4   | `PICO_APP_ID=<id> yarn pico:build --prebuild`, then `yarn pico:run --device SERIAL --skip-build --json > EVIDENCE/run.json`                                                                                               | `EVIDENCE/run.json` with every step `ok`                                              |
-| 5   | On a supported host: `yarn pico:emulator list --json`, `start --avd NAME --json`, `status --device SERIAL --json`, `stop --avd NAME --json`, each redirected to a file                                                    | `EVIDENCE/emulator-list.json`, `-start.json`, `-status.json`, `-stop.json`            |
 | 6   | `yarn pico:screenshot --device SERIAL --out EVIDENCE/home.png --json > EVIDENCE/screenshot.json`                                                                                                                          | the image and `EVIDENCE/screenshot.json`                                              |
-| 7   | `yarn pico:logs --device SERIAL --fail-on-error --out EVIDENCE/logcat.txt --json > EVIDENCE/logs.json`                                                                                                                    | `EVIDENCE/logcat.txt`, `EVIDENCE/logs.json`                                           |
 | 8   | `yarn pico:cli perf doctor install --tool tps`, then `yarn pico:perf --device SERIAL --duration 30 --save-baseline EVIDENCE/perf-baseline.json`; read the metric names by hand                                            | `EVIDENCE/perf-baseline.json` and a note of which names the direction rule matched    |
 | 9   | `yarn pico:accessibility --device SERIAL --json > EVIDENCE/accessibility.json` covers tree mode. The item stays RED until contract mode has a separate Spatial SDK adapter or profile, or the owner strikes contract mode | `EVIDENCE/accessibility.json`, plus the adapter and its tests or the owner's decision |
 | 10  | On a PICO OS 6 target: `yarn pico:app-function validate --device SERIAL --json > EVIDENCE/app-function-validate.json`, then `invoke --device SERIAL --function getRuntimeInfo --json > EVIDENCE/app-function-invoke.json` | both JSON files                                                                       |
@@ -467,7 +477,6 @@ item for its own class of target.
 | 14  | A passing item 18 run, plus a headset pass of the device runbook for passthrough, haptics, hand tracking and foveation at react-viro 3.6.0                                                                                | the item 18 files and the runbook results                                             |
 | 17  | Verify automatic creation of a new Version Packages PR under the repository’s approved permissions, and verify the Pages workflow                                                                                         | Links to successful workflow runs and the PR created by Actions                       |
 | 18  | `PICO_APP_ID=<id> yarn pico:build --prebuild`, then `yarn pico:acceptance:device --device SERIAL --skip-build --json` on a PICO OS 5 headset                                                                              | `EVIDENCE/device-report.json`, `device-launch.png`, `interact/after-enter-xr.png`     |
-| 19  | `PICO_XR_MODE=pico-swan yarn pico:build --prebuild`, then `yarn pico:acceptance:emulator --avd NAME --skip-build --json`                                                                                                  | `EVIDENCE/emulator-report.json`, `emulator-launch.png`, `interact/after-enter-xr.png` |
 | 20  | Settings > Pages > Source: GitHub Actions, then run the `docs-pages.yml` workflow                                                                                                                                         | the deployed URL and the green run, in item 20                                        |
 
 Items 18 and 19 write their files to `artifacts/pico-acceptance/`; copy them into `EVIDENCE`. The
