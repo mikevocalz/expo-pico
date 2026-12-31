@@ -281,13 +281,19 @@ void SkinnedHands::skinHand(const float *world, const float *hand, float *out) c
         o[2] = pos[2];
         o[3] = 0.0f;
         o[4] = o[5] = o[6] = logRadius;
-        const float alpha = 0.96f * smooth01(r.fade * 8.0f) * std::min(1.0f, opacity);
+        // Past the wrist the forearm fades out by transparency, keeping its
+        // skin colour, so it reads against any backdrop.
+        const float alpha = 0.96f * smooth01((r.fade - 0.35f) / 0.65f) * std::min(1.0f, opacity);
         o[7] = alpha;
         o[8] = o[9] = o[10] = 0.0f;
         o[11] = 1.0f;
+        // Light in linear space and hand back sRGB, which the raster stage
+        // decodes like every other splat colour; lighting sRGB values directly
+        // squares the shadows and turns palms black.
         for (int a = 0; a < 3; ++a) {
-            const float lit = r.c[a] * shade + 0.081f * spec;
-            o[12 + a] = std::min(1.0f, std::max(0.0f, 0.034f + (lit - 0.034f) * r.fade));
+            const float albedo = std::pow(std::min(1.0f, std::max(0.0f, r.c[a])), 2.2f);
+            const float lit = std::min(1.0f, std::max(0.0f, albedo * std::max(0.0f, shade) + 0.02f * spec));
+            o[12 + a] = std::pow(lit, 1.0f / 2.2f);
         }
         o[15] = alpha;
     }

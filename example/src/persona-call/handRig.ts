@@ -394,11 +394,11 @@ type Phrase = {
 /** Hands out of view, hanging below the bust. */
 const REST_WRIST: Vec3 = [-0.17, -0.66, 0.1];
 /** Where explaining hands rise to: in front of the chest, where the bust fades. */
-const GESTURE_WRIST: Vec3 = [-0.13, -0.27, 0.25];
+const GESTURE_WRIST: Vec3 = [-0.12, -0.2, 0.15];
 /** Hanging, palm toward the body. */
 const REST_HAND = frameFrom([0, -1, 0.15], [1, 0, 0]);
 /** Open and offering: fingers forward and out, palm up and in. */
-const GESTURE_HAND = frameFrom([-0.35, 0.25, 0.9], [0.3, 0.95, -0.15]);
+const GESTURE_HAND = frameFrom([-0.5, 0.45, 0.65], [0.35, 0.9, -0.25]);
 
 /**
  * Conversational hand gestures for a persona nobody tracks. While it talks,

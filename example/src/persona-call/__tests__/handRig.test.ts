@@ -199,8 +199,8 @@ describe('createHandGestures', () => {
     const raised = frames.find((f) => f.right.opacity > 0.9 || f.left.opacity > 0.9)!;
     const hand = raised.right.opacity > 0.9 ? raised.right : raised.left;
     // In front of the chest, below the eyes.
-    expect(hand.wrist[1]).toBeLessThan(-0.2);
-    expect(hand.wrist[2]).toBeGreaterThan(0.15);
+    expect(hand.wrist[1]).toBeLessThan(-0.1);
+    expect(hand.wrist[2]).toBeGreaterThan(0.1);
     expect(frames.some((f, i) => i > 0 && f.right.opacity < frames[i - 1].right.opacity)).toBe(
       true
     );
