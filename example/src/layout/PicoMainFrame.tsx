@@ -49,11 +49,18 @@ function AttachedWindowStrip(): React.JSX.Element {
   }, [labels, setPlacement]);
 
   return (
-    <View pointerEvents="box-none" style={[styles.strip, { width: SHELL.railStripWidthDp }]}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.strip, { width: SHELL.railStripWidthDp + STRIP_GAP_DP }]}
+    >
       {attached.map(({ window, content, frame }) => (
         <View
           key={window.label}
-          style={{ width: frame.widthDp, height: frame.heightDp, marginRight: frame.gapDp }}
+          style={{
+            width: frame.widthDp,
+            height: frame.heightDp,
+            marginRight: frame.gapDp + STRIP_GAP_DP,
+          }}
         >
           {content}
         </View>
@@ -61,6 +68,10 @@ function AttachedWindowStrip(): React.JSX.Element {
     </View>
   );
 }
+
+// ATTACHED_WINDOW_GAP_DP is the Quest-measured attach gap (0); the PICO
+// in-window strip adds its own visual gap so the rail doesn't hug the panel.
+const STRIP_GAP_DP = 10;
 
 const styles = StyleSheet.create({
   frame: { flex: 1, flexDirection: 'row', backgroundColor: 'transparent' },

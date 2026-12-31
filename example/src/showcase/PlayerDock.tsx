@@ -8,6 +8,7 @@ import {
   ViroUIText,
 } from '@reactvision/react-viro';
 
+import { fitText } from './fitText';
 import { clock } from './media';
 import { skipTo, useShowcase, type PlaybackStatus, type PlayerId } from './showcase.store';
 import type { PlayerControls } from './useMuxPlayer';
@@ -24,12 +25,22 @@ const STATUS: Record<PlaybackStatus, string> = {
   error: "Can't play this video",
 };
 
+export interface PlayerQueue {
+  /** Zero-based index of what is playing. */
+  position: number;
+  length: number;
+  onPrevious: () => void;
+  onNext: () => void;
+}
+
 interface PlayerDockProps {
   id: PlayerId;
   title: string;
   /** How far away the dock is read from, in metres. */
   distance: number;
   controls: PlayerControls;
+  /** Previous and next through a list; the row shows only for two or more. */
+  queue?: PlayerQueue;
   /** Buttons after the volume, each with its own width. */
   children?: React.ReactNode;
 }
@@ -40,6 +51,7 @@ export function PlayerDock({
   title,
   distance,
   controls,
+  queue,
   children,
 }: PlayerDockProps): React.JSX.Element {
   const player = useShowcase((s) => s.players[id]);
@@ -56,7 +68,13 @@ export function PlayerDock({
   return (
     <ViroUICard width={WIDTH} anchor="top" readFrom={distance}>
       <ViroUIRow width={INNER}>
-        <ViroUIText text={title} width={INNER * 0.62} lines={1} bold />
+        <ViroUIText
+          text={fitText(title, INNER * 0.62, { bold: true })}
+          width={INNER * 0.62}
+          lines={1}
+          maxLines={1}
+          bold
+        />
         <ViroUIText text={STATUS[player.status]} width={INNER * 0.34} lines={1} align="right" />
       </ViroUIRow>
       <ViroUIRow width={INNER}>
@@ -105,6 +123,18 @@ export function PlayerDock({
         />
         {children}
       </ViroUIRow>
+      {queue && queue.length > 1 && (
+        <ViroUIRow width={INNER} justify="center">
+          <ViroUIButton label="Previous" width={0.3} tone="secondary" onPress={queue.onPrevious} />
+          <ViroUIText
+            text={`${queue.position + 1} / ${queue.length}`}
+            width={0.24}
+            lines={1}
+            align="center"
+          />
+          <ViroUIButton label="Next" width={0.3} tone="secondary" onPress={queue.onNext} />
+        </ViroUIRow>
+      )}
     </ViroUICard>
   );
 }

@@ -1,4 +1,4 @@
-import { clock, nextVideos, parsePlaybackId, parsePlaylist, streamUrl } from '../media';
+import { clock, nextVideos, parsePlaybackId, parsePlaylist, stepIndex, streamUrl } from '../media';
 
 it('reads title and playback ID pairs, keeping an equals sign in a title', () => {
   expect(parsePlaylist('Harbor=abc123; 1+1=2=def456 ;')).toEqual([
@@ -31,4 +31,12 @@ it('formats times', () => {
   expect(clock(65.9)).toBe('1:05');
   expect(clock(3661)).toBe('1:01:01');
   expect(clock(Number.NaN)).toBe('0:00');
+});
+
+it('steps through a list, wrapping round both ends', () => {
+  expect(stepIndex(4, 3, 1)).toBe(0);
+  expect(stepIndex(4, 0, -1)).toBe(3);
+  expect(stepIndex(4, 1, 1)).toBe(2);
+  expect(stepIndex(4, 1, -5)).toBe(0);
+  expect(stepIndex(0, 0, 1)).toBe(0);
 });

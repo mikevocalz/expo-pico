@@ -13,8 +13,12 @@ module.exports = {
   },
   moduleNameMapper: {
     '^expo$': '<rootDir>/../packages/__jest_stubs__/expo.js',
+    '^expo-asset$': '<rootDir>/../packages/__jest_stubs__/expo-asset.js',
+    '^@viro-external/splat-pass$':
+      '<rootDir>/../packages/__jest_stubs__/viro-external-splat-pass.js',
     '^react-native$': '<rootDir>/../packages/__jest_stubs__/react-native.js',
     '^react-native-nitro-modules$':
       '<rootDir>/../packages/__jest_stubs__/react-native-nitro-modules.js',
+    '^react-native-audio-api$': '<rootDir>/../packages/__jest_stubs__/react-native-audio-api.js',
   },
 };

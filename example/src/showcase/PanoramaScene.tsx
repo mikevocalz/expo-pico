@@ -3,7 +3,7 @@ import { Viro360Video, ViroUIButton } from '@reactvision/react-viro';
 
 import { HiddenControls } from './HiddenControls';
 import { onArc } from './layout';
-import { PANORAMA_ENV, PANORAMA_ID } from './media';
+import { PANORAMA_ENV, PANORAMA_ID, streamUrl } from './media';
 import { MissingVideo } from './MissingVideo';
 import { At, HideButton, ScenesButton } from './parts';
 import { PlayerDock } from './PlayerDock';
@@ -14,7 +14,7 @@ import { viewer } from './viewer';
 const DOCK_DISTANCE = 1.8;
 
 function Panorama({ playbackId }: { playbackId: string }): React.JSX.Element {
-  const { key, video, controls, status } = useMuxPlayer('panorama', playbackId);
+  const { key, video, controls, status } = useMuxPlayer('panorama', streamUrl(playbackId));
   const heading = useShowcase((s) => s.panoramaHeading);
   const setHeading = useShowcase((s) => s.setPanoramaHeading);
   const ready = useShowcase((s) => s.ready);

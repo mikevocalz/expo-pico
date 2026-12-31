@@ -53,6 +53,11 @@ export function nextVideos(length: number, current: number, count = 3): number[]
   );
 }
 
+/** The index `delta` steps from `current`, wrapping round both ends. */
+export function stepIndex(length: number, current: number, delta: number): number {
+  return length > 0 ? (((current + delta) % length) + length) % length : 0;
+}
+
 /** `m:ss`, or `h:mm:ss` from an hour. */
 export function clock(seconds: number): string {
   const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;

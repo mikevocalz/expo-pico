@@ -97,8 +97,9 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     justifyContent: 'center',
     backgroundColor: palette.bgRaised,
-    borderRadius: SHELL.tokens.cornerRadiusDp,
+    borderRadius: radius.sm,
     borderCurve: 'continuous',
+    overflow: 'hidden',
   },
   item: {
     height: SHELL.tokens.railItemDp,

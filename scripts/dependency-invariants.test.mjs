@@ -65,7 +65,8 @@ test('workspaces agree on the version of each external dependency', () => {
   const versions = new Map();
   for (const workspace of workspaces) {
     for (const [name, range] of externalDeps(workspace)) {
-      const version = semver.minVersion(range).version;
+      // A git commit or a tarball URL is one exact version: itself.
+      const version = semver.validRange(range) ? semver.minVersion(range).version : range;
       versions.set(name, (versions.get(name) ?? new Map()).set(version, workspace.dir));
     }
   }

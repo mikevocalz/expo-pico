@@ -1,0 +1,19 @@
+{
+  "name": "persona-call-relay",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Session relay for expo-pico Experience 04 — Fishjam room provisioning + Gemini Live upstream. Server-side credentials only.",
+  "scripts": {
+    "start": "bun relay.mjs",
+    "dev": "bun --watch relay.mjs",
+    "test": "node --test relay.test.mjs"
+  },
+  "dependencies": {
+    "@fishjam-cloud/js-server-sdk": "0.32.3",
+    "@google/genai": "3.12.0"
+  },
+  "trustedDependencies": [
+    "protobufjs"
+  ]
+}

@@ -13,6 +13,7 @@ import { getPicoRuntimeInfo } from '@expo-pico/core';
 import { isHorizonBuild } from '../platform';
 
 import { GltfModel, type DemoModelStatus } from './GltfModel';
+import { XrController } from './xrInput';
 
 type XrSessionStatus = 'idle' | 'requesting' | 'active' | 'unsupported' | 'failed';
 
@@ -45,6 +46,7 @@ let viroAppPropsRef: {
 function InitialScene(): React.JSX.Element {
   return (
     <ViroScene>
+      <XrController />
       <GltfModel onStatusChange={viroAppPropsRef.onStatusChange} />
       {viroAppPropsRef.status === 'fallback' ? (
         <ViroBox position={[0, 0, -1.5]} scale={[0.4, 0.4, 0.4]} />

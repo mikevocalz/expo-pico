@@ -14,6 +14,7 @@ import {
   ViroUITitle,
 } from '@reactvision/react-viro';
 
+import { fitText } from './fitText';
 import { onArc } from './layout';
 import { At } from './parts';
 
@@ -65,7 +66,11 @@ export function Lightbox({ images, index, distance, onSelect, onClose }: Lightbo
       <At pose={onArc(0, near)}>
         <ViroUICard width={w + PAD * 2} readFrom={near}>
           <ViroUIRow width={w}>
-            <ViroUITitle text={image.title} width={w - 0.16} lines={1} />
+            <ViroUITitle
+              text={fitText(image.title, w - 0.16, { fontSize: 60, bold: true })}
+              width={w - 0.16}
+              lines={1}
+            />
             <ViroUIIconButton icon="close" onPress={onClose} />
           </ViroUIRow>
           <ViroUIImage source={image.source} width={w} height={h} />

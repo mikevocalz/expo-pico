@@ -1,11 +1,13 @@
 import React, { useEffect } from 'react';
-import { BackHandler, StyleSheet } from 'react-native';
+import { BackHandler, findNodeHandle, StyleSheet } from 'react-native';
 import { ViroVRSceneNavigator } from '@reactvision/react-viro';
 
 import { exitImmersiveScene } from '@expo-pico/core';
 
 import { ShowcaseScene } from '../showcase/ShowcaseScene';
 import { useShowcase } from '../showcase/showcase.store';
+import { setSceneNavTag } from '../persona-call/sceneNav';
+import { writeHandFrame } from '../persona-call/tracking';
 
 const INITIAL_SCENE = { scene: ShowcaseScene };
 
@@ -62,8 +64,25 @@ export function VrSceneRoot(): React.JSX.Element {
   // there; Quest and PICO still accept controllers alongside.
   return (
     <ViroVRSceneNavigator
+      // Native render passes (splat-pass et al.) address this navigator's
+      // choreographer by its view tag. findNodeHandle on the component
+      // itself resolves the outer View wrapper; `_component` is the inner
+      // VRTVRSceneNavigator (a VRT3DSceneNavigator) the bridge expects.
+      ref={(navigator) => {
+        const inner = navigator
+          ? (navigator as unknown as { _component: object | null })._component
+          : null;
+        setSceneNavTag(inner ? (findNodeHandle(inner) ?? null) : null);
+      }}
       initialScene={INITIAL_SCENE}
       handTrackingEnabled
+      // 25-joint OpenXR frames (with orientations where the runtime emits
+      // them) land in the persona-call tracking bus, not in React state.
+      onHandUpdate={(e) => {
+        const at = Date.now() / 1000;
+        writeHandFrame('left', e.nativeEvent.left as never, at);
+        writeHandFrame('right', e.nativeEvent.right as never, at);
+      }}
       style={styles.navigator}
     />
   );
