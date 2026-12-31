@@ -50,12 +50,24 @@ jest.mock('../gaussianPersona', () => {
   return { ...actual, gaussianPersona: (id: string) => (id === 'remote' ? remote : self) };
 });
 
-import { createFixtureSession } from '../callTransport';
+import { createFixtureSession, type CallEvents } from '../callTransport';
+import { plateStatus } from '../callStatus';
 import { parseHandRigJoints } from '../handRig';
 import { createAudioTimeline } from '../mediaClock';
 import { MOTION_BUFFER_DEFAULTS } from '../motionBuffer';
-import { createFixtureNetwork, createMotionLink, type LocalMotion } from '../motionChannel';
-import { FACE_CHANNELS, HAND_JOINTS, WRIST, type MotionFrame } from '../motionPacket';
+import {
+  createFixtureNetwork,
+  createMotionLink,
+  type LocalMotion,
+  type MotionLink,
+} from '../motionChannel';
+import {
+  FACE_CHANNELS,
+  HAND_JOINTS,
+  SPEECH_MOUTH_CHANNELS,
+  WRIST,
+  type MotionFrame,
+} from '../motionPacket';
 import { usePersonaCall } from '../personaCall.store';
 import type { PersonaAudio } from '../personaAudio';
 import { handBus, headBus, writeHandFrame, writeHeadPose } from '../tracking';
@@ -103,7 +115,10 @@ function humanMotion(ms: number): LocalMotion {
   };
 }
 
-async function call(net: { loss?: number; jitterMs?: number; latencyMs?: number } = {}) {
+async function call(
+  net: { loss?: number; jitterMs?: number; latencyMs?: number } = {},
+  opts: { micLevel?: () => number | null } = {}
+) {
   epoch += 1_000_000;
   let now = epoch;
   let seed = 11;
@@ -128,7 +143,12 @@ async function call(net: { loss?: number; jitterMs?: number; latencyMs?: number 
     now: () => now,
     random,
   });
-  const session = createFixtureSession({ network, peerId: 'local', now: () => now });
+  const session = createFixtureSession({
+    network,
+    peerId: 'local',
+    now: () => now,
+    micLevel: opts.micLevel,
+  });
   await state().startCall({
     session,
     audio,
@@ -158,6 +178,7 @@ async function call(net: { loss?: number; jitterMs?: number; latencyMs?: number 
   return {
     network,
     human,
+    session,
     run,
     joinHuman: () => {
       network.join('human-1', human);
@@ -356,4 +377,94 @@ it('keeps the frame loop alive with a raised hand on both sides', async () => {
   expect(selfPoseHands.mock.calls.length).toBeGreaterThan(250);
   expect(frames.length).toBeGreaterThan(70);
   expect(frames.every((f) => f.right !== null && f.head !== null)).toBe(true);
+});
+
+it('announces the new session after a reconnect so motion keeps flowing', async () => {
+  const c = await call();
+  c.joinHuman();
+  let fromLocal = 0;
+  c.human.onFrame((peer) => {
+    if (peer === 'local') fromLocal += 1;
+  });
+  c.run(1000);
+  expect(fromLocal).toBeGreaterThanOrEqual(28);
+  const local = c.session.motion as MotionLink;
+  const oldSession = local.local!.session;
+  c.network.join('local', local);
+  expect(local.local!.session).not.toBe(oldSession);
+  fromLocal = 0;
+  const rejectedBefore = c.human.rejected;
+  c.run(1000);
+  expect(fromLocal).toBeGreaterThanOrEqual(28);
+  expect(c.human.rejected - rejectedBefore).toBeLessThanOrEqual(2);
+});
+
+it('keeps the AI-only plate on the phase copy and the error when the transport drops', async () => {
+  epoch += 1_000_000;
+  const session = createFixtureSession();
+  await state().startCall({
+    session,
+    sessionUrl: 'https://x',
+    fetchTicket: async () => ({ url: 'wss://fishjam.test', peerToken: 't', control: null }),
+    now: () => epoch,
+  });
+  expect(state().callStatus).toBeNull();
+  session.emit((ev) => ev.dropped('gemini socket closed 1006'));
+  expect(state().phase).toBe('reconnecting');
+  expect(state().callStatus).toBeNull();
+  expect(state().error).toBe('Connection dropped: gemini socket closed 1006');
+  expect(plateStatus(state().phase, state().error, state().callStatus ?? undefined)).toBeNull();
+});
+
+it('leaves no status timer behind when the join fails', async () => {
+  const c = createFixtureNetwork({ now: () => epoch });
+  const base = createFixtureSession({ network: c, peerId: 'local', now: () => epoch });
+  const session = {
+    ...base,
+    join: async (_t: unknown, ev: CallEvents) => {
+      ev.peerJoined('persona');
+      ev.dropped('ice failed');
+      return false;
+    },
+  };
+  await state().startCall({
+    session,
+    sessionUrl: 'https://x',
+    fetchTicket: async () => ({ url: 'wss://fishjam.test', peerToken: 't', control: null }),
+    now: () => epoch,
+  });
+  expect(state().phase).toBe('failed');
+  expect(jest.getTimerCount()).toBe(0);
+});
+
+it('moves the AI presence only for the AI participant', async () => {
+  const c = await call();
+  expect(state().ai).toBe('listening');
+  c.joinHuman();
+  c.run(300);
+  usePersonaCall.setState({ ai: 'speaking' });
+  c.session.emit((ev) => ev.peerJoined('human-1'));
+  expect(state().ai).toBe('speaking');
+  c.session.emit((ev) => ev.peerLeft('human-1'));
+  expect(state().ai).toBe('speaking');
+  c.session.emit((ev) => ev.peerLeft('persona'));
+  expect(state().ai).toBe('offline');
+});
+
+it('moves the sent mouth from the transport mic level when there is no mic PCM', async () => {
+  const c = await call({}, { micLevel: () => 0.06 });
+  const got: MotionFrame[] = [];
+  const observer = createMotionLink({ publishBytes: () => {}, now: () => c.now() });
+  c.network.join('observer', observer);
+  observer.onFrame((peer, frame) => {
+    if (peer === 'local') got.push(frame);
+  });
+  for (let i = 0; i < 30; i += 1) {
+    c.run(SEND_MS);
+    for (let k = 0; k < 5; k += 1) await Promise.resolve();
+  }
+  const last = got[got.length - 1];
+  const tracked = [...last.face.tracked.keys()].filter((i) => last.face.tracked[i]);
+  expect(tracked.sort((a, b) => a - b)).toEqual([...SPEECH_MOUTH_CHANNELS].sort((a, b) => a - b));
+  expect(last.face.weights[SPEECH_MOUTH_CHANNELS[0]]).toBeGreaterThan(0.3);
 });

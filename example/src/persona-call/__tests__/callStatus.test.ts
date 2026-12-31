@@ -4,6 +4,7 @@ import {
   callStatusWakeAt,
   initialCallStatusTrack,
   mapCallStatus,
+  plateStatus,
   stepCallStatus,
   transportFromPhase,
   type CallStatusInput,
@@ -133,5 +134,24 @@ describe('stepCallStatus', () => {
       [1100 + weakAfterMs, on('lost')],
     ]);
     expect(t.status).toBe('lost');
+  });
+});
+
+describe('plateStatus', () => {
+  it('shows a supplied status while a call is up', () => {
+    expect(plateStatus('reconnecting', 'Connection dropped: x', 'lost')).toBe('lost');
+    expect(plateStatus('idle', null, 'live')).toBeNull();
+  });
+
+  it('keeps the phase title and error for a reconnect with an error and no supplied status', () => {
+    expect(
+      plateStatus('reconnecting', 'Connection dropped: gemini socket closed', undefined)
+    ).toBeNull();
+  });
+
+  it('derives from the phase otherwise', () => {
+    expect(plateStatus('connected', null, undefined)).toBe('live');
+    expect(plateStatus('joining', null, undefined)).toBe('connecting');
+    expect(plateStatus('reconnecting', null, undefined)).toBe('weak');
   });
 });

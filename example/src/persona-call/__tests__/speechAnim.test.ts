@@ -61,3 +61,15 @@ it('reports speaking while energy is up, quiet after decay', () => {
   a.sample(3);
   expect(isSpeaking(a)).toBe(false);
 });
+
+it('opens the jaw from a measured level and closes it when levels stop', () => {
+  const anim = createSpeechAnimator({ expressionCount: 68, channels: { jaw: 24 } });
+  for (let i = 1; i <= 10; i += 1) {
+    anim.feedLevel(0.06, i / 30);
+    anim.sample(i / 30);
+  }
+  expect(anim.sample(10 / 30)[24]).toBeGreaterThan(0.4);
+  expect(isSpeaking(anim)).toBe(true);
+  anim.feedLevel(NaN, 11 / 30);
+  expect(anim.sample(2)[24]).toBeLessThan(0.01);
+});

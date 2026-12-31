@@ -12,6 +12,7 @@ import {
   HAND_JOINTS,
   MOTION_PACKET_BYTES,
   WRIST,
+  decode,
   encode,
   peerHash,
   type MotionFrame,
@@ -194,6 +195,55 @@ describe('motion link round trip', () => {
   });
 });
 
+describe('publish hygiene', () => {
+  const ready = () => {
+    const sent: Uint8Array[] = [];
+    const link = createMotionLink({ publishBytes: (d) => sent.push(d), now: () => 0 });
+    link.joined('me', ['you']);
+    link.setReady(true);
+    sent.length = 0;
+    return { link, sent };
+  };
+
+  it('sends the rest of a frame when one weight or joint is not finite, and counts it', () => {
+    const { link, sent } = ready();
+    const m = motion();
+    m.face.weights[24] = NaN;
+    m.face.weights[30] = 0.4;
+    m.face.tracked[30] = 1;
+    m.right!.joints[10] = [NaN, 0, 0];
+    expect(link.publish(m)).toBe(true);
+    const frame = decode(sent[0])!;
+    expect(frame.face.tracked[24]).toBe(0);
+    expect(frame.face.weights[30]).toBeCloseTo(0.4, 2);
+    expect(frame.right!.joints[10]).toBeNull();
+    expect(frame.right!.joints[WRIST]).toEqual([0.2, -0.3, 0.4]);
+    expect(frame.head).not.toBeNull();
+    expect(link.repaired).toBe(2);
+  });
+
+  it('drops a head or hand it cannot place, keeping the rest', () => {
+    const { link, sent } = ready();
+    const m = motion();
+    m.head = { position: [40, 0, 0], rotation: [0, 0, 0, 1] };
+    expect(link.publish(m)).toBe(true);
+    const frame = decode(sent[0])!;
+    expect(frame.head).toBeNull();
+    expect(frame.right).not.toBeNull();
+    expect(link.repaired).toBe(1);
+  });
+
+  it('never lets the motion overwrite the stamped sender, session or sequence', () => {
+    const { link, sent } = ready();
+    const forgedMotion = { ...motion(), sender: 1, session: 2, sequence: 3 } as LocalMotion;
+    link.publish(forgedMotion);
+    const frame = decode(sent[0])!;
+    expect(frame.sender).toBe(peerHash('me'));
+    expect(frame.session).toBe(link.local!.session);
+    expect(frame.sequence).toBe(0);
+  });
+});
+
 describe('sender check', () => {
   const setup = () => {
     const r = room();
@@ -289,6 +339,43 @@ describe('sender check', () => {
   });
 });
 
+describe('left sessions', () => {
+  it('refuses packets of a session that sent leave until the peer joins again', () => {
+    const r = room();
+    const a = r.member('peer-a');
+    const b = r.member('peer-b');
+    a.join();
+    b.join();
+    a.link.send({ type: 'join' });
+    a.link.send({ type: 'leave' });
+    r.pump();
+    expect(b.controls.map((c) => c.message.type)).toEqual(['join', 'leave']);
+    b.link.receive(forged(a.link, {}), 'lossy');
+    expect(b.frames).toHaveLength(0);
+    a.link.send({ type: 'join' });
+    r.pump();
+    b.link.receive(forged(a.link, { sequence: 2 }), 'lossy');
+    expect(b.frames).toHaveLength(1);
+  });
+});
+
+describe('manifest messages', () => {
+  it('accepts only https manifest URLs', () => {
+    const r = room();
+    const a = r.member('peer-a');
+    const b = r.member('peer-b');
+    a.join();
+    b.join();
+    a.link.send({ type: 'manifest', url: 'http://cdn.test/m.json' });
+    a.link.send({ type: 'manifest', url: 'https://cdn.test/m.json' });
+    r.pump();
+    expect(b.controls.map((c) => c.message)).toEqual([
+      { type: 'manifest', url: 'https://cdn.test/m.json' },
+    ]);
+    expect(b.link.rejected).toBe(1);
+  });
+});
+
 /** Two short ids with the same 32-bit FNV-1a hash, found by birthday search. */
 function findCollision(): [string, string] {
   const seen = new Map<number, string>();
@@ -363,6 +450,9 @@ describe('Fishjam session motion channel', () => {
           : Promise.reject(new Error('sctp failed'));
       }),
       getDataChannelsReadiness: () => opts.dataChannels === 'ok',
+      getLocalTrackAudioLevel: jest.fn(async (trackId: string) =>
+        trackId === 'track-1' ? { level: 0.05 } : null
+      ),
       publishData: jest.fn((data: Uint8Array, o: { reliable: boolean }) =>
         published.push({ data, reliable: o.reliable })
       ),
@@ -375,7 +465,10 @@ describe('Fishjam session motion channel', () => {
         return client;
       } as unknown as new () => typeof client,
       mediaDevices: {
-        getUserMedia: async () => ({ getAudioTracks: () => [], getTracks: () => [] }),
+        getUserMedia: async () => ({
+          getAudioTracks: () => [{ kind: 'audio', enabled: true }],
+          getTracks: () => [],
+        }),
       },
     });
     return { driver, client, handlers, subscribers, published };
@@ -437,4 +530,34 @@ describe('Fishjam session motion channel', () => {
       warn.mockRestore();
     }
   );
+
+  it('reports the published mic track level and none before joining', async () => {
+    const f = fakeDriver({ dataChannels: 'ok' });
+    const session = createFishjamSession({ driver: f.driver, now: () => 0 });
+    expect(await session.micLevel!()).toBeNull();
+    await session.join(ticket, events());
+    expect(await session.micLevel!()).toBe(0.05);
+    expect(f.client.getLocalTrackAudioLevel).toHaveBeenCalledWith('track-1');
+  });
+
+  it('gives the reliable leave a bounded moment to go out before disconnecting', async () => {
+    const f = fakeDriver({ dataChannels: 'ok' });
+    const session = createFishjamSession({ driver: f.driver, now: () => 0, leaveFlushMs: 50 });
+    await session.join(ticket, events());
+    await flush();
+    jest.useFakeTimers();
+    try {
+      const leaving = session.leave();
+      for (let k = 0; k < 10; k += 1) await Promise.resolve();
+      const reliable = f.published.filter((p) => p.reliable);
+      expect(reliable).toHaveLength(1);
+      expect(JSON.parse(String.fromCharCode(...reliable[0].data)).type).toBe('leave');
+      expect(f.client.disconnect).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(50);
+      await leaving;
+      expect(f.client.disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

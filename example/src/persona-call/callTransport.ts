@@ -106,7 +106,16 @@ export interface CallSession {
    * failure never fails or delays the call: it only leaves `motion.ready` false.
    */
   readonly motion?: MotionChannel;
+  /**
+   * The published mic's current level, linear 0..1 (WebRTC `audioLevel`),
+   * or null when the transport has none. Transports that hand mic PCM to the
+   * app instead (Gemini Live's `onMicAudio`) leave this out.
+   */
+  micLevel?(): Promise<number | null>;
 }
+
+/** How long `leave` waits for a queued reliable `leave` to go out before disconnecting. */
+export const LEAVE_FLUSH_MS = 120;
 
 // ───────── Control channel (AI PCM + call control) ─────────
 
@@ -207,8 +216,9 @@ function driver(): Driver | null {
  * spatial path — no duplicate flat playback.
  */
 export function createFishjamSession(
-  deps: { driver?: () => Driver | null; now?: () => number } = {}
+  deps: { driver?: () => Driver | null; now?: () => number; leaveFlushMs?: number } = {}
 ): CallSession {
+  const leaveFlushMs = deps.leaveFlushMs ?? LEAVE_FLUSH_MS;
   const load = deps.driver ?? driver;
   let client: any | null = null;
   let localStream: any | null = null;
@@ -339,9 +349,25 @@ export function createFishjamSession(
       // track, so the transport-level mixer is unused; kept for API parity.
     },
 
+    async micLevel() {
+      const c = client;
+      const track = publishedTrackId;
+      if (!c || !track || typeof c.getLocalTrackAudioLevel !== 'function') return null;
+      try {
+        const r = await c.getLocalTrackAudioLevel(track);
+        return typeof r?.level === 'number' && Number.isFinite(r.level) ? r.level : null;
+      } catch {
+        return null;
+      }
+    },
+
     async leave() {
       try {
-        if (motion.local) motion.send({ type: 'leave' });
+        // The data channel exposes no bufferedAmount through FishjamClient,
+        // so a short bounded wait lets the reliable leave go out first.
+        if (motion.local && motion.ready && motion.send({ type: 'leave' })) {
+          await new Promise((r) => setTimeout(r, leaveFlushMs));
+        }
         unsubscribe.forEach((u) => u());
         if (publishedTrackId && client) await client.removeTrack?.(publishedTrackId);
         client?.disconnect?.();
@@ -368,7 +394,14 @@ export function createFishjamSession(
  * jitter; `inject` delivers raw bytes as if they came off a data channel.
  */
 export function createFixtureSession(
-  options: { network?: FixtureNetwork; peerId?: string; persona?: boolean; now?: () => number } = {}
+  options: {
+    network?: FixtureNetwork;
+    peerId?: string;
+    persona?: boolean;
+    now?: () => number;
+    /** The mic level `micLevel` reports; left out, the session has no mic level. */
+    micLevel?: () => number | null;
+  } = {}
 ): CallSession & {
   emit: (fn: (ev: CallEvents) => void) => void;
   inject: (data: Uint8Array, channel: 'reliable' | 'lossy') => void;
@@ -395,6 +428,7 @@ export function createFixtureSession(
     },
     setMuted: async () => {},
     setVolume: async () => {},
+    ...(options.micLevel ? { micLevel: async () => options.micLevel?.() ?? null } : {}),
     leave: async () => {
       if (network && motion?.local) {
         motion.send({ type: 'leave' });

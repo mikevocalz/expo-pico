@@ -11,14 +11,23 @@
  * joined / peerJoined / peerLeft), is not our own, and does not collide with
  * another room peer's hash. A peer's packets must also carry the session it
  * announced in its reliable `join`, or before any announcement the first
- * session accepted from it. Anything else is dropped and counted.
+ * session accepted from it. A session that sent `leave` stays refused
+ * until the peer leaves the room or announces a new one, so its last
+ * in-flight packets cannot bring it back. Anything else is dropped and counted.
+ *
+ * Sender ids and sessions are not authenticated: any member of the room can
+ * forge another member's packets. That is acceptable for a two-person call
+ * on a room the session server controls, not for open rooms.
  *
  * `createMotionLink` is the transport-independent core; the Fishjam session
  * and the fixture room only move bytes into and out of it.
  */
 
 import {
+  FACE_CHANNELS,
+  HAND_JOINTS,
   MOTION_PACKET_BYTES,
+  WRIST,
   decode,
   encode,
   peerHash,
@@ -70,6 +79,12 @@ export interface MotionChannel {
   onPeers(listener: MotionPeersListener): () => void;
   /** Packets and messages dropped by decoding or the sender check, since joining. */
   readonly rejected: number;
+  /**
+   * Values `publish` could not send, since joining: a non-finite face weight
+   * goes untracked, and a non-finite or out-of-range joint, wrist rotation,
+   * hand or head goes absent. The rest of the packet is still sent.
+   */
+  readonly repaired: number;
 }
 
 export type DataChannelKind = 'reliable' | 'lossy';
@@ -133,10 +148,79 @@ function readControl(raw: unknown): { sender: number; message: MotionControlMess
   if ((m.type === 'join' || m.type === 'leave') && isU32(m.session)) {
     return { sender: m.sender, message: { type: m.type, session: m.session } };
   }
-  if (m.type === 'manifest' && typeof m.url === 'string' && /^https?:\/\//.test(m.url)) {
+  if (m.type === 'manifest' && typeof m.url === 'string' && m.url.startsWith('https://')) {
     return { sender: m.sender, message: { type: 'manifest', url: m.url } };
   }
   return null;
+}
+
+/** The packet's position limit, metres from the seat. */
+const POSITION_LIMIT = 32.767;
+
+const finiteAll = (xs: ArrayLike<number>): boolean => {
+  for (let i = 0; i < xs.length; i += 1) if (!Number.isFinite(xs[i])) return false;
+  return true;
+};
+const inRange = (p: ArrayLike<number>): boolean =>
+  finiteAll(p) &&
+  Math.abs(p[0]) <= POSITION_LIMIT &&
+  Math.abs(p[1]) <= POSITION_LIMIT &&
+  Math.abs(p[2]) <= POSITION_LIMIT;
+const unitable = (q: ArrayLike<number>): boolean =>
+  finiteAll(q) && Math.hypot(q[0], q[1], q[2], q[3]) > 1e-6;
+
+/**
+ * `motion` with every value `encode` would refuse taken out, and how many
+ * were. Untracked face weights are zeroed, as the packet requires.
+ */
+export function sanitizeMotion(motion: LocalMotion): { motion: LocalMotion; repaired: number } {
+  let repaired = 0;
+  const weights = new Float32Array(FACE_CHANNELS);
+  const tracked = new Uint8Array(FACE_CHANNELS);
+  const face = motion.face;
+  if (face.weights.length !== FACE_CHANNELS || face.tracked.length !== FACE_CHANNELS) repaired += 1;
+  else {
+    for (let c = 0; c < FACE_CHANNELS; c += 1) {
+      if (!face.tracked[c]) continue;
+      if (Number.isFinite(face.weights[c])) {
+        weights[c] = face.weights[c];
+        tracked[c] = 1;
+      } else repaired += 1;
+    }
+  }
+  let head = motion.head;
+  if (head && !(inRange(head.position) && unitable(head.rotation))) {
+    head = null;
+    repaired += 1;
+  }
+  const hand = (h: HandMotion | null): HandMotion | null => {
+    if (!h) return null;
+    const wrist = h.joints[WRIST];
+    if (h.joints.length !== HAND_JOINTS || !wrist || !inRange(wrist)) {
+      repaired += 1;
+      return null;
+    }
+    const joints = h.joints.map((p) => {
+      if (!p || finiteAll(p)) return p;
+      repaired += 1;
+      return null;
+    });
+    let wristRotation = h.wristRotation;
+    if (wristRotation && !unitable(wristRotation)) {
+      wristRotation = null;
+      repaired += 1;
+    }
+    return { joints, wristRotation };
+  };
+  return {
+    motion: {
+      face: { weights, tracked },
+      head,
+      left: hand(motion.left),
+      right: hand(motion.right),
+    },
+    repaired,
+  };
 }
 
 export function createMotionLink(options: MotionLinkOptions): MotionLink {
@@ -149,10 +233,13 @@ export function createMotionLink(options: MotionLinkOptions): MotionLink {
   let ready = false;
   let sequence = 0;
   let rejected = 0;
+  let repaired = 0;
   const peers = new Set<string>();
   /** peerHash → peer id; null when two room peers share the hash. */
   let byHash = new Map<number, string | null>();
   const sessions = new Map<string, number>();
+  /** The session each peer last left with; refused until it leaves the room or joins anew. */
+  const leftSessions = new Map<string, number>();
   const queue: Uint8Array[] = [];
 
   const rebuild = () => {
@@ -192,6 +279,10 @@ export function createMotionLink(options: MotionLinkOptions): MotionLink {
       rejected += 1;
       return;
     }
+    if (leftSessions.get(peer) === frame.session) {
+      rejected += 1;
+      return;
+    }
     const session = sessions.get(peer);
     if (session === undefined) sessions.set(peer, frame.session);
     else if (session !== frame.session) {
@@ -209,13 +300,17 @@ export function createMotionLink(options: MotionLinkOptions): MotionLink {
       return;
     }
     const { message } = control;
-    if (message.type === 'join') sessions.set(peer, message.session);
+    if (message.type === 'join') {
+      sessions.set(peer, message.session);
+      leftSessions.delete(peer);
+    }
     if (message.type === 'leave') {
       if (sessions.get(peer) !== message.session) {
         rejected += 1;
         return;
       }
       sessions.delete(peer);
+      leftSessions.set(peer, message.session);
     }
     controlListeners.forEach((l) => l(peer, message));
   };
@@ -230,15 +325,20 @@ export function createMotionLink(options: MotionLinkOptions): MotionLink {
     get rejected() {
       return rejected;
     },
-    publish(motion) {
+    get repaired() {
+      return repaired;
+    },
+    publish(input) {
       if (!ready || !local) return false;
       try {
+        const clean = sanitizeMotion(input);
+        repaired += clean.repaired;
         const bytes = encode({
+          ...clean.motion,
           sender: local.sender,
           session: local.session,
           sequence,
           senderTimeMs: options.now() % 0x100000000,
-          ...motion,
         });
         sequence = (sequence + 1) >>> 0;
         options.publishBytes(bytes, 'lossy');
@@ -281,8 +381,10 @@ export function createMotionLink(options: MotionLinkOptions): MotionLink {
       };
       sequence = 0;
       rejected = 0;
+      repaired = 0;
       queue.length = 0;
       sessions.clear();
+      leftSessions.clear();
       peers.clear();
       for (const id of peerIds) if (id && id !== localPeerId) peers.add(id);
       rebuild();
@@ -297,6 +399,7 @@ export function createMotionLink(options: MotionLinkOptions): MotionLink {
     peerLeft(peerId) {
       if (!peers.delete(peerId)) return;
       sessions.delete(peerId);
+      leftSessions.delete(peerId);
       rebuild();
       announce();
     },
@@ -321,6 +424,7 @@ export function createMotionLink(options: MotionLinkOptions): MotionLink {
       ready = false;
       queue.length = 0;
       sessions.clear();
+      leftSessions.clear();
       const had = peers.size > 0;
       peers.clear();
       rebuild();

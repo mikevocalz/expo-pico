@@ -81,7 +81,7 @@ On purpose: a world-locked plate at the edge of view should not move. The deboun
 ## Edge cases
 
 - **Status prop present but phase is idle/ended/failed**: prop is ignored; phase title shows.
-- **No `status` prop** (today, before integration): derived from phase: joining → connecting, connected → live, reconnecting → weak.
+- **No `status` prop** (the AI-only call, which has no motion link): derived from phase: joining → connecting, connected → live, reconnecting → weak. A reconnect that carries an error shows no status strip: the phase title ("Reconnecting…") and the error text, as before the strip existed (`plateStatus`).
 - **Error while failed**: the error string shows in the detail line, as before.
 - **Long translations**: label must fit one line (~22 characters at 60 pt); detail has 2 reserved lines.
 - **Clock jumps**: pass a monotonic clock (`performance.now()` or the media clock) to `stepCallStatus`; the stepper only compares differences.

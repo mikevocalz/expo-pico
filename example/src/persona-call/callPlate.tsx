@@ -23,13 +23,7 @@ import {
 
 import '../showcase/theme';
 import { describeAsset } from './avatarContract';
-import {
-  CALL_STATUS,
-  CALL_STATUS_ICON_SIZE,
-  mapCallStatus,
-  transportFromPhase,
-  type CallStatus,
-} from './callStatus';
+import { CALL_STATUS, CALL_STATUS_ICON_SIZE, plateStatus, type CallStatus } from './callStatus';
 import { Label } from '../showcase/parts';
 import { personaDistance } from './layout';
 import { usePersonaCall, type CallPhase } from './personaCall.store';
@@ -78,12 +72,7 @@ export function CallPlate({
 
   const s = usePersonaCall.getState();
 
-  const transport = transportFromPhase(phase);
-  const shown =
-    transport === null
-      ? null
-      : (status ??
-        mapCallStatus({ transport, motion: transport === 'connected' ? 'live' : 'buffering' }));
+  const shown = plateStatus(phase, error, status);
   const look = shown ? CALL_STATUS[shown] : null;
 
   const activity = remoteSpeaking ? AI_TEXT.speaking : AI_TEXT[ai];

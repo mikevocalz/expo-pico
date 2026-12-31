@@ -92,6 +92,24 @@ export function mapCallStatus({ transport, motion }: CallStatusInput): CallStatu
   return 'live';
 }
 
+/**
+ * The status the plate shows: `status` when integration supplies one (a
+ * call with a motion link), else derived from the phase. A reconnect with
+ * an error and no supplied status shows none, so the plate keeps its phase
+ * title and the error text, as the AI-only call always has.
+ */
+export function plateStatus(
+  phase: CallPhase,
+  error: string | null,
+  status: CallStatus | undefined
+): CallStatus | null {
+  const transport = transportFromPhase(phase);
+  if (transport === null) return null;
+  if (status) return status;
+  if (transport === 'reconnecting' && error) return null;
+  return mapCallStatus({ transport, motion: transport === 'connected' ? 'live' : 'buffering' });
+}
+
 export type CallStatusTrack = {
   status: CallStatus;
   since: number;

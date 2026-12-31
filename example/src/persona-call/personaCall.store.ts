@@ -132,6 +132,12 @@ interface Runtime {
   now: () => number;
   motion: MotionRuntime | null;
   statusTimer: ReturnType<typeof setTimeout> | null;
+  /** Room peers taken for the AI participant; only they move `ai`. */
+  aiPeers: Set<string>;
+  /** The AI participant's peer id, when the session server names it. */
+  personaPeerId: string | null;
+  micPacer: { due(nowMs: number): boolean };
+  micPending: boolean;
 }
 
 // One-line probe while the deform path is verified on device: logs once
@@ -294,12 +300,16 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     if (get().phase !== 'idle' && get().phase !== 'ended' && get().phase !== 'failed') return;
     const now = deps.now ?? performanceNow;
     selfSpeechFedAt = null;
+    const session = deps.session ?? defaultSession();
+    // The call status strip describes the motion link, so only a session
+    // with one gets it; the AI-only call keeps the plate's phase copy.
     set({
       phase: 'requesting',
       error: null,
       chrome: true,
       chromePokeAt: Date.now(),
-      callStatusTrack: initialCallStatusTrack(now()),
+      callStatus: null,
+      callStatusTrack: session.motion ? initialCallStatusTrack(now()) : null,
       humanPeer: null,
       humanPeerManifest: null,
       motionState: null,
@@ -310,7 +320,6 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     const clock = deps.clock ?? createMediaClock();
     const timeline = deps.timeline ?? createAudioTimeline(clock);
     const audio = deps.audio ?? createPersonaAudio({ timeline });
-    const session = deps.session ?? defaultSession();
 
     set((s) => ({
       caps: { ...s.caps, audioApi: audio.available, fishjam: session.available },
@@ -355,15 +364,25 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       now,
       motion: session.motion ? bindMotion(session.motion, now) : null,
       statusTimer: null,
+      aiPeers: new Set(),
+      personaPeerId: ticket.personaPeerId ?? null,
+      micPacer: createMotionPacer(),
+      micPending: false,
     };
+    const live = rt;
 
     const ok = await session.join(ticket, {
-      peerJoined: () => {
-        set({ ai: 'listening' });
+      peerJoined: (peerId) => {
+        if (isAiPeer(live, peerId)) {
+          live.aiPeers.add(peerId);
+          set({ ai: 'listening' });
+        }
         if (get().phase !== 'connected') set({ phase: 'connected' });
         stepStatus();
       },
-      peerLeft: () => set({ ai: 'offline' }),
+      peerLeft: (peerId) => {
+        if (live.aiPeers.delete(peerId) && live.aiPeers.size === 0) set({ ai: 'offline' });
+      },
       remoteTrack: () => {},
       dropped: (reason) => {
         set({ phase: 'reconnecting', error: `Connection dropped: ${reason}` });
@@ -376,8 +395,8 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     });
     if (!ok) {
       if (rt?.motion) rt.motion.unsubscribe.forEach((u) => u());
-      rt = null;
       clearStatus();
+      rt = null;
       set({ phase: 'failed', error: 'could not join the Fishjam room' });
       return;
     }
@@ -491,6 +510,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     if (!get().anchoredToViewer && headBus.pose) {
       set({ persona: recenterPersona(headBus.pose), anchoredToViewer: true });
     }
+    if (rt) pollMicLevel(rt);
     const motion = rt?.motion ?? null;
     if (motion) sendLocalMotion(motion, get().persona);
     driveGaussianPersonas(
@@ -647,6 +667,44 @@ function stepStatus(now: () => number = nowMs): void {
   if (at !== null && rt) rt.statusTimer = setTimeout(() => stepStatus(), Math.max(0, at - t));
 }
 
+/**
+ * Whether a room peer is the AI participant: the one the session server
+ * named, or else any peer that has not shown itself to be a person.
+ */
+function isAiPeer(r: Runtime, peerId: string): boolean {
+  if (r.personaPeerId) return peerId === r.personaPeerId;
+  return !(r.motion?.humans.has(peerId) ?? false);
+}
+
+/** A peer turned out to be a person: it no longer counts as the AI. */
+function markHuman(peerId: string): void {
+  const r = rt;
+  if (r && r.aiPeers.delete(peerId) && r.aiPeers.size === 0) {
+    usePersonaCall.setState({ ai: 'offline' });
+  }
+}
+
+/**
+ * Transports without mic PCM (Fishjam: WebRTC owns the mic) report the
+ * published track's level instead; it drives the local mouth at 30 Hz.
+ */
+function pollMicLevel(r: Runtime): void {
+  const read = r.session.micLevel;
+  if (!read || r.micPending || !r.micPacer.due(r.now())) return;
+  r.micPending = true;
+  read
+    .call(r.session)
+    .then((level) => {
+      if (rt !== r || level === null) return;
+      selfSpeechFedAt = driverSeconds();
+      selfSpeech.feedLevel(usePersonaCall.getState().muted ? 0 : level, selfSpeechFedAt);
+    })
+    .catch(() => {})
+    .finally(() => {
+      r.micPending = false;
+    });
+}
+
 /** Tells the room who we are: our session, and our avatar's manifest when we have one. */
 function announceSelf(channel: MotionChannel): void {
   channel.send({ type: 'join' });
@@ -677,6 +735,11 @@ function bindMotion(channel: MotionChannel, now: () => number): MotionRuntime {
     humans: new Set(),
     unsubscribe: [],
   };
+  const human = (id: string) => {
+    m.humans.add(id);
+    markHuman(id);
+  };
+  let announcedSession: number | null = null;
   const forget = (id: string) => {
     m.humans.delete(id);
     m.buffers.delete(id);
@@ -687,19 +750,25 @@ function bindMotion(channel: MotionChannel, now: () => number): MotionRuntime {
       const added = ids.some((id) => !m.roster.includes(id));
       m.roster = [...ids];
       for (const id of [...m.humans, ...m.buffers.peers()]) if (!ids.includes(id)) forget(id);
-      if (added) announceSelf(channel);
+      // A reconnect joins with a new session: the room must hear it, or our
+      // packets stay refused under the old one.
+      const session = channel.local?.session ?? null;
+      if (added || session !== announcedSession) {
+        announceSelf(channel);
+        announcedSession = session;
+      }
       refreshHumanPeer(m, manifests);
     }),
     channel.onFrame((peerId, frame, receivedAtMs) => {
       m.buffers.get(peerId).push(frame, receivedAtMs);
       if (!m.humans.has(peerId)) {
-        m.humans.add(peerId);
+        human(peerId);
         refreshHumanPeer(m, manifests);
       }
     }),
     channel.onControl((peerId, message) => {
       if (message.type === 'leave') forget(peerId);
-      else m.humans.add(peerId);
+      else human(peerId);
       if (message.type === 'manifest') manifests.set(peerId, message.url);
       refreshHumanPeer(m, manifests);
     })

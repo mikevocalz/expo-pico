@@ -70,6 +70,11 @@ export interface SpeechAnimator {
   /** Decoded mono PCM at `sampleRate`; `at` is media time — the play-head
    * position where this chunk finishes, on the same axis `sample` reads. */
   feed(samples: Float32Array, sampleRate: number, at: number): void;
+  /**
+   * A measured signal level instead of PCM: linear RMS-scale 0..1, such as
+   * WebRTC's `audioLevel`. Drives the jaw only; the vowel shape holds.
+   */
+  feedLevel(level: number, at: number): void;
   /** Expression coefficients for clock time `seconds` (the timeline API). */
   sample(seconds: number): readonly number[];
   /** RMS envelope [0..1]; `> 0.05` reads as "currently speaking". */
@@ -130,6 +135,12 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       const zcr = crossings / samples.length;
       // Low ZCR ≈ rounded vowels (oo), high ≈ spread fricatives/ee.
       blend = blend * 0.7 + Math.min(1, zcr / 0.08) * 0.3;
+      lastFeed = at;
+    },
+
+    feedLevel(level, at) {
+      if (!Number.isFinite(level)) return;
+      target = Math.min(1, Math.max(0, level) / 0.08);
       lastFeed = at;
     },
 
