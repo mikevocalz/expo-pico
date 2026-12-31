@@ -121,3 +121,46 @@ export function selfPreviewPose(head: HeadPose | null): PersonaPlacement {
   ];
   return { position, yaw: yawTowards(position, at.position) };
 }
+
+/**
+ * A spatial call's participants sit side by side on an arc at eye height,
+ * life-size, the way Vision Pro seats them: about 18° either side of the
+ * group’s centre, about 1.15 m away, nearer than the group centre so a
+ * head-and-shoulders bust reads at conversational size, each turned
+ * between the viewer and the other participant.
+ */
+export const CALL_PAIR = { half: 0.38, nearer: 0.35 } as const;
+
+export interface CallSeats {
+  /** The remote participant, on the viewer's left. */
+  remote: PersonaPlacement;
+  /** The local participant, on the viewer's right. */
+  self: PersonaPlacement;
+}
+
+/**
+ * Both seats from the group's centre `anchor`, which faces the viewer. Uses
+ * the anchor alone, so the pair stays world-anchored while the viewer moves.
+ */
+export function callSeats(anchor: PersonaPlacement): CallSeats {
+  const yaw = (anchor.yaw * Math.PI) / 180;
+  const f: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
+  const right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  const seat = (side: number): Vec3 => [
+    anchor.position[0] + right[0] * side * CALL_PAIR.half + f[0] * CALL_PAIR.nearer,
+    anchor.position[1],
+    anchor.position[2] + right[2] * side * CALL_PAIR.half + f[2] * CALL_PAIR.nearer,
+  ];
+  const viewer: Vec3 = [
+    anchor.position[0] + f[0] * PERSONA_DISTANCE.home,
+    anchor.position[1],
+    anchor.position[2] + f[2] * PERSONA_DISTANCE.home,
+  ];
+  const left = seat(-1);
+  const rightSeat = seat(1);
+  const between = (a: Vec3, b: Vec3): Vec3 => [(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2];
+  return {
+    remote: { position: left, yaw: yawTowards(left, between(viewer, rightSeat)) },
+    self: { position: rightSeat, yaw: yawTowards(rightSeat, between(viewer, left)) },
+  };
+}

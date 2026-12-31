@@ -26,9 +26,9 @@ import {
 import { PERSONA_ENV } from './env';
 import { createGeminiLiveSession } from './geminiLive';
 import {
+  callSeats,
   mouthPosition,
   placePersona,
-  selfPreviewPose,
   recenterPersona,
   type PersonaPlacement,
   type Vec3,
@@ -363,7 +363,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     const { speech, animator, timeline, audio } = rt;
     const pose = headBus.pose;
     if (pose) audio.setListener(pose.position, pose.forward, pose.up);
-    audio.setEmitter(mouthPosition(get().persona));
+    audio.setEmitter(mouthPosition(callSeats(get().persona).remote));
     const frame: PersonaFrame = {
       seconds: timeline.position(),
       // Speech fills every channel; the remote persona's hands are
@@ -477,11 +477,12 @@ const SPEECH_MOUTH_CHANNELS: readonly number[] = [
 const driverSeconds = (): number => performance.now() / 1000;
 
 /**
- * Feeds both GaussianExpo personas one frame. The remote persona takes the
- * speech mouth (head-v4 rigs only, whose channels it was tuned on), looks at
- * the viewer and follows the AI's state. The self persona takes the user's
- * tracked hands and looks at the remote persona. Anything not supplied is
- * driven by the driver's idle motion.
+ * Feeds both GaussianExpo personas one frame. They sit in the call's two
+ * seats around the group centre `state.persona` and look at each other. The
+ * remote persona takes the speech mouth (head-v4 rigs only, whose channels
+ * it was tuned on) and follows the AI's state. The self persona takes the
+ * user's tracked hands. Anything not supplied is driven by the driver's idle
+ * motion.
  */
 function driveGaussianPersonas(
   state: PersonaCallState,
@@ -489,11 +490,11 @@ function driveGaussianPersonas(
   timeline: AudioTimeline | null
 ): void {
   const timeSeconds = driverSeconds();
+  const seats = callSeats(state.persona);
   const remote = gaussianPersona('remote');
   if (remote) {
-    remote.place(state.persona);
+    remote.place(seats.remote);
     const count = remote.avatar.rig.expressionCount;
-    const head = headBus.pose?.position;
     remote.driver.update({
       timeSeconds,
       face:
@@ -501,18 +502,17 @@ function driveGaussianPersonas(
           ? mouthFace(speech.sample(timeline.position()), SPEECH_MOUTH_CHANNELS, count)
           : undefined,
       conversation: conversationOf(state.ai, state.remoteSpeaking),
-      lookDirection: head ? lookDirectionTo(state.persona, head) : undefined,
+      lookDirection: lookDirectionTo(seats.remote, seats.self.position),
     });
   }
   const self = gaussianPersona('self');
   if (self) {
-    const placement = selfPreviewPose(headBus.pose);
-    self.place(placement);
+    self.place(seats.self);
     self.driver.update({
       timeSeconds,
       hands: { left: handSample(handBus.left), right: handSample(handBus.right) },
       conversation: state.remoteSpeaking ? 'listening' : undefined,
-      lookDirection: lookDirectionTo(placement, state.persona.position),
+      lookDirection: lookDirectionTo(seats.self, seats.remote.position),
     });
   }
 }

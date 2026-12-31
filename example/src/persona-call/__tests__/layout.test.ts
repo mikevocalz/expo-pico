@@ -1,4 +1,6 @@
 import {
+  CALL_PAIR,
+  callSeats,
   clampPersona,
   MOUTH_BELOW_EYE,
   mouthPosition,
@@ -77,4 +79,32 @@ it('self-preview sits near, below and facing the viewer', () => {
   expect(p.position[2]).toBeCloseTo(-0.9);
   expect(p.position[1]).toBeCloseTo(1.5 - 0.26);
   expect(p.yaw).toBeCloseTo(0);
+});
+
+describe('callSeats', () => {
+  const anchor = { position: [0, 1.4, -1.5] as [number, number, number], yaw: 0 };
+
+  it('seats the remote persona on the viewer’s left and the self on the right, at eye height', () => {
+    const { remote, self } = callSeats(anchor);
+    expect(remote.position[0]).toBeCloseTo(-CALL_PAIR.half);
+    expect(self.position[0]).toBeCloseTo(CALL_PAIR.half);
+    expect(remote.position[1]).toBe(1.4);
+    expect(self.position[1]).toBe(1.4);
+    expect(remote.position[2]).toBeCloseTo(-1.5 + CALL_PAIR.nearer);
+  });
+
+  it('turns each participant inward, between the viewer and the other', () => {
+    const { remote, self } = callSeats(anchor);
+    expect(remote.yaw).toBeGreaterThan(0);
+    expect(remote.yaw).toBeLessThan(yawTowards(remote.position, self.position));
+    expect(self.yaw).toBeCloseTo(-remote.yaw);
+  });
+
+  it('follows the anchor’s yaw so the pair stays world-anchored', () => {
+    const turned = callSeats({ position: [1.5, 1.4, 0], yaw: -90 });
+    // Facing -X, the viewer's left is -Z.
+    expect(turned.remote.position[2]).toBeCloseTo(-CALL_PAIR.half);
+    expect(turned.self.position[2]).toBeCloseTo(CALL_PAIR.half);
+    expect(turned.remote.position[0]).toBeCloseTo(1.5 - CALL_PAIR.nearer);
+  });
 });
