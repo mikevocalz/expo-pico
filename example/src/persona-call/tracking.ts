@@ -30,6 +30,13 @@ export const handBus: { left: HandFrame | null; right: HandFrame | null } = {
   right: null,
 };
 
+/** Where the eye-gaze ray last hit the scene, on the driver clock. */
+export const gazeBus: { hit: { point: Vec3; at: number } | null } = { hit: null };
+
+export function writeGazeHit(point: Vec3, at: number): void {
+  gazeBus.hit = { point, at };
+}
+
 export function writeHeadPose(position: Vec3, forward: Vec3, up: Vec3): void {
   headBus.pose = { position, forward, up };
 }

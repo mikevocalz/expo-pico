@@ -75,7 +75,8 @@ import {
 import { liveSplatPassId } from './personaSplat';
 import { setSplatExpression } from '@viro-external/splat-pass';
 import { createSpeechAnimator, GNM68_MOUTH, isSpeaking, type SpeechAnimator } from './speechAnim';
-import { handBus, headBus } from './tracking';
+import { gazeBus, handBus, headBus, writeGazeHit } from './tracking';
+import { selfDriveInput } from './selfMotion';
 import { useShowcase } from '../showcase/showcase.store';
 
 export type CallPhase =
@@ -625,6 +626,11 @@ function gazeAtUser(p: PersonaPlacement) {
 /** Monotonic seconds for the drivers, which reject time that runs backwards. */
 const driverSeconds = (): number => nowMs() / 1000;
 
+/** An eye-gaze hit on the scene, stamped on the clock the self persona reads. */
+export function recordGazeHit(point: Vec3): void {
+  writeGazeHit(point, driverSeconds());
+}
+
 /** Each persona's last driver time: switching who drives it must not rewind it. */
 const driverTime = new Map<PersonaId, number>();
 
@@ -908,12 +914,16 @@ function driveGaussianPersonas(
     const timeSeconds = monotonicFor('self', now);
     const selfCount = self.avatar.rig.expressionCount;
     const userSpeaking = isSpeaking(selfSpeech);
+    // The user's head turns theirs and their eye-gaze hit aims its eyes.
+    const user = selfDriveInput(headBus.pose, gazeBus.hit, now, state.persona, self.avatar.rig);
     self.driver.update({
       timeSeconds,
       face:
         selfCount === 68
           ? mouthFace(selfSpeech.sample(timeSeconds), SPEECH_MOUTH_CHANNELS, selfCount)
           : undefined,
+      pose: user.pose,
+      gaze: user.gaze,
       // No `hands`: this driver has no handBindings, so it refuses tracked
       // hands. The splat pass poses them instead, in poseHands below.
       conversation: userSpeaking ? 'speaking' : state.remoteSpeaking ? 'listening' : undefined,

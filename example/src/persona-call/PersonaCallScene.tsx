@@ -30,7 +30,7 @@ import { At, ScenesButton } from '../showcase/parts';
 import { CallPlate } from './callPlate';
 import { PERSONA_ENV } from './env';
 import { selfPreviewPose, type Vec3 } from './layout';
-import { usePersonaCall } from './personaCall.store';
+import { recordGazeHit, usePersonaCall } from './personaCall.store';
 import {
   attachPersonaSplat,
   attachSelfSplat,
@@ -69,6 +69,7 @@ function PresenceAnchor(): React.JSX.Element {
   return (
     <ViroNode
       onHover={onHover}
+      onGaze={onGaze}
       dragType="ReportOnly"
       onDrag={(to) => s.movePersona(to as Vec3)}
       onClickState={(state) => {
@@ -104,6 +105,27 @@ function PresenceAnchor(): React.JSX.Element {
         </>
       )}
     </ViroNode>
+  );
+}
+
+const onGaze = (hovering: boolean, position: number[]) => {
+  if (hovering && position.length === 3) recordGazeHit(position as Vec3);
+};
+
+/**
+ * An invisible wall behind the personas that only the eye-gaze ray reads, so
+ * the user's own persona can look where the user looks past the pair.
+ */
+function GazeWall(): React.JSX.Element {
+  return (
+    <ViroQuad
+      position={[0, 0, -2.5]}
+      width={14}
+      height={9}
+      materials={['showcaseHit']}
+      onGaze={onGaze}
+      highAccuracyEvents
+    />
   );
 }
 
@@ -312,6 +334,7 @@ export default function PersonaCallScene(): React.JSX.Element {
       />
       <ViroNode position={persona.position} rotation={[0, persona.yaw, 0]}>
         <PresenceAnchor />
+        <GazeWall />
         {chrome ? (
           // +z pulls the plate toward the viewer so her splat bust (an
           // ellipsoid roughly 20 cm deep at this anchor) doesn't cover it.
