@@ -205,7 +205,10 @@ export default function PersonaCallScene(): React.JSX.Element {
           parts.push(
             r.animatedBy === 'gaussianexpo' ? `${name} live (GaussianExpo)` : `${name} live`
           );
-          if (r.gaussianError) parts.push(`${name}: ${r.gaussianError}`);
+          if (r.gaussianError) {
+            parts.push(`${name}: ${r.gaussianError}`);
+            console.warn(`[persona] ${name} is not animated by GaussianExpo: ${r.gaussianError}`);
+          }
         };
         describe('mina', remote);
         describe('mike', self);
