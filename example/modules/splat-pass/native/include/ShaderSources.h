@@ -153,9 +153,18 @@ void main() {
                    -cov2D[0][1] * invDet,
                     cov2D[0][0] * invDet);
 
+    // The splat's ellipse in NDC: a quad along its own axes, three standard
+    // deviations each way. No floor belongs under this root: these are NDC
+    // units, where even 1e-6 makes every splat a tenth of the view wide.
     float mid = 0.5 * (cov2D[0][0] + cov2D[1][1]);
-    float lambda = mid + sqrt(max(0.000001, mid * mid - det));
-    float radius = 3.0 * sqrt(lambda);
+    float halfDiff = 0.5 * (cov2D[0][0] - cov2D[1][1]);
+    float spread = length(vec2(halfDiff, cov2D[0][1]));
+    float major = mid + spread;
+    float minor = det / major;
+    vec2 axis = halfDiff >= 0.0 ? vec2(halfDiff + spread, cov2D[0][1])
+                                : vec2(cov2D[0][1], spread - halfDiff);
+    axis = spread > 0.0 ? normalize(axis) : vec2(1.0, 0.0);
+    float radius = 3.0 * sqrt(major);
 
     // SAFETY CAP: discard pathologically oversized splats so a broken
     // quat/scale decode can't pin the GPU through full-screen overdraw.
@@ -172,7 +181,8 @@ void main() {
     vec4 clipCenter = u_proj * viewPos4;
     vec2 corner = vec2(((quadVert & 1u) != 0u) ? 1.0 : -1.0,
                        ((quadVert & 2u) != 0u) ? 1.0 : -1.0);
-    vec2 ndcOffset = corner * radius;
+    vec2 ndcOffset = corner.x * radius * axis
+                   + corner.y * 3.0 * sqrt(minor) * vec2(-axis.y, axis.x);
 
     // Multiply offset by w so the post-perspective-divide size is right.
     gl_Position = vec4(clipCenter.xy + ndcOffset * clipCenter.w,
