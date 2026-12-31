@@ -413,9 +413,10 @@ void VROSplatRenderPass::stopFeedWorker() {
 }
 
 void VROSplatRenderPass::feedWorkerLoop() {
-    // 30 frames a second of persona motion; the headset still draws every
-    // frame at its own rate from the newest one.
-    constexpr auto kInterval = std::chrono::milliseconds(33);
+    // 60 frames a second of persona motion, so a mouth follows its voice
+    // within a frame or two; the headset still draws every frame at its own
+    // rate from the newest one.
+    constexpr auto kInterval = std::chrono::microseconds(16667);
     std::vector<float> work;
     std::shared_ptr<GaussianExpoFeed> workFeed;
     bool headWritten = false;
