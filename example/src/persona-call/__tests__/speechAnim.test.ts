@@ -70,6 +70,23 @@ it('opens less than twice as far for a voice four times as loud', () => {
   expect(loud / quiet).toBeGreaterThan(1.5);
 });
 
+it('moves the mouth for a live microphone, whose audio ends at the present', () => {
+  const a = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
+  let jaw = 0;
+  let peak = 0;
+  // 100 ms mic chunks, each stamped at the moment it arrives, sampled at 72 Hz.
+  for (let frame = 0; frame < 72; frame += 1) {
+    const t = frame / 72;
+    if (frame % 7 === 0) a.feed(tone(0.1, 1000), RATE, t);
+    jaw = a.sample(t)[24];
+    peak = Math.max(peak, jaw);
+  }
+  expect(peak).toBeGreaterThan(0.3);
+  expect(jaw).toBeGreaterThan(0.2);
+  for (let t = 1; t <= 1.8; t += 1 / 72) jaw = a.sample(t)[24];
+  expect(jaw).toBeLessThan(0.02);
+});
+
 it('starts a sound before it is heard and eases instead of snapping', () => {
   const a = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
   // Half a second of silence, then a vowel from 0.5 s to 1 s.

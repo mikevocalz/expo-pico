@@ -219,7 +219,6 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       // The mouth aims at the sound LEAD seconds ahead, averaged over SPAN,
       // so it is about half way there as the sound starts once the springs
       // have caught up. Time with no audio in the span counts as silence.
-      // Live levels have no audio ahead of them and use what is heard.
       const from = seconds + LEAD - SPAN / 2;
       let covered = 0;
       let level = 0;
@@ -238,7 +237,9 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
         level /= SPAN;
         round /= covered;
         hiss /= covered;
-      } else if (heard && heard.start === heard.end) {
+      } else if (heard) {
+        // Live sound (a microphone, a measured level) is stamped as it ends,
+        // so nothing lies ahead of it: the mouth follows what is heard.
         ({ level, round, hiss } = heard);
       }
 
