@@ -13,7 +13,13 @@
  */
 
 import React, { useEffect } from 'react';
-import { ViroMaterials, ViroNode, ViroQuad, ViroSphere } from '@reactvision/react-viro';
+import {
+  Viro360Image,
+  ViroMaterials,
+  ViroNode,
+  ViroQuad,
+  ViroSphere,
+} from '@reactvision/react-viro';
 
 import { useTargetFocus } from '../scene/xrInput';
 import { useShowcase } from '../showcase/showcase.store';
@@ -263,6 +269,12 @@ export default function PersonaCallScene(): React.JSX.Element {
 
   return (
     <ViroNode>
+      {/* The call takes place in a penthouse salon: a 360° backdrop around the
+          viewer, with the windows and skyline straight ahead. */}
+      <Viro360Image
+        source={require('../../assets/persona/penthouse-salon.jpg')}
+        rotation={[0, 90, 0]}
+      />
       {/* Attach-flush ticker: alternating width produces real mount items
           so a queued addUIBlock (registerPass) can't starve. */}
       <ViroQuad
