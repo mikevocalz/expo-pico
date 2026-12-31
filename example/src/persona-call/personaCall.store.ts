@@ -129,7 +129,6 @@ interface Runtime {
   speech: SpeechAnimator;
   animator: PersonaAnimator;
   clock: Clock;
-  starvingSince: number | null;
   now: () => number;
   motion: MotionRuntime | null;
   statusTimer: ReturnType<typeof setTimeout> | null;
@@ -361,7 +360,6 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       speech,
       animator,
       clock,
-      starvingSince: null,
       now,
       motion: session.motion ? bindMotion(session.motion, now) : null,
       statusTimer: null,
@@ -530,7 +528,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       // Speech fills every channel; the remote persona's hands are
       // semantic/procedural — the user's hand tracking drives HER view,
       // never the remote persona's body.
-      expression: Array.from(speech.sample(timeline.position())),
+      expression: Array.from(remoteMouth(speech, timeline)),
       left: null,
       right: null,
       gaze: { left: gazeAtUser(get().persona), right: gazeAtUser(get().persona) },
@@ -542,20 +540,6 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     if (remotePass && frame.expression) {
       const pushed = setSplatExpression(remotePass, frame.expression as number[]);
       deformProbe.log(pushed, frame.expression as number[]);
-    }
-    // A starved play head clamps position() — env can't decay through
-    // sample() alone (dt=0), so the jaw would hold its last shape through
-    // silence. Reset only after starvation outlasts the feed gap, so
-    // inter-chunk jitter doesn't chop the envelope mid-word.
-    if (timeline.starving()) {
-      const since = rt.starvingSince ?? rt.clock.now();
-      rt.starvingSince = since;
-      if (rt.clock.now() - since > 0.25 && speech.energy() > 0) {
-        speech.reset();
-        rt.starvingSince = null;
-      }
-    } else {
-      rt.starvingSince = null;
     }
     const speaking = isSpeaking(speech);
     if (speaking !== get().remoteSpeaking)
@@ -873,6 +857,18 @@ function driveRemoteHuman(
   }
 }
 
+/**
+ * The remote persona's mouth where its voice is playing. Its play-head stops
+ * between sentences, so the face runs on the driver clock and a play-head
+ * that has run dry reads as silence.
+ */
+function remoteMouth(speech: SpeechAnimator, timeline: AudioTimeline): readonly number[] {
+  return speech.sample(timeline.position(), {
+    now: driverSeconds(),
+    silent: timeline.starving(),
+  });
+}
+
 function driveGaussianPersonas(
   state: PersonaCallState,
   speech: SpeechAnimator | null,
@@ -895,7 +891,7 @@ function driveGaussianPersonas(
       timeSeconds,
       face:
         speech && timeline && count === 68
-          ? mouthFace(speech.sample(timeline.position()), SPEECH_MOUTH_CHANNELS, count)
+          ? mouthFace(remoteMouth(speech, timeline), SPEECH_MOUTH_CHANNELS, count)
           : undefined,
       conversation: conversationOf(state.ai, state.remoteSpeaking),
       lookDirection: lookDirectionTo(seats.remote, seats.self.position),

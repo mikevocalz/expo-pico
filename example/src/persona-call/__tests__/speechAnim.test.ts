@@ -87,6 +87,32 @@ it('moves the mouth for a live microphone, whose audio ends at the present', () 
   expect(jaw).toBeLessThan(0.02);
 });
 
+it('keeps a face alive while its play-head is stopped between sentences', () => {
+  const a = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
+  a.feed(tone(1, 1000), RATE, 1);
+  let frame: readonly number[] = [];
+  // The sentence plays for a second of real time.
+  for (let now = 10; now <= 11; now += 1 / 72) frame = a.sample(now - 10, { now });
+  expect(frame[24]).toBeGreaterThan(0.2);
+  // Then the play-head sits at 1 s, run dry, for five more.
+  const jaw: number[] = [];
+  const smile: number[] = [];
+  let blinked = 0;
+  for (let now = 11; now <= 16; now += 1 / 72) {
+    frame = a.sample(1, { now, silent: true });
+    jaw.push(frame[24]);
+    smile.push(frame[32]);
+    blinked = Math.max(blinked, frame[12]);
+  }
+  // The jaw eases shut within half a second, a frame at a time.
+  expect(jaw[36]).toBeLessThan(0.02);
+  expect(Math.max(...jaw.slice(1).map((v, i) => Math.abs(v - jaw[i])))).toBeLessThan(0.12);
+  // The smile keeps moving and the eyes blink.
+  expect(Math.max(...smile) - Math.min(...smile)).toBeGreaterThan(0.05);
+  expect(Math.min(...smile)).toBeGreaterThan(0.03);
+  expect(blinked).toBeGreaterThan(0.8);
+});
+
 it('starts a sound before it is heard and eases instead of snapping', () => {
   const a = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
   // Half a second of silence, then a vowel from 0.5 s to 1 s.
