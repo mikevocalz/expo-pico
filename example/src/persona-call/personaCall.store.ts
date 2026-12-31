@@ -49,7 +49,6 @@ import { createPersonaAudio, type PersonaAudio } from './personaAudio';
 import {
   conversationOf,
   gaussianPersona,
-  handSample,
   lookDirectionTo,
   mouthFace,
   type PersonaId,
@@ -575,7 +574,8 @@ function driveGaussianPersonas(
         selfCount === 68
           ? mouthFace(selfSpeech.sample(timeSeconds), SPEECH_MOUTH_CHANNELS, selfCount)
           : undefined,
-      hands: { left: handSample(handBus.left), right: handSample(handBus.right) },
+      // No `hands`: this driver has no handBindings, so it refuses tracked
+      // hands. The splat pass poses them instead, in poseHands below.
       conversation: userSpeaking ? 'speaking' : state.remoteSpeaking ? 'listening' : undefined,
       lookDirection: lookDirectionTo(seats.self, seats.remote.position),
     });

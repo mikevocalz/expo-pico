@@ -372,6 +372,9 @@ void VROSplatRenderPass::pollFeed(int frame) {
         _feedFrameFresh = false;
     }
     const GLsizei count = static_cast<GLsizei>(_feedDecoded.size() / 16);
+    // Write the next ring slot: the GPU may still be drawing from this one,
+    // and overwriting it makes the driver wait or copy.
+    _buffers->advanceDecode();
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, _buffers->currentDecodedSplats());
     glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, static_cast<GLsizeiptr>(_feedDecoded.size() * sizeof(float)),
                     _feedDecoded.data());
@@ -838,15 +841,21 @@ void VROSplatRenderPass::render(std::shared_ptr<VROScene> scene,
     // Pull the most recent sortedIndex published by the worker (if any)
     // and upload to the SSBO. Worker may run at 5-15Hz for huge scenes;
     // render thread reuses the last sortedIndex when none is fresher.
-    {
+    // Both eyes draw one order, so it is taken once per frame, and uploaded
+    // only when it is new, into a ring slot the GPU is not drawing from.
+    bool freshOrder = false;
+    if (frame != _lastOrderFrame) {
+        _lastOrderFrame = frame;
         std::lock_guard<std::mutex> lk(_publishMutex);
         if (_publishReady) {
+            freshOrder = true;
             _sortedIndexUpload.swap(_sortedIndexPublish);
             _publishReady = false;
             if (_sortPublished.load()) _sortedDrawn.store(true);
         }
     }
-    if (!_sortedIndexUpload.empty()) {
+    if (freshOrder && !_sortedIndexUpload.empty()) {
+        _buffers->advanceSort();
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, _buffers->currentSortKeys());
         glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0,
                         static_cast<GLsizeiptr>(_sortedIndexUpload.size() * sizeof(uint32_t)),

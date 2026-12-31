@@ -38,7 +38,7 @@ struct DrawArraysIndirectCommand {
 class SplatBuffers {
 public:
     static constexpr int RING_DEPTH = 3;
-    static constexpr int SORT_RING_DEPTH = 2;
+    static constexpr int SORT_RING_DEPTH = 3;
     // 64 bytes / splat: pos.xyz pad, scale.xyz alpha, rot quat, color premultiplied rgba.
     // SH coefficients ride a separate SSBO when the source carries them.
     static constexpr GLsizeiptr DECODED_SPLAT_STRIDE = 64;
@@ -78,8 +78,8 @@ private:
     int _sortSlot   = 0;
 
     std::array<GLuint, RING_DEPTH>      _decoded   { {0, 0, 0} };
-    std::array<GLuint, SORT_RING_DEPTH> _sortKeys  { {0, 0} };
-    std::array<GLuint, SORT_RING_DEPTH> _indirect  { {0, 0} };
+    std::array<GLuint, SORT_RING_DEPTH> _sortKeys  { {0, 0, 0} };
+    std::array<GLuint, SORT_RING_DEPTH> _indirect  { {0, 0, 0} };
 };
 
 }  // namespace splat

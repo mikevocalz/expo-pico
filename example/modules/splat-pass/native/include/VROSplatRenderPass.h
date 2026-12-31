@@ -260,6 +260,7 @@ private:
     // (gates per-frame work to once per pair of eyes) and a copy of the
     // last-pushed view used to skip pushes when the user is stationary.
     int                     _lastPushedFrame = -1;
+    int                     _lastOrderFrame = -1;
     std::array<float, 16>   _lastPushedView { {0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0} };
 };
 

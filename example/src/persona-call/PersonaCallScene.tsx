@@ -248,10 +248,17 @@ export default function PersonaCallScene(): React.JSX.Element {
   useEffect(() => {
     let live = true;
     let raf = 0;
+    let failures = 0;
     const tick = () => {
       if (!live) return;
-      usePersonaCall.getState().driveFrame();
+      // Queue the next frame first: one bad frame must not stop the loop,
+      // which would freeze every persona for the rest of the call.
       raf = requestAnimationFrame(tick);
+      try {
+        usePersonaCall.getState().driveFrame();
+      } catch (e) {
+        if (failures++ % 90 === 0) console.warn('[persona] frame skipped:', e);
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => {
