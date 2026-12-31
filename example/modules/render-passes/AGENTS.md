@@ -25,14 +25,14 @@ These are NOT to be re-litigated. See `doc/unified-render-pass-spec.md`
 for the full grounding (file:line citations against `mikevocalz/virocore`
 branch `v2.55.0-nitro-canvas`).
 
-| Decision | Choice | Rationale |
-|---|---|---|
-| Insertion point | `VROChoreographer::setCustomPostOpaquePass` via a single owned `VROMultiplexRenderPass` | Only single-slot API in the choreographer. Per-eye, HDR target bound, depth filled — matches every consumer's needs. |
-| Shared interface | Native `VRORenderPass::render(scene, outgoing, inputs, context, driver)` — already exists in virocore | Do not invent a new abstract base. Both orb and splat implement `VRORenderPass` today. |
-| Multiplex ordering | Explicit `priority` int, ascending. Higher priority renders later (last writer wins on the HDR target before tone-map). | Matches `@viro-external/splat-pass`'s existing `priority` field. |
-| Per-eye matrix source | `VRORenderContext::getViewMatrix/getProjectionMatrix/getEyeType/getFrame` | Splat-pass already depends on this contract. Do not recompute eye offsets anywhere. |
-| GL state hygiene | Every child pass owns its own `GLStateScope` RAII. Multiplex does not save/restore for children. | Splat-pass owns its restore. Orb-pass will own its own. Nested restore is the wrong contract. |
-| Sort / stereo machinery | NOT shared between children | Splat uses a CPU bucket-sort worker; orb is a small mesh with GPU depth-test. Forcing a shared sort pipeline is over-engineering. Stated explicitly in the spec §3. |
+| Decision                | Choice                                                                                                                  | Rationale                                                                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Insertion point         | `VROChoreographer::setCustomPostOpaquePass` via a single owned `VROMultiplexRenderPass`                                 | Only single-slot API in the choreographer. Per-eye, HDR target bound, depth filled — matches every consumer's needs.                                                |
+| Shared interface        | Native `VRORenderPass::render(scene, outgoing, inputs, context, driver)` — already exists in virocore                   | Do not invent a new abstract base. Both orb and splat implement `VRORenderPass` today.                                                                              |
+| Multiplex ordering      | Explicit `priority` int, ascending. Higher priority renders later (last writer wins on the HDR target before tone-map). | Matches `@viro-external/splat-pass`'s existing `priority` field.                                                                                                    |
+| Per-eye matrix source   | `VRORenderContext::getViewMatrix/getProjectionMatrix/getEyeType/getFrame`                                               | Splat-pass already depends on this contract. Do not recompute eye offsets anywhere.                                                                                 |
+| GL state hygiene        | Every child pass owns its own `GLStateScope` RAII. Multiplex does not save/restore for children.                        | Splat-pass owns its restore. Orb-pass will own its own. Nested restore is the wrong contract.                                                                       |
+| Sort / stereo machinery | NOT shared between children                                                                                             | Splat uses a CPU bucket-sort worker; orb is a small mesh with GPU depth-test. Forcing a shared sort pipeline is over-engineering. Stated explicitly in the spec §3. |
 
 ## API surface
 

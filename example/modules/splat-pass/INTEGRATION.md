@@ -77,6 +77,7 @@ adb logcat -s ViroSplatPass Viro    # both tags
 ```
 
 First-frame log lines you should see:
+
 - `Viro: VROChoreographer custom post-opaque pass installed`
 - `SplatPass: detected device profile = quest3` (or `mali` / `unknown`)
 - `SplatPass: staged N splats` after a successful `registerPass` call.

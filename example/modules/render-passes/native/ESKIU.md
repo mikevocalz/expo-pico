@@ -13,7 +13,7 @@ Android/iOS/native toolchains and avoids exposing Eskiu memory layouts to C++.
 
 The backend is opt-in until the consuming app/toolchain has eskiuc installed:
 
-  cmake -DVIRO_EXTERNAL_ENABLE_ESKIU=ON ...
+cmake -DVIRO_EXTERNAL_ENABLE_ESKIU=ON ...
 
 The CMake build locates eskiuc, compiles spatial_media_math.esk to an object,
 archives it, and links that archive into the render-pass shared library.

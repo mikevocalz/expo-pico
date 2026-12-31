@@ -98,7 +98,9 @@ describe('protocol messages', () => {
     const m = JSON.parse(geminiSetupMessage({ model: 'm', voice: 'v', system: 's' }));
     expect(m.setup.model).toBe('models/m');
     expect(m.setup.generationConfig.responseModalities).toEqual(['AUDIO']);
-    expect(m.setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe('v');
+    expect(m.setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe(
+      'v'
+    );
     expect(m.setup.systemInstruction.parts[0].text).toBe('s');
   });
   it('audio message wraps int16 pcm at 16kHz', () => {
@@ -176,7 +178,12 @@ describe('createGeminiLiveSession', () => {
       wsFactory: (url: string) => new FakeWs(url),
       micFactory: (onChunk) => {
         chunk = onChunk;
-        return { active: true, start: jest.fn(async () => {}), stop: jest.fn(async () => {}), setMuted: jest.fn() };
+        return {
+          active: true,
+          start: jest.fn(async () => {}),
+          stop: jest.fn(async () => {}),
+          setMuted: jest.fn(),
+        };
       },
       greetingDelayMs: 0,
       onMicAudio,
@@ -197,7 +204,9 @@ describe('createGeminiLiveSession', () => {
     const pcm = floatToInt16Bytes(new Float32Array([0.25]));
     chunk!(pcm);
     expect(onMicAudio).toHaveBeenCalledWith(pcm, 16000);
-    expect(JSON.parse(ws.sent[ws.sent.length - 1]).realtimeInput.audio.data).toBe(bytesToBase64(pcm));
+    expect(JSON.parse(ws.sent[ws.sent.length - 1]).realtimeInput.audio.data).toBe(
+      bytesToBase64(pcm)
+    );
   });
 
   it('is unavailable without a token', () => {
@@ -227,7 +236,9 @@ describe('createGeminiLiveSession', () => {
     ws.deliver({
       serverContent: {
         modelTurn: {
-          parts: [{ inlineData: { data: bytesToBase64(floatToInt16Bytes(new Float32Array([0.5]))) } }],
+          parts: [
+            { inlineData: { data: bytesToBase64(floatToInt16Bytes(new Float32Array([0.5]))) } },
+          ],
         },
       },
     });
@@ -249,7 +260,9 @@ describe('createGeminiLiveSession', () => {
     ws.deliver({
       serverContent: {
         modelTurn: {
-          parts: [{ inlineData: { data: bytesToBase64(floatToInt16Bytes(new Float32Array([1]))) } }],
+          parts: [
+            { inlineData: { data: bytesToBase64(floatToInt16Bytes(new Float32Array([1]))) } },
+          ],
         },
       },
     });

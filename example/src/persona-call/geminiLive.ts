@@ -90,10 +90,7 @@ export function utf8Decode(bytes: Uint8Array): string {
       s += String.fromCharCode(((b & 15) << 12) | ((bytes[++i] & 63) << 6) | (bytes[++i] & 63));
     else {
       let cp =
-        ((b & 7) << 18) |
-        ((bytes[++i] & 63) << 12) |
-        ((bytes[++i] & 63) << 6) |
-        (bytes[++i] & 63);
+        ((b & 7) << 18) | ((bytes[++i] & 63) << 12) | ((bytes[++i] & 63) << 6) | (bytes[++i] & 63);
       cp -= 0x10000;
       s += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 1023));
     }
@@ -143,11 +140,7 @@ export function resampleLinear(
 
 // ───────── protocol (pure) ─────────
 
-export function geminiSetupMessage(opts: {
-  model: string;
-  voice: string;
-  system: string;
-}): string {
+export function geminiSetupMessage(opts: { model: string; voice: string; system: string }): string {
   return JSON.stringify({
     setup: {
       model: `models/${opts.model}`,
@@ -233,8 +226,7 @@ type AudioApiDriver = { AudioRecorder: any; AudioManager: any };
 let audioDriverCache: AudioApiDriver | null | undefined;
 function audioDriver(): AudioApiDriver | null {
   if (audioDriverCache === undefined) {
-    audioDriverCache =
-      AudioRecorder && AudioManager ? { AudioRecorder, AudioManager } : null;
+    audioDriverCache = AudioRecorder && AudioManager ? { AudioRecorder, AudioManager } : null;
   }
   return audioDriverCache;
 }
@@ -253,9 +245,7 @@ export function requestMicPermissionEarly(
   void Promise.resolve()
     .then(() => load()?.AudioManager?.checkRecordingPermissions?.())
     .then((status) =>
-      status === 'Granted'
-        ? undefined
-        : load()?.AudioManager?.requestRecordingPermissions?.()
+      status === 'Granted' ? undefined : load()?.AudioManager?.requestRecordingPermissions?.()
     )
     .then(() => console.log('[gemini] mic permission requested at mount'))
     .catch((err) => console.warn('[gemini] mic permission request failed', err));
@@ -306,8 +296,7 @@ export function createGeminiMic(
       recorder.onError?.((e: unknown) => console.warn('[gemini] recorder error', e));
       try {
         const res = (await recorder.start()) as
-          | { status?: string; error?: unknown; message?: string }
-          | undefined;
+          { status?: string; error?: unknown; message?: string } | undefined;
         if (res && res.status === 'error') {
           console.warn('[gemini] recorder.start error', res.error ?? res.message);
           recorder = null;
@@ -428,7 +417,10 @@ export function createGeminiLiveSession(
     // Blob (RN binary frames before binaryType applies)
     const blob = d as { text?: () => Promise<string> };
     if (blob && typeof blob.text === 'function') {
-      void blob.text().then(handleTextFrame).catch(() => {});
+      void blob
+        .text()
+        .then(handleTextFrame)
+        .catch(() => {});
       return;
     }
     console.log('[gemini] undecodable frame type=' + typeof d);
@@ -452,8 +444,10 @@ export function createGeminiLiveSession(
         };
       }
     ).serverContent;
-    if (heard?.inputTranscription?.text) console.log('[gemini] heard: ' + heard.inputTranscription.text);
-    if (heard?.outputTranscription?.text) console.log('[gemini] said: ' + heard.outputTranscription.text);
+    if (heard?.inputTranscription?.text)
+      console.log('[gemini] heard: ' + heard.inputTranscription.text);
+    if (heard?.outputTranscription?.text)
+      console.log('[gemini] said: ' + heard.outputTranscription.text);
     const m = msg as { setupComplete?: unknown };
     if (m.setupComplete !== undefined) {
       joined = true;
@@ -462,7 +456,12 @@ export function createGeminiLiveSession(
       const delay = opts.greetingDelayMs ?? 400;
       if (delay > 0) {
         setTimeout(
-          () => sendFrame(geminiTextTurn('(The call just connected — greet the caller warmly and introduce yourself.)')),
+          () =>
+            sendFrame(
+              geminiTextTurn(
+                '(The call just connected — greet the caller warmly and introduce yourself.)'
+              )
+            ),
           delay
         );
       }
@@ -471,8 +470,11 @@ export function createGeminiLiveSession(
     if (!handlers) {
       // PCM can arrive between join and control attach — hold, don't drop.
       const parts =
-        (msg as { serverContent?: { modelTurn?: { parts?: Array<{ inlineData?: { data?: string } }> } } })
-          .serverContent?.modelTurn?.parts ?? [];
+        (
+          msg as {
+            serverContent?: { modelTurn?: { parts?: Array<{ inlineData?: { data?: string } }> } };
+          }
+        ).serverContent?.modelTurn?.parts ?? [];
       for (const part of parts) {
         const b64 = part?.inlineData?.data;
         if (typeof b64 === 'string' && b64.length > 0) {
@@ -530,7 +532,9 @@ export function createGeminiLiveSession(
           }
         }, 15000);
         sock.onopen = () => {
-          console.log('[gemini] ws open readyState=' + String((sock as { readyState?: number }).readyState));
+          console.log(
+            '[gemini] ws open readyState=' + String((sock as { readyState?: number }).readyState)
+          );
           const setup = geminiSetupMessage({ model, voice, system });
           console.log('[gemini] sending setup bytes=' + String(setup.length));
           sendFrame(setup);
@@ -573,8 +577,7 @@ export function createGeminiLiveSession(
           if (!joined) {
             clearTimeout(joinTimeout);
             resolve(false);
-          }
-          else {
+          } else {
             ev.peerLeft('mina');
             events?.dropped(`gemini socket closed ${e?.code ?? ''}`.trim());
           }

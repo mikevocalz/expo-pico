@@ -96,7 +96,7 @@ describe('gateway settings', () => {
   });
 
   it('needs all three settings', () => {
-    const env = { playlist: LIST, url: 'https://media.example.com', token: 'secret' };
+    const env = { playlist: LIST, url: 'https://media.example.com', token: 'fixture' };
     expect(readYouTubeConfig(env)?.playlistId).toBe(LIST);
     expect(readYouTubeConfig({ ...env, token: undefined })).toBeNull();
     expect(readYouTubeConfig({ ...env, url: 'http://media.example.com' })).toBeNull();
@@ -130,7 +130,7 @@ describe('gateway client', () => {
         },
       ],
     });
-    const client = createGatewayClient({ baseUrl: `${base}/`, token: 'secret', fetcher });
+    const client = createGatewayClient({ baseUrl: `${base}/`, token: 'fixture', fetcher });
     const playlist = await client.playlist(LIST);
     expect(playlist).toEqual({
       id: LIST,
@@ -146,7 +146,7 @@ describe('gateway client', () => {
       ],
     });
     expect(calls[0]!.init?.headers).toEqual({
-      Authorization: 'Bearer secret',
+      Authorization: 'Bearer fixture',
       Accept: 'application/json',
     });
     expect(calls[0]!.url).not.toContain('secret');
@@ -154,7 +154,7 @@ describe('gateway client', () => {
 
   it('refuses bad IDs before any request', async () => {
     const { fetcher, calls } = fakeFetch({});
-    const client = createGatewayClient({ baseUrl: base, token: 'secret', fetcher });
+    const client = createGatewayClient({ baseUrl: base, token: 'fixture', fetcher });
     await expect(client.playlist('LLabcdefghijklmnop')).rejects.toThrow('Invalid playlist ID.');
     await expect(client.streamTicket('../../etc/x')).rejects.toThrow('Invalid video ID.');
     expect(calls).toHaveLength(0);
@@ -167,7 +167,7 @@ describe('gateway client', () => {
     const { fetcher } = fakeFetch({
       [`${base}/playlist/${LIST}`]: [404, { error: { code: 'playlist_not_approved' } }],
     });
-    const client = createGatewayClient({ baseUrl: base, token: 'secret', fetcher });
+    const client = createGatewayClient({ baseUrl: base, token: 'fixture', fetcher });
     const failure = await client.playlist(LIST).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(GatewayError);
     expect((failure as GatewayError).message).toBe('playlist_not_approved');
@@ -176,7 +176,7 @@ describe('gateway client', () => {
 
   it('turns a ticket into an absolute stream URL for that video only', async () => {
     const { fetcher } = fakeFetch({ [ticketUrl]: [200, { path: streamPath, expires: 2000 }] });
-    const client = createGatewayClient({ baseUrl: base, token: 'secret', fetcher });
+    const client = createGatewayClient({ baseUrl: base, token: 'fixture', fetcher });
     await expect(client.streamTicket('aaaaaaaaaaa')).resolves.toEqual({
       uri: base + streamPath,
       expires: 2000,
@@ -186,7 +186,7 @@ describe('gateway client', () => {
     const other = fakeFetch({
       [ticketUrl]: [200, { path: streamPath.replace('aaaaaaaaaaa', 'bbbbbbbbbbb'), expires: 2000 }],
     });
-    const wrong = createGatewayClient({ baseUrl: base, token: 'secret', fetcher: other.fetcher });
+    const wrong = createGatewayClient({ baseUrl: base, token: 'fixture', fetcher: other.fetcher });
     await expect(wrong.streamTicket('aaaaaaaaaaa')).rejects.toThrow('Unexpected ticket.');
   });
 
@@ -194,7 +194,7 @@ describe('gateway client', () => {
     const dashUrl = `${base}/ticket/aaaaaaaaaaa?quality=1080&audio_only=false&dash=true`;
     const dashPath = '/dash/aaaaaaaaaaa/manifest.mpd?quality=1080&expires=2000&signature=ab';
     const { fetcher } = fakeFetch({ [dashUrl]: [200, { path: dashPath, expires: 2000 }] });
-    const client = createGatewayClient({ baseUrl: base, token: 'secret', fetcher });
+    const client = createGatewayClient({ baseUrl: base, token: 'fixture', fetcher });
     await expect(client.streamTicket('aaaaaaaaaaa', { dash: true })).resolves.toEqual({
       uri: base + dashPath,
       expires: 2000,
@@ -202,7 +202,7 @@ describe('gateway client', () => {
     });
 
     const file = fakeFetch({ [dashUrl]: [200, { path: streamPath, expires: 2000 }] });
-    const wrong = createGatewayClient({ baseUrl: base, token: 'secret', fetcher: file.fetcher });
+    const wrong = createGatewayClient({ baseUrl: base, token: 'fixture', fetcher: file.fetcher });
     await expect(wrong.streamTicket('aaaaaaaaaaa', { dash: true })).rejects.toThrow(
       'Unexpected ticket.'
     );
@@ -225,7 +225,7 @@ describe('YouTube store', () => {
 
   function store(routes: Record<string, [number, unknown]>, now = () => 1000) {
     const fake = fakeFetch(routes);
-    const client = createGatewayClient({ baseUrl: base, token: 'secret', fetcher: fake.fetcher });
+    const client = createGatewayClient({ baseUrl: base, token: 'fixture', fetcher: fake.fetcher });
     return { store: createYouTubeStore({ playlistId: LIST, client }, now), calls: fake.calls };
   }
 

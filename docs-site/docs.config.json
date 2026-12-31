@@ -246,6 +246,38 @@
     {
       "source": "docs/PPS-WIRING-GAPS.md",
       "reason": "Dated internal working note; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/persona-call-status/accessibility-review.md",
+      "reason": "Dated internal review note for the persona call; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/persona-call-status/design-critique.md",
+      "reason": "Dated internal review note for the persona call; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/persona-call-status/design-handoff.md",
+      "reason": "Dated internal review note for the persona call; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/persona-call-status/design-system.md",
+      "reason": "Dated internal review note for the persona call; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/persona-call-status/frontend-design.md",
+      "reason": "Dated internal review note for the persona call; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/persona-call-status/mobbin.md",
+      "reason": "Dated internal review note for the persona call; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/persona-call-status/user-research.md",
+      "reason": "Dated internal review note for the persona call; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/persona-call-status/ux-copy.md",
+      "reason": "Dated internal review note for the persona call; kept in the repository, not a reader page."
     }
   ]
 }

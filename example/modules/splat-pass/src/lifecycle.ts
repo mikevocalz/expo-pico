@@ -3,7 +3,7 @@ export function createSplatHandle(
   id: string,
   count: () => number,
   detach: () => Promise<void>,
-  untrack: () => void,
+  untrack: () => void
 ) {
   let released = false;
   let pending: Promise<void> | undefined;

@@ -136,7 +136,8 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       state[1] += (omega * omega * (target - state[0]) - 2 * omega * state[1]) * h;
       state[0] += state[1] * h;
     }
-    if (target === 0 && Math.abs(state[0]) < 1e-4 && Math.abs(state[1]) < 1e-3) state[0] = state[1] = 0;
+    if (target === 0 && Math.abs(state[0]) < 1e-4 && Math.abs(state[1]) < 1e-3)
+      state[0] = state[1] = 0;
     return Math.max(0, state[0]);
   };
   // Audio arrives faster than it plays (a live model sends a sentence in

@@ -10,9 +10,9 @@ describe('resolveSplatSourceUri', () => {
   });
 
   it('falls back to the bundled asset when no override is set', async () => {
-    await expect(
-      resolveSplatSourceUri(async () => 'file:///bundled.spz', null)
-    ).resolves.toBe('file:///bundled.spz');
+    await expect(resolveSplatSourceUri(async () => 'file:///bundled.spz', null)).resolves.toBe(
+      'file:///bundled.spz'
+    );
   });
 
   it('returns null when the bundled asset cannot be materialized', async () => {
@@ -48,9 +48,7 @@ describe('attachPersonaSplat', () => {
   });
 
   it('reports no-source when neither env nor bundled URI resolve', async () => {
-    const r = await attachPersonaSplat(
-      deps({ splatUrl: null, loadBundledUri: async () => null })
-    );
+    const r = await attachPersonaSplat(deps({ splatUrl: null, loadBundledUri: async () => null }));
     expect(r.status).toBe('no-source');
   });
 

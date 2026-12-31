@@ -23,7 +23,7 @@
 //   node tools/gen-test-spz.js --grid 4 --out /tmp/grid.spz
 
 const FRACTIONAL_BITS = 12; // divisor 4096
-const SCALE_BIAS = 10;      // value/16 - 10  =>  encode = (s+10) * 16
+const SCALE_BIAS = 10; // value/16 - 10  =>  encode = (s+10) * 16
 const ROT_SCALE = 127;
 
 function parseArgs(argv) {
@@ -50,17 +50,17 @@ function parseArgs(argv) {
 }
 
 function writeI24LE(buf, offset, v) {
-  buf[offset]     =  v        & 0xff;
-  buf[offset + 1] = (v >> 8)  & 0xff;
+  buf[offset] = v & 0xff;
+  buf[offset + 1] = (v >> 8) & 0xff;
   buf[offset + 2] = (v >> 16) & 0xff;
 }
 
 function packPositionMeters(meters) {
   // meters * 2^fractionalBits, clamped to i24 range.
   let q = Math.round(meters * (1 << FRACTIONAL_BITS));
-  if (q >  0x7fffff) q =  0x7fffff;
+  if (q > 0x7fffff) q = 0x7fffff;
   if (q < -0x800000) q = -0x800000;
-  if (q < 0) q += 0x1000000;  // two's-complement encode
+  if (q < 0) q += 0x1000000; // two's-complement encode
   return q;
 }
 
@@ -68,7 +68,7 @@ function packScaleMeters(scaleM) {
   // exp(s) ≈ scaleM → s ≈ log(scaleM); store as (s + 10) * 16, clamp u8.
   const s = Math.log(Math.max(1e-6, scaleM));
   let q = Math.round((s + SCALE_BIAS) * 16);
-  if (q < 0)   q = 0;
+  if (q < 0) q = 0;
   if (q > 255) q = 255;
   return q;
 }
@@ -77,12 +77,20 @@ function packScaleMeters(scaleM) {
 //   normalize (w >= 0), then byte = (q + 1) * 127.5  for x, y, z.
 //   (w is implicit on the reader; reconstructed from sqrt(1 - x²-y²-z²))
 function packQuat(qx, qy, qz, qw = null) {
-  let x = qx, y = qy, z = qz, w = qw;
+  let x = qx,
+    y = qy,
+    z = qz,
+    w = qw;
   if (w === null) {
-    const wsq = Math.max(0, 1 - x*x - y*y - z*z);
+    const wsq = Math.max(0, 1 - x * x - y * y - z * z);
     w = Math.sqrt(wsq);
   }
-  if (w < 0) { x = -x; y = -y; z = -z; w = -w; }
+  if (w < 0) {
+    x = -x;
+    y = -y;
+    z = -z;
+    w = -w;
+  }
   const toByte = (v) => Math.max(0, Math.min(255, Math.round((v + 1) * 127.5)));
   return [toByte(x), toByte(y), toByte(z)];
 }
@@ -125,19 +133,22 @@ function genGridSplats(grid, scaleM, alpha) {
 }
 
 function emitSpz(splats) {
-  const POS_BYTES   = 9;
-  const REST_BYTES  = 1 + 3 + 3 + 3;
-  const bodyBytes   = splats.length * (POS_BYTES + REST_BYTES);
+  const POS_BYTES = 9;
+  const REST_BYTES = 1 + 3 + 3 + 3;
+  const bodyBytes = splats.length * (POS_BYTES + REST_BYTES);
   const buf = Buffer.alloc(16 + bodyBytes);
 
   // Header
-  buf[0] = 0x4e; buf[1] = 0x47; buf[2] = 0x53; buf[3] = 0x50; // 'NGSP'
-  buf.writeUInt32LE(2, 4);                  // version
-  buf.writeUInt32LE(splats.length, 8);      // numPoints
-  buf[12] = 0;                              // shDegree
+  buf[0] = 0x4e;
+  buf[1] = 0x47;
+  buf[2] = 0x53;
+  buf[3] = 0x50; // 'NGSP'
+  buf.writeUInt32LE(2, 4); // version
+  buf.writeUInt32LE(splats.length, 8); // numPoints
+  buf[12] = 0; // shDegree
   buf[13] = FRACTIONAL_BITS;
-  buf[14] = 0;                              // flags
-  buf[15] = 0;                              // reserved
+  buf[14] = 0; // flags
+  buf[15] = 0; // reserved
 
   // Body — block layout matches SpzReader's pointer math:
   //   positions [0 .. n*9),
@@ -146,11 +157,11 @@ function emitSpz(splats) {
   //   scales    [+ n*3),
   //   rotations [+ n*3)
   const n = splats.length;
-  const pPos    = 16;
-  const pAlpha  = pPos    + n * POS_BYTES;
-  const pColor  = pAlpha  + n;
-  const pScale  = pColor  + n * 3;
-  const pRot    = pScale  + n * 3;
+  const pPos = 16;
+  const pAlpha = pPos + n * POS_BYTES;
+  const pColor = pAlpha + n;
+  const pScale = pColor + n * 3;
+  const pRot = pScale + n * 3;
 
   for (let i = 0; i < n; i++) {
     const s = splats[i];
@@ -186,7 +197,7 @@ function genSphereSplats(count, radius, scaleM, alpha) {
   // Golden-angle increment for even spherical distribution.
   const phiInc = Math.PI * (3.0 - Math.sqrt(5.0));
   for (let i = 0; i < count; i++) {
-    const y = 1.0 - (i / (count - 1)) * 2.0;       // y in [-1, 1]
+    const y = 1.0 - (i / (count - 1)) * 2.0; // y in [-1, 1]
     const r = Math.sqrt(Math.max(0, 1.0 - y * y));
     const phi = phiInc * i;
     const x = r * Math.cos(phi);
@@ -201,11 +212,11 @@ function genSphereSplats(count, radius, scaleM, alpha) {
     //   latitude  → R (high = red top)
     //   longitude → G (azimuthal sweep)
     //   altitude  → B (deepens with -y)
-    const lat = Math.asin(y);              // [-π/2, π/2]
-    const lon = Math.atan2(z, x);          // [-π, π]
-    const rCol = ((lat + Math.PI / 2) / Math.PI) * 255;     // 0 at south, 255 at north
-    const gCol = ((lon + Math.PI) / (2 * Math.PI)) * 255;   // wraps around azimuth
-    const bCol = ((1 - y) / 2) * 255;                       // 0 at top, 255 at bottom
+    const lat = Math.asin(y); // [-π/2, π/2]
+    const lon = Math.atan2(z, x); // [-π, π]
+    const rCol = ((lat + Math.PI / 2) / Math.PI) * 255; // 0 at south, 255 at north
+    const gCol = ((lon + Math.PI) / (2 * Math.PI)) * 255; // wraps around azimuth
+    const bCol = ((1 - y) / 2) * 255; // 0 at top, 255 at bottom
 
     splats.push({
       pos: [px, py, pz],
@@ -219,9 +230,10 @@ function genSphereSplats(count, radius, scaleM, alpha) {
 }
 
 const opts = parseArgs(process.argv);
-const splats = opts.mode === 'sphere'
-  ? genSphereSplats(opts.sphereCount, opts.sphereRadius, opts.scaleM, opts.alpha)
-  : genGridSplats(opts.grid, opts.scaleM, opts.alpha);
+const splats =
+  opts.mode === 'sphere'
+    ? genSphereSplats(opts.sphereCount, opts.sphereRadius, opts.scaleM, opts.alpha)
+    : genGridSplats(opts.grid, opts.scaleM, opts.alpha);
 const buf = emitSpz(splats);
 if (opts.file) {
   require('node:fs').writeFileSync(opts.file, buf);

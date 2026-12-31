@@ -33,18 +33,19 @@ Day-one state: spec-only. Native + TS surface not yet implemented.
          already requires, so this is zero net cost).
 
 2a. **Expo module surface** — done
-   - [x] `expo-module.config.json` — declares `RenderPassesModule` on Android.
-   - [x] `android/build.gradle` — uses `expo-module-gradle-plugin`,
-         `externalNativeBuild` points at `../native/CMakeLists.txt`.
-   - [x] `android/src/main/AndroidManifest.xml` — empty stub, required by AGP.
-   - [x] `android/src/main/java/expo/modules/renderpasses/RenderPassesModule.kt` —
-         `Module()` DSL: `childCount`, `childIds` Function decls.
-   - [x] `android/src/main/java/expo/modules/renderpasses/RenderPassesNative.kt` —
-         top-level `object` holding `external fun` decls; loads `viro_external_render_passes`.
-   - [x] `native/src/ViroExternalPassJNI.cpp` — symbol names retargeted to
-         `Java_expo_modules_renderpasses_RenderPassesNative_*`.
-   - [x] `src/index.ts` — `requireOptionalNativeModule('RenderPasses')`,
-         re-exports `isAvailable`, `childCount`, `childIds`.
+
+- [x] `expo-module.config.json` — declares `RenderPassesModule` on Android.
+- [x] `android/build.gradle` — uses `expo-module-gradle-plugin`,
+      `externalNativeBuild` points at `../native/CMakeLists.txt`.
+- [x] `android/src/main/AndroidManifest.xml` — empty stub, required by AGP.
+- [x] `android/src/main/java/expo/modules/renderpasses/RenderPassesModule.kt` —
+      `Module()` DSL: `childCount`, `childIds` Function decls.
+- [x] `android/src/main/java/expo/modules/renderpasses/RenderPassesNative.kt` —
+      top-level `object` holding `external fun` decls; loads `viro_external_render_passes`.
+- [x] `native/src/ViroExternalPassJNI.cpp` — symbol names retargeted to
+      `Java_expo_modules_renderpasses_RenderPassesNative_*`.
+- [x] `src/index.ts` — `requireOptionalNativeModule('RenderPasses')`,
+      re-exports `isAvailable`, `childCount`, `childIds`.
 
 3. **TS bridge**
    - [ ] `src/NativeRenderPasses.ts` — Turbo module surface.
@@ -64,10 +65,10 @@ Day-one state: spec-only. Native + TS surface not yet implemented.
    - [x] Host gradle wiring (host app):
          • host `package.json` — added `@viro-external/render-passes` file: link
          • `splat-pass/plugin/index.js` — plugin now emits BOTH `add_subdirectory`
-           lines (render-passes before splat-pass). Survives `expo prebuild --clean`.
+         lines (render-passes before splat-pass). Survives `expo prebuild --clean`.
          • host `android/app/src/main/jni/CMakeLists.txt` — matches plugin output.
          • No new gradle cache vars — render-passes only needs the same three
-           virocore paths splat-pass already sees via inheritance.
+         virocore paths splat-pass already sees via inheritance.
    - [x] .so build verified — `libviro_external_render_passes.so` (1.34 MB) and
          `libsplat_pass.so` (1.5 MB) both link cleanly. Splat-pass has expected
          undefined refs to `ViroExternalPassRegistry::{attachChild, detachChild, shared}`,

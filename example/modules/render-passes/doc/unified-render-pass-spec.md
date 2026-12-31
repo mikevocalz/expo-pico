@@ -16,15 +16,15 @@ This means the orb cannot simply register its own `setCustomPostOpaquePass` alon
 
 ## 1. What was actually read, and where the gaps are
 
-| File | Confirmed | SEAM (unread / unconfirmed) |
-|---|---|---|
-| `VROFrameListener.h` | Two virtuals — `onFrameWillRender`, `onFrameDidRender` — fire once per **frame** (not per eye) via `VRORenderer::notifyFrameStart()`/`notifyFrameEnd()` inside `prepareFrame`/`endFrame`. | Not a draw hook. Ruled out for rasterization. |
-| `VROSceneRendererOpenXR.h/.cpp` | Per-eye loop in `renderFrame()` (:1167–1180) calls `renderEye(eyeIndex, XrView, VROOpenXRSwapchain)`. Inside (:1246–1297): swapchain acquire → `display->bind()` (FBO, `setClearAlpha(0)` for passthrough) → `viewMatrix = xrPoseToMatrix(view.pose).invert()` → `projMatrix = xrFovToProjection(view.fov)` → `_renderer->renderEye(eyeType, viewMatrix, projMatrix, viewport, _driver)` → release. Passthrough composites as a separate `XrCompositionLayerPassthroughFB` beneath the projection layer. | Exact depth-attachment format on the swapchain FBO (`VRODisplayOpenGLOpenXR`) — matters only if orb needs to occlude splats (out of scope). |
-| `VROTextureSubstrateMetal.h` / `VROTextureSubstrateOpenGL.h` | Both are **wrap-existing-texture** constructors, not allocators: `VROTextureSubstrateOpenGL(GLenum target, GLuint name, shared_ptr<VRODriverOpenGL> driver, bool owned=true)`; `VROTextureSubstrateMetal(id<MTLTexture> texture)`. | Unused in this architecture — kept in reserve, not part of the unified-pass design. |
-| `requiresSceneDepth` / `VROMaterialSubstrateOpenGL` | `VROShaderModifier::setRequiresSceneDepth(bool)` auto-resolves a `scene_depth_texture` sampler bound from `VRORenderContext::_sceneDepthTexture` (`VROMaterialShaderBinding.cpp:204`). **This is read-only depth sampling from a material's fragment shader — not a custom-draw hook.** Gated to HDR-enabled. | `VROMaterialSubstrateOpenGL.h/.cpp` only shallow-scanned; confirmed no `render()` override lives there. |
-| `@viro-external/splat-pass` | `VROSplatRenderPass final : public VRORenderPass` (`VROSplatRenderPass.h:59`). `render(scene, outgoingScene, VRORenderPassInputOutput&, VRORenderContext*, shared_ptr<VRODriver>&)`. Reads `context->getViewMatrix()`, `getProjectionMatrix()`, `getFrame()`. GL state RAII via `GLStateScope`. Per-eye decode-skip via `frame == _lastDecodedFrame`. Installed via `ViroSplatPassRegistry::attach(choreographer, SplatPassConfig)` → `choreo->setCustomPostOpaquePass(pass)`. JS resolves the choreographer via `Renderer.getChoreographerRef()` (`Renderer.java:385` → `nativeGetChoreographerRef` in `VRORenderer_JNI.cpp:188`) returning a `jlong` to the `shared_ptr<VROChoreographer>`. | `SplatPassConfig` has no explicit per-eye toggle — relies on `context->getFrame()` monotonicity. `context->getEyeType()` exists (`VRORenderer.cpp:552`) but splat-pass doesn't consume it today. |
+| File                                                         | Confirmed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | SEAM (unread / unconfirmed)                                                                                                                                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VROFrameListener.h`                                         | Two virtuals — `onFrameWillRender`, `onFrameDidRender` — fire once per **frame** (not per eye) via `VRORenderer::notifyFrameStart()`/`notifyFrameEnd()` inside `prepareFrame`/`endFrame`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Not a draw hook. Ruled out for rasterization.                                                                                                                                                    |
+| `VROSceneRendererOpenXR.h/.cpp`                              | Per-eye loop in `renderFrame()` (:1167–1180) calls `renderEye(eyeIndex, XrView, VROOpenXRSwapchain)`. Inside (:1246–1297): swapchain acquire → `display->bind()` (FBO, `setClearAlpha(0)` for passthrough) → `viewMatrix = xrPoseToMatrix(view.pose).invert()` → `projMatrix = xrFovToProjection(view.fov)` → `_renderer->renderEye(eyeType, viewMatrix, projMatrix, viewport, _driver)` → release. Passthrough composites as a separate `XrCompositionLayerPassthroughFB` beneath the projection layer.                                                                                                                                                                                      | Exact depth-attachment format on the swapchain FBO (`VRODisplayOpenGLOpenXR`) — matters only if orb needs to occlude splats (out of scope).                                                      |
+| `VROTextureSubstrateMetal.h` / `VROTextureSubstrateOpenGL.h` | Both are **wrap-existing-texture** constructors, not allocators: `VROTextureSubstrateOpenGL(GLenum target, GLuint name, shared_ptr<VRODriverOpenGL> driver, bool owned=true)`; `VROTextureSubstrateMetal(id<MTLTexture> texture)`.                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Unused in this architecture — kept in reserve, not part of the unified-pass design.                                                                                                              |
+| `requiresSceneDepth` / `VROMaterialSubstrateOpenGL`          | `VROShaderModifier::setRequiresSceneDepth(bool)` auto-resolves a `scene_depth_texture` sampler bound from `VRORenderContext::_sceneDepthTexture` (`VROMaterialShaderBinding.cpp:204`). **This is read-only depth sampling from a material's fragment shader — not a custom-draw hook.** Gated to HDR-enabled.                                                                                                                                                                                                                                                                                                                                                                                 | `VROMaterialSubstrateOpenGL.h/.cpp` only shallow-scanned; confirmed no `render()` override lives there.                                                                                          |
+| `@viro-external/splat-pass`                                  | `VROSplatRenderPass final : public VRORenderPass` (`VROSplatRenderPass.h:59`). `render(scene, outgoingScene, VRORenderPassInputOutput&, VRORenderContext*, shared_ptr<VRODriver>&)`. Reads `context->getViewMatrix()`, `getProjectionMatrix()`, `getFrame()`. GL state RAII via `GLStateScope`. Per-eye decode-skip via `frame == _lastDecodedFrame`. Installed via `ViroSplatPassRegistry::attach(choreographer, SplatPassConfig)` → `choreo->setCustomPostOpaquePass(pass)`. JS resolves the choreographer via `Renderer.getChoreographerRef()` (`Renderer.java:385` → `nativeGetChoreographerRef` in `VRORenderer_JNI.cpp:188`) returning a `jlong` to the `shared_ptr<VROChoreographer>`. | `SplatPassConfig` has no explicit per-eye toggle — relies on `context->getFrame()` monotonicity. `context->getEyeType()` exists (`VRORenderer.cpp:552`) but splat-pass doesn't consume it today. |
 
-**The fork point, stated plainly:** `requiresSceneDepth` is *not* the draw hook. The actual custom-draw hook is `VROChoreographer::setCustomPostOpaquePass` (`VROChoreographer.h:92`) — same mechanism splat-pass already uses. There is no separate "modifier system" path for this; extend the render-pass mechanism, not the material-modifier system.
+**The fork point, stated plainly:** `requiresSceneDepth` is _not_ the draw hook. The actual custom-draw hook is `VROChoreographer::setCustomPostOpaquePass` (`VROChoreographer.h:92`) — same mechanism splat-pass already uses. There is no separate "modifier system" path for this; extend the render-pass mechanism, not the material-modifier system.
 
 ---
 
@@ -59,14 +59,15 @@ JS-facing side mirrors `registerSplatPass`/`unregisterSplatPass` (`src/index.ts:
 ```ts
 // New file — mirrors splat-pass/src/types.ts shape. Do NOT introduce a new abstract type.
 export interface OrbPassOpts {
-  sceneNavTag: number;         // same tag→choreographer resolution as splat
-  geometry: OrbGeometrySpec;   // three.js scene graph, author-time input only
-  shader: TSLShaderSpec;       // TSL author-time input, compiled to GLSL ES 3.00
-  priority?: number;           // higher = drawn later inside the multiplex pass
+  sceneNavTag: number; // same tag→choreographer resolution as splat
+  geometry: OrbGeometrySpec; // three.js scene graph, author-time input only
+  shader: TSLShaderSpec; // TSL author-time input, compiled to GLSL ES 3.00
+  priority?: number; // higher = drawn later inside the multiplex pass
 }
 ```
 
 Both orb and splat share:
+
 - `sceneNavTag: number` — `findNodeHandle` result, resolved to `Renderer.getChoreographerRef()` in the JNI shim
 - `priority?: number` — ordering within the multiplex pass
 - Handle shape from `SplatPassHandle` — `id`, `release()`, plus per-kind metrics accessors
@@ -76,7 +77,7 @@ Both orb and splat share:
 - **Depth-sort and stereo/multiview machinery do NOT unify.** Splat's sort is a CPU bucket sort on a worker thread (`VROSplatRenderPass.h:104-113`), keyed on view matrix, publishing a sorted index SSBO. The orb is a small mesh — GPU depth-test is sufficient, it needs no sort. Forcing a shared sort pipeline here would be over-engineering for no benefit.
 - **What actually unifies:** the `VRORenderPass::render()` interface, the multiplex dispatch, and the per-eye matrix source (`context->getViewMatrix()/getProjectionMatrix()/getEyeType()/getFrame()`). That's the real, meaningful unification — not "one shared renderer," but "one shared insertion point and one shared context contract."
 
-This is a correction from the earlier draft's framing: "unify orb + splat into one pass" means *one multiplexed insertion point*, not one shared rendering algorithm. The two draws remain algorithmically independent children of `VROMultiplexRenderPass`.
+This is a correction from the earlier draft's framing: "unify orb + splat into one pass" means _one multiplexed insertion point_, not one shared rendering algorithm. The two draws remain algorithmically independent children of `VROMultiplexRenderPass`.
 
 ---
 
@@ -84,12 +85,12 @@ This is a correction from the earlier draft's framing: "unify orb + splat into o
 
 Reuse `VRORenderContext` accessors. **Do not recompute eye offsets or reimplement IPD math anywhere in the orb pass** — this was a real risk called out in the earlier stereo discussion, and it's now closed: the accessor chain already exists and splat-pass already depends on it.
 
-| Value | Accessor | Set where |
-|---|---|---|
-| View matrix (eye-space) | `context->getViewMatrix()` | `VRORenderer::renderEye()` (`VRORenderer.cpp:550`), from `xrPoseToMatrix(view.pose).invert()` (`VROSceneRendererOpenXR.cpp:1281`) |
-| Projection matrix | `context->getProjectionMatrix()` | `VRORenderer.cpp:551`, from `xrFovToProjection(view.fov)` (`:1282`) |
-| Eye type | `context->getEyeType()` — `VROEyeType::Left/Right/Monocular` | Set via `context->setEyeType(eye)` at `VRORenderer.cpp:552` |
-| Frame counter | `context->getFrame()` | Monotonic, `_frame++` inside `VRORenderer::prepareFrame`; already consumed by splat-pass at `VROSplatRenderPass.cpp:498` |
+| Value                   | Accessor                                                     | Set where                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| View matrix (eye-space) | `context->getViewMatrix()`                                   | `VRORenderer::renderEye()` (`VRORenderer.cpp:550`), from `xrPoseToMatrix(view.pose).invert()` (`VROSceneRendererOpenXR.cpp:1281`) |
+| Projection matrix       | `context->getProjectionMatrix()`                             | `VRORenderer.cpp:551`, from `xrFovToProjection(view.fov)` (`:1282`)                                                               |
+| Eye type                | `context->getEyeType()` — `VROEyeType::Left/Right/Monocular` | Set via `context->setEyeType(eye)` at `VRORenderer.cpp:552`                                                                       |
+| Frame counter           | `context->getFrame()`                                        | Monotonic, `_frame++` inside `VRORenderer::prepareFrame`; already consumed by splat-pass at `VROSplatRenderPass.cpp:498`          |
 
 `VROMatrix4f` is **column-major**, confirmed by direct read: translation column lives at `_mtx[12/13/14]` (`VROMatrix4f.cpp:191, 236, 321`), matrix-vector transform reads `_mtx[0/4/8]` as the first three column elements (`VROMatrix4f.cpp:211`). Matches splat-pass's usage. Column-major is also GLSL's default `mat4` layout, so orb GLSL 3.00 ES receiving `context->getViewMatrix().getArray()` via `glUniformMatrix4fv(..., GL_FALSE, ...)` works without transposition.
 
@@ -102,12 +103,14 @@ Three.js is **scene-graph authoring + shader authoring only.** Viro owns the fra
 **Grounded in a real read of `~/orb/src/main.ts` and `~/orb/src/orb.ts`.** The current orb uses classic three.js **WebGL2** (`THREE.WebGLRenderer`, `main.ts:35`) plus `EffectComposer` postprocessing (`main.ts:101-159`), driven by `composer.render()` inside `requestAnimationFrame` (`main.ts:278-279`). Shaders are authored via `THREE.ShaderMaterial` + `onBeforeCompile` GLSL injection (`orb.ts:241, 299, 334`), **not TSL / WebGPU**. Correcting this from the original prompt's TSL/WebGPU framing — the delta below reflects the actual codebase.
 
 **Used from three.js:**
+
 - Scene graph construction (`Mesh`, `Group`, `BufferGeometry`, node transforms from `orb.ts`) — walked once at load into a Viro-side buffer/VBO layout owned by the orb pass
 - The GLSL fragments from `onBeforeCompile` — the injected chunks in `orb.ts:241/299/334` are lifted verbatim into `_programOrb` GLSL 3.00 ES sources (mirrors splat's `_programRaster`, `VROSplatRenderPass.h:122`)
 - `GLTFLoader` (`orb.ts:2`) as an asset loader at package build time or first-run cache — the parsed geometry lands in the same VBO path; three.js runtime not needed
 - `BufferGeometry` attribute layouts as a data source, converted to interleaved VBOs at pass init
 
 **NOT used — Viro owns these instead (call sites in `~/orb/src/main.ts`):**
+
 - `THREE.WebGLRenderer` (`:35`), `renderer.setSize` (`:37`), `renderer.setPixelRatio` (`:36`), `renderer.outputColorSpace` (`:40`), `renderer.toneMapping` / `toneMappingExposure` (`:38-39`) — Viro's choreographer owns viewport, tone-map, colorspace.
 - `EffectComposer` + `RenderPass`/`UnrealBloomPass`/`ShaderPass`/`OutputPass` (`:101-159`) — Viro's own bloom / tone-mapping / gamma pipeline runs after the custom pass. Postprocessing does not survive migration. Any cinematic-pass effect that must survive gets reimplemented inside the orb's fragment shader or dropped.
 - `composer.render()` + `requestAnimationFrame(frame)` (`:278-279`) — Viro's render thread ticks. JS never drives frame timing.
@@ -158,13 +161,13 @@ Rewritten for one unified pass. **No double-buffer/fence gates** — those belon
 
 For your own record, since the two documents describe genuinely different architectures:
 
-| | Texture-bridge draft (superseded) | This document |
-|---|---|---|
-| Relationship | Producer (WebGPU) / consumer (Viro), texture handoff | One render pass, orb + splat as children |
-| Sync | Double-buffer + fence per handle | None needed — same frame, same context |
-| Stereo | Manually packed SBS texture, UV-split material | Native per-eye loop, `context->getEyeType()` |
-| three.js role | Owns its own renderer, `WebGPURenderer.render()` | Scene-graph + TSL authoring only, no runtime renderer |
-| Depth | No shared depth — texture is flat output | Shares the choreographer's HDR depth target directly |
-| Splat unification | N/A (not addressed) | Explicit: shared insertion point, NOT shared sort machinery |
+|                   | Texture-bridge draft (superseded)                    | This document                                               |
+| ----------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
+| Relationship      | Producer (WebGPU) / consumer (Viro), texture handoff | One render pass, orb + splat as children                    |
+| Sync              | Double-buffer + fence per handle                     | None needed — same frame, same context                      |
+| Stereo            | Manually packed SBS texture, UV-split material       | Native per-eye loop, `context->getEyeType()`                |
+| three.js role     | Owns its own renderer, `WebGPURenderer.render()`     | Scene-graph + TSL authoring only, no runtime renderer       |
+| Depth             | No shared depth — texture is flat output             | Shares the choreographer's HDR depth target directly        |
+| Splat unification | N/A (not addressed)                                  | Explicit: shared insertion point, NOT shared sort machinery |
 
-The texture-bridge draft should be treated as obsolete for the orb. It may still be relevant if a *different* future producer needs a true texture handoff (e.g., a foreign decoder surface), but the orb is not that case.
+The texture-bridge draft should be treated as obsolete for the orb. It may still be relevant if a _different_ future producer needs a true texture handoff (e.g., a foreign decoder surface), but the orb is not that case.

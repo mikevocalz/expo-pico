@@ -23,5 +23,10 @@
     "react-native-viro-mux": "*",
     "zustand": "^5.0.15"
   },
+  "peerDependenciesMeta": {
+    "react-native-viro-mux": {
+      "optional": true
+    }
+  },
   "sideEffects": false
 }

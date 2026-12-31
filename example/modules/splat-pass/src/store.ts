@@ -94,8 +94,7 @@ export const useSplatPassStore = create<SplatPassState>((set, get) => ({
  * `useSplatPassStore(s => …)` directly so the selector list stays
  * grep-able and reviewable.
  */
-export const useSplatPassAvailable = (): boolean =>
-  useSplatPassStore((s) => s.available);
+export const useSplatPassAvailable = (): boolean => useSplatPassStore((s) => s.available);
 
 export const useSplatPassDeviceProfile = (): DeviceProfile =>
   useSplatPassStore((s) => s.deviceProfile);

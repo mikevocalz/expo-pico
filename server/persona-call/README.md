@@ -11,12 +11,12 @@ URL, and a control-socket URL.
 
 ## Endpoints
 
-| Method | Path              | Purpose                                            |
-| ------ | ----------------- | -------------------------------------------------- |
+| Method | Path              | Purpose                                                                                                          |
+| ------ | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
 | POST   | `/sessions`       | Create room + guest peer + persona agent + Gemini session. Returns `{ url, peerToken, control, personaPeerId }`. |
-| WS     | `/control/:room`  | Persona PCM out (binary frames, pcm16/24 kHz) and call control (JSON: `ai`, `interrupt`). |
-| DELETE | `/sessions/:room` | Disconnect agent, close Gemini session, delete the room. |
-| GET    | `/health`         | `{ ok, sessions }`                                 |
+| WS     | `/control/:room`  | Persona PCM out (binary frames, pcm16/24 kHz) and call control (JSON: `ai`, `interrupt`).                        |
+| DELETE | `/sessions/:room` | Disconnect agent, close Gemini session, delete the room.                                                         |
+| GET    | `/health`         | `{ ok, sessions }`                                                                                               |
 
 Set `RELAY_TOKEN` to require `Authorization: Bearer <token>` on the HTTP
 endpoints. The control socket is reachable by URL only — treat room IDs as

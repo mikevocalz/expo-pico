@@ -20,8 +20,9 @@ it('writes nothing before audio arrives', () => {
 
 /** A steady tone: 1 kHz reads as an open vowel, 250 Hz as rounded, 6 kHz as a hiss. */
 const tone = (seconds: number, hz: number, amplitude = 0.1): Float32Array =>
-  Float32Array.from({ length: Math.floor(seconds * RATE) }, (_, i) =>
-    amplitude * Math.sin((2 * Math.PI * hz * i) / RATE)
+  Float32Array.from(
+    { length: Math.floor(seconds * RATE) },
+    (_, i) => amplitude * Math.sin((2 * Math.PI * hz * i) / RATE)
   );
 
 /** The frame at `until`, sampled at 90 Hz from 0, after `sound` is fed to end at its length. */

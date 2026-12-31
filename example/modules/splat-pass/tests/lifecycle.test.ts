@@ -13,7 +13,7 @@ test('release shares pending work and removes state only after successful detach
       calls++;
       return new Promise<void>((r) => (done = r));
     },
-    () => removed++,
+    () => removed++
   );
   const a = h.release(),
     b = h.release();
@@ -37,7 +37,7 @@ test('failed detach remains tracked and can be retried', async () => {
     async () => {
       if (++attempts === 1) throw Error('busy');
     },
-    () => removed++,
+    () => removed++
   );
   await assert.rejects(h.release(), /busy/);
   assert.equal(removed, 0);
@@ -54,31 +54,24 @@ test('static SPZ and zero default cap are accepted', () => {
   validateSplatOptions({ ...base, quality: { maxSplats: 0 } });
 });
 test('unsupported advanced features fail before native allocation', () => {
-  assert.throws(
-    () => validateSplatOptions({ ...base, getTimestamp: () => 1 }),
-    /not integrated/,
-  );
+  assert.throws(() => validateSplatOptions({ ...base, getTimestamp: () => 1 }), /not integrated/);
   assert.throws(
     () =>
       validateSplatOptions({
         ...base,
         source: { ...base.source, format: 'spz-4d' },
       }),
-    /static SPZ/,
+    /static SPZ/
   );
   assert.throws(
     () => validateSplatOptions({ ...base, quality: { frameBudgetMs: 4 } }),
-    /not integrated/,
+    /not integrated/
   );
 });
 test('invalid handles and allocation sizes are rejected', () => {
   for (const sceneNavTag of [0, -1, NaN, 1.5])
     assert.throws(() => validateSplatOptions({ ...base, sceneNavTag }));
   for (const maxSplats of [-1, NaN, Infinity, 2147483648])
-    assert.throws(() =>
-      validateSplatOptions({ ...base, quality: { maxSplats } }),
-    );
-  assert.throws(() =>
-    validateSplatOptions({ ...base, source: { ...base.source, uri: '' } }),
-  );
+    assert.throws(() => validateSplatOptions({ ...base, quality: { maxSplats } }));
+  assert.throws(() => validateSplatOptions({ ...base, source: { ...base.source, uri: '' } }));
 });
