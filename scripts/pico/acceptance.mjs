@@ -135,7 +135,15 @@ skips interact and says so. Exit 3 when the emulator or the AVD is not installed
         'screenshot',
         () =>
           screenshot.run(
-            { device: serial, out: path.join(outDir, `${args.target}-launch.png`), replace: true },
+            {
+              device: serial,
+              // A headset captures through its App Function, which writes JPEG only.
+              out: path.join(
+                outDir,
+                `${args.target}-launch.${args.target === 'device' ? 'jpg' : 'png'}`
+              ),
+              replace: true,
+            },
             ctx
           ),
       ],

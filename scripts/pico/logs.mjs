@@ -63,10 +63,29 @@ function report({ lines, findings, failOnError, source, out, notes = [] }) {
   return total > 0 && failOnError ? failed('errors-found', summary, data) : ok(summary, data);
 }
 
+// The crash buffer as it stands, for `scanDevice`'s `before`: it outlives
+// installs, so a crash from an earlier build is still there hours later.
+export function crashBuffer(ctx, serial, lines) {
+  return (
+    ctx.cli([
+      'log',
+      '--device',
+      serial,
+      '--buffer',
+      'crash',
+      '--lines',
+      String(lines),
+      '--format',
+      'json',
+    ]).data?.lines ?? []
+  );
+}
+
 // `app logcat --package` filters to the running PID, so it has nothing to say
 // once the app has died. The crash buffer is read as well, and kept when it
-// names the package.
-export function scanDevice(ctx, { serial, app, lines, level, failOnError, out }) {
+// names the package. Lines in `before`, read ahead of the install, are an
+// earlier run's crashes and are left out.
+export function scanDevice(ctx, { serial, app, lines, level, failOnError, out, before = [] }) {
   const size = ['--lines', String(lines), '--format', 'json'];
   const filter = level ? ['--level', level] : [];
   const notes = [];
@@ -80,8 +99,8 @@ export function scanDevice(ctx, { serial, app, lines, level, failOnError, out })
     );
     if (scoped.ok) collected = scoped.data?.lines ?? [];
     else notes.push(`${app} is not running on ${serial}; only the crash buffer was read`);
-    const crash =
-      ctx.cli(['log', '--device', serial, '--buffer', 'crash', ...size]).data?.lines ?? [];
+    const earlier = new Set(before);
+    const crash = crashBuffer(ctx, serial, lines).filter((line) => !earlier.has(line));
     if (crash.some((line) => line.includes(app))) collected = [...collected, ...crash];
   } else {
     collected = ctx.cli(['log', '--device', serial, ...filter, ...size]).data?.lines ?? [];
@@ -89,6 +108,8 @@ export function scanDevice(ctx, { serial, app, lines, level, failOnError, out })
   const findings = scanLines(collected);
   if (app && notes.length && failOnError && !ctx.dryRun)
     findings.push({ category: 'process-not-running', count: 1, samples: [notes[0]] });
+  if (before.length > 0)
+    notes.push(`left out ${before.length} crash-buffer lines from before this run`);
   return report({ lines: collected, findings, failOnError, source: serial, out, notes });
 }
 

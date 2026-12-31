@@ -13,7 +13,7 @@ import { EXIT, ROOT } from './core.mjs';
 import { classify, compatibility } from './device.mjs';
 import { frameworkPins } from './env.mjs';
 import { comparePng, decodePng } from './image.mjs';
-import { scanLines } from './logs.mjs';
+import { scanDevice, scanLines } from './logs.mjs';
 import { COMMANDS, execute } from './main.mjs';
 import { SERIAL, mocked, recorded, runner, tmp } from './test-helpers.mjs';
 
@@ -279,6 +279,30 @@ test('mocked device: logs reads the package log and the crash buffer, and a dead
   const result = execute(['logs', '--device', SERIAL, '--fail-on-error'], { run: dead.run });
   assert.equal(result.exitCode, EXIT.CHECK_FAILED);
   assert.equal(result.result.data.findings[0].category, 'process-not-running');
+});
+
+test('the log scan answers only for crashes that happened after its baseline', () => {
+  const app = 'com.example.expopico';
+  const old = `12-31 03:47:13.560 13113 21726 F libc    : Fatal signal 11 (SIGSEGV) in pid 13113 (${app})`;
+  const fresh = `12-31 14:20:00.000 30000 30001 F libc    : Fatal signal 6 (SIGABRT) in pid 30000 (${app})`;
+  const ctx = (crash) => ({
+    dryRun: false,
+    cli: (args) =>
+      args[0] === 'app' ? { ok: true, data: { lines: [] } } : { ok: true, data: { lines: crash } },
+  });
+  const scan = (crash, before) =>
+    scanDevice(ctx(crash), { serial: SERIAL, app, lines: 1000, failOnError: true, before });
+
+  // Without a baseline an earlier build's crash fails the run.
+  assert.equal(scan([old]).exit, EXIT.CHECK_FAILED);
+  // With it, the same buffer is clean, and the note says what was left out.
+  const clean = scan([old], [old]);
+  assert.equal(clean.exit, EXIT.OK);
+  assert.match(clean.data.notes.join(' '), /left out 1 crash-buffer lines/);
+  // A crash since the baseline still fails, and only it is counted.
+  const crashed = scan([old, fresh], [old]);
+  assert.equal(crashed.exit, EXIT.CHECK_FAILED);
+  assert.equal(crashed.data.errorCount, 1);
 });
 
 // Builds an 8-bit PNG. `filter` exercises the decoder's unfilter paths.

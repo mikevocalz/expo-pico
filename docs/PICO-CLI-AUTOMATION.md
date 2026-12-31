@@ -429,7 +429,7 @@ yarn pico:acceptance:device --device SERIAL --json
 
 Both run the same steps and write one report, `artifacts/pico-acceptance/<target>-report.json`
 (`artifacts/` is git-ignored; `--out DIR` changes the directory), next to the launch screenshot
-`<target>-launch.png`. `<target>` is `emulator` or `device`. The step names below are the ones in the
+`emulator-launch.png` or `device-launch.jpg` (a headset captures JPEG only). `<target>` is `emulator` or `device`. The step names below are the ones in the
 report's `steps` array:
 
 1. `env`: the `pico:env` checks, with a failing `pico-cli doctor` tolerated.

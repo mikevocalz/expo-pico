@@ -14,7 +14,7 @@ import {
   usageError,
 } from './core.mjs';
 import { apkXrMode } from './artifact.mjs';
-import { scanDevice } from './logs.mjs';
+import { crashBuffer, scanDevice } from './logs.mjs';
 
 const XR_MODES = {
   'pico-os5': ['os5-hardware'],
@@ -360,15 +360,29 @@ Stops at the first failing step and reports which one.`,
           failed('incompatible-target')
       );
     if (!target.dry) step('target', ok([`${serial} is ${target.target.profile}`]));
+    let before = [];
     const sequence = [
       ...(args['skip-build'] ? [] : [['build', () => build.run(args, ctx)]]),
       ['apk-xr-mode', () => checkApkXrMode(ctx, apkPath(args.apk), mode.xrMode)],
-      ['install', () => install.run(args, ctx)],
+      [
+        'install',
+        () => {
+          // Read before the install, so this run answers only for its own crashes.
+          if (!target.dry) before = crashBuffer(ctx, serial, 1000);
+          return install.run(args, ctx);
+        },
+      ],
       ['launch', () => launch.run(args, ctx)],
       [
         'logs',
         () =>
-          scanDevice(ctx, { serial, app: packageId(args.package), lines: 1000, failOnError: true }),
+          scanDevice(ctx, {
+            serial,
+            app: packageId(args.package),
+            lines: 1000,
+            failOnError: true,
+            before,
+          }),
       ],
     ];
     for (const [name, action] of sequence) {

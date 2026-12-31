@@ -124,7 +124,7 @@ steps as they appear in the report:
 | 2   | `emulator-start` | emulator only: `emulator list`, `emulator start --avd`, then polls `sys.boot_completed` every 3 seconds for up to `--boot-timeout-s` (default 240)                                                                 | no bundle or AVD (exit 3), no ADB device returned or no boot in time (exit 5)                                                 |
 | 3   | `target`         | `device list`, `device info`, `device props`: the serial must be online and classify as `os6-emulator`, or as `os5-hardware` or `os6-hardware` for the device script                                               | the serial is offline (exit 4 `device-not-found`) or of the wrong class (exit 4 `wrong-target-class`)                         |
 | 4   | `run`            | `pico:run`: the target check against the XR mode, `yarn example:assemble:pico` unless `--skip-build`, the APK's `com.pico.xrMode` against the XR mode, `app install --replace`, `app launch`, `app info`, log scan | the target or the APK does not fit the XR mode, the build fails, no pid after 3 seconds, or the log has a crash line (exit 1) |
-| 5   | `screenshot`     | `capture screenshot` to `<target>-launch.png`                                                                                                                                                                      | no file, or a PNG with mean luminance under 10 of 255 (exit 1 `blank-frame`)                                                  |
+| 5   | `screenshot`     | `capture screenshot` to `emulator-launch.png` or `device-launch.jpg`                                                                                                                                               | no file, or a PNG with mean luminance under 10 of 255 (exit 1 `blank-frame`)                                                  |
 | 6   | `interact`       | `scripts/pico/acceptance-interact.json`: assert "Enter the XR scene" is on screen, tap it, wait 3 seconds, save `interact/after-enter-xr.png`; then `app info`                                                     | the text is not found (exit 1 `assertion-failed`) or the app has no process afterwards (exit 1 `not-running`)                 |
 | 7   | `emulator-stop`  | emulator only: `emulator stop --avd --yes`                                                                                                                                                                         | the CLI fails; this does not change the run's exit code                                                                       |
 
@@ -153,11 +153,11 @@ starting any of them.
 Everything goes under `artifacts/pico-acceptance/`, which is git-ignored. `--out DIR` changes the
 directory; it must stay inside the working directory.
 
-| File                          | Written by     | Contents                                         |
-| ----------------------------- | -------------- | ------------------------------------------------ |
-| `<target>-report.json`        | the run itself | the report below; written on pass and on failure |
-| `<target>-launch.png`         | `screenshot`   | the frame after launch                           |
-| `interact/after-enter-xr.png` | `interact`     | the frame 3 seconds after the tap                |
+| File                                       | Written by     | Contents                                              |
+| ------------------------------------------ | -------------- | ----------------------------------------------------- |
+| `<target>-report.json`                     | the run itself | the report below; written on pass and on failure      |
+| `emulator-launch.png`, `device-launch.jpg` | `screenshot`   | the frame after launch (a headset captures JPEG only) |
+| `interact/after-enter-xr.png`              | `interact`     | the frame 3 seconds after the tap                     |
 
 `<target>` is `emulator` or `device`. A second run overwrites the first.
 
