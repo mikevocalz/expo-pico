@@ -162,7 +162,7 @@ it('follows audio as it plays when a sentence arrives faster than real time', ()
   expect(jawAt(3.9)).toBeLessThan(0.05);
 });
 
-it('speaks with the jaw and lips, never the smile or the sideways mouth', () => {
+it('speaks with the jaw and lips, never the sideways mouth', () => {
   const a = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
   a.feed(
     Float32Array.from({ length: 12000 }, (_, i) => 0.1 * Math.sin(i * 0.3)),
@@ -173,6 +173,29 @@ it('speaks with the jaw and lips, never the smile or the sideways mouth', () => 
   for (let t = 0; t <= 0.45; t += 1 / 90) out = a.sample(t);
   expect(out[24]).toBeGreaterThan(0.3);
   expect(out[51]).toBeGreaterThan(0.1);
-  // lip_corner_puller (smile) and mouth_left/right (the whole mouth sideways).
-  for (const c of [32, 33, 53, 54]) expect(out[c]).toBe(0);
+  // mouth_left/right move the whole mouth sideways.
+  for (const c of [53, 54]) expect(out[c]).toBe(0);
+});
+
+it('wears a faint smile in a call, warmer as speech starts and as it ends', () => {
+  const a = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
+  expect(a.sample(0)[32]).toBe(0);
+  // Two seconds of silence from the microphone, a second of speech, then silence.
+  a.feed(new Float32Array(2 * RATE), RATE, 2);
+  a.feed(tone(1, 1000), RATE, 3);
+  a.feed(new Float32Array(3 * RATE), RATE, 6);
+  const smile: number[] = [];
+  for (let t = 0; t <= 6; t += 1 / 60) smile.push(a.sample(t)[32]);
+  const at = (t: number) => smile[Math.round(t * 60)];
+  const resting = at(1.9);
+  expect(resting).toBeGreaterThan(0.05);
+  expect(resting).toBeLessThan(0.25);
+  expect(Math.max(...smile.slice(120, 180))).toBeGreaterThan(resting + 0.03);
+  expect(at(3.5)).toBeGreaterThan(resting + 0.08);
+  expect(at(5.9)).toBeLessThan(at(3.5));
+  expect(Math.max(...smile)).toBeLessThan(0.5);
+  // Both corners rise together, a frame at a time.
+  expect(a.sample(6)[33]).toBe(a.sample(6)[32]);
+  const steps = smile.slice(1).map((v, i) => Math.abs(v - smile[i]));
+  expect(Math.max(...steps)).toBeLessThan(0.03);
 });

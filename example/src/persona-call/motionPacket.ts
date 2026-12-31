@@ -149,6 +149,7 @@ export const SPEECH_MOUTH_CHANNELS: readonly number[] = [
   GNM68_MOUTH.pucker,
   GNM68_MOUTH.upperLip,
   GNM68_MOUTH.lowerLip,
+  GNM68_MOUTH.smile,
 ]
   .flatMap((refs) => (refs === undefined ? [] : Array.isArray(refs) ? refs : [refs]))
   .map((ref) => (typeof ref === 'number' ? ref : ref.index));
