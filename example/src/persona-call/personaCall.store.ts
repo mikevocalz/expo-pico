@@ -822,6 +822,8 @@ function sampleHumanPeer(m: MotionRuntime): MotionSample | null {
  * Runtime objects, like `rt`, not state: they change every frame.
  */
 const gestures = new Map<PersonaId, HandGestures>();
+/** Which of the user's hands the headset tracks, as last logged. */
+let handsSeen = '';
 
 function gesturesOf(id: PersonaId, rig: HandRigJoints, seed: number): HandGestures {
   let g = gestures.get(id);
@@ -938,6 +940,11 @@ function driveGaussianPersonas(
         energy: selfSpeech.energy(),
       });
       const head = headBus.pose;
+      const seen = `left=${handBus.left ? 'tracked' : 'gestured'} right=${handBus.right ? 'tracked' : 'gestured'}`;
+      if (seen !== handsSeen) {
+        handsSeen = seen;
+        console.log(`[persona] own hands: ${seen}`);
+      }
       const tracked = (side: 'right' | 'left') => {
         const frame = handBus[side];
         return frame && head

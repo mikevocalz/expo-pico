@@ -206,6 +206,32 @@ describe('createHandGestures', () => {
     );
   });
 
+  it('gives both hands a fair share of the talking', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const g = createHandGestures(RIG, seed);
+      const up = { right: 0, left: 0 };
+      let longestIdle = { right: 0, left: 0 };
+      const idle = { right: 0, left: 0 };
+      for (let t = 0; t < 60; t += 1 / 30) {
+        const pose = g.sample({ t, speaking: true, energy: 0.5 });
+        for (const side of ['right', 'left'] as const) {
+          if (pose[side].opacity > 0.5) {
+            up[side] += 1;
+            idle[side] = 0;
+          } else {
+            idle[side] += 1 / 30;
+            longestIdle = { ...longestIdle, [side]: Math.max(longestIdle[side], idle[side]) };
+          }
+        }
+      }
+      expect(up.left / up.right).toBeGreaterThan(0.7);
+      expect(up.left / up.right).toBeLessThan(1.4);
+      // Neither hand sits out more than two phrases and their pauses.
+      expect(longestIdle.right).toBeLessThan(12);
+      expect(longestIdle.left).toBeLessThan(12);
+    }
+  });
+
   it('is the same for the same seed and differs between seeds', () => {
     const a = run(true, 8, 1).map((f) => f.right.opacity);
     expect(run(true, 8, 1).map((f) => f.right.opacity)).toEqual(a);

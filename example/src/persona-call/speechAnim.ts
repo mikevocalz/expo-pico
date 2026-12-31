@@ -6,12 +6,16 @@
  * `speech`/`audio` argument and merges with tracked channels
  * (`face[i] ?? speech.sample(seconds)[i]`).
  *
- * This is an energy-and-trajectory mouth model, not volume-driven open/
- * close: RMS energy with separate attack/release smoothing opens the
- * jaw, and the zero-crossing rate leans the frame between spread and
- * rounded mouth shapes. Proper phoneme/viseme inference ships with a
- * bundle that carries `face_tracks.bin`; this keeps the contract live
- * and deterministic until then. Pure, so it is unit tested.
+ * The mouth is shaped by what the sound is, not only how loud it is. Each
+ * 20 ms of audio is split into three bands: energy below about 700 Hz reads
+ * as a rounded vowel or a nasal (oo, oh, m), energy above about 3 kHz as a
+ * fricative (s, sh, f) said through nearly closed teeth, and the band
+ * between as an open or wide vowel (ah, ee). Loudness is compressed, so a
+ * quiet word still opens the mouth and a loud one does not gape. Each
+ * channel follows its target through a critically damped spring, which eases
+ * in and out the way a jaw does, and the target is read a little ahead of
+ * the play-head: lips start a sound before it is heard. Pure, so it is unit
+ * tested.
  */
 
 /** One rig channel target: bare index, or index + per-ref gain. */
@@ -83,6 +87,9 @@ export interface SpeechAnimator {
 }
 
 const SPEAKING_THRESHOLD = 0.05;
+/** How far ahead of the play-head the mouth aims, in seconds. */
+const LEAD = 0.055;
+const SPAN = 0.06;
 
 export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimator {
   const count = opts.expressionCount;
@@ -93,12 +100,35 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
   const feedGap = opts.feedGap ?? 0.25;
 
   let env = 0;
-  let blend = 0.5; // spread vs. pucker, from zero-crossing rate
   let lastT = 0;
+  // One-pole filter states carried across feeds: below ~700 Hz and below ~3 kHz.
+  let low = 0;
+  let mid = 0;
+  // Spring state per mouth part: position and velocity.
+  const parts = { jaw: [0, 0], spread: [0, 0], pucker: [0, 0], upper: [0, 0], lower: [0, 0] };
+  type Part = keyof typeof parts;
+  const follow = (part: Part, target: number, dt: number, omega: number) => {
+    const state = parts[part];
+    // Critically damped, in steps short enough to stay stable at any frame rate.
+    for (let left = dt; left > 1e-6; left -= 0.008) {
+      const h = Math.min(0.008, left);
+      state[1] += (omega * omega * (target - state[0]) - 2 * omega * state[1]) * h;
+      state[0] += state[1] * h;
+    }
+    if (target === 0 && Math.abs(state[0]) < 1e-4 && Math.abs(state[1]) < 1e-3) state[0] = state[1] = 0;
+    return Math.max(0, state[0]);
+  };
   // Audio arrives faster than it plays (a live model sends a sentence in
   // about a second), so loudness is kept per 20 ms window on the media axis
   // and read back at the moment that window is heard.
-  let windows: { start: number; end: number; level: number; zcr: number }[] = [];
+  let windows: {
+    start: number;
+    end: number;
+    level: number;
+    /** Share of the energy below ~700 Hz, and above ~3 kHz. */
+    round: number;
+    hiss: number;
+  }[] = [];
   let out: number[] = new Array(count).fill(0);
 
   // Deterministic blink schedule — a seeded LCG so tests are repeatable.
@@ -129,10 +159,17 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       for (let from = 0; from < samples.length; from += step) {
         const to = Math.min(samples.length, from + step);
         let sumSq = 0;
-        let crossings = 0;
+        let lowSq = 0;
+        let highSq = 0;
+        const kLow = 1 - Math.exp((-2 * Math.PI * 700) / sampleRate);
+        const kMid = 1 - Math.exp((-2 * Math.PI * 3000) / sampleRate);
         for (let i = from; i < to; i += 1) {
-          sumSq += samples[i] * samples[i];
-          if (i > from && samples[i - 1] * samples[i] < 0) crossings += 1;
+          const x = samples[i];
+          low += (x - low) * kLow;
+          mid += (x - mid) * kMid;
+          sumSq += x * x;
+          lowSq += low * low;
+          highSq += (x - mid) * (x - mid);
         }
         // Speech full-scale RMS sits far below 1; ~0.08 reads as a loud voice
         // on the Gemini Live downlink (its PCM runs quieter than mic speech).
@@ -140,7 +177,8 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
           start: start + from / sampleRate,
           end: start + to / sampleRate,
           level: Math.min(1, Math.sqrt(sumSq / (to - from)) / 0.08),
-          zcr: crossings / (to - from),
+          round: sumSq > 0 ? Math.min(1, lowSq / sumSq) : 0,
+          hiss: sumSq > 0 ? Math.min(1, highSq / sumSq) : 0,
         });
       }
       if (
@@ -158,7 +196,9 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
         start: at,
         end: at,
         level: Math.min(1, Math.max(0, level) / 0.08),
-        zcr: 0.04,
+        // A level says nothing of the sound: a plain open vowel.
+        round: 0.3,
+        hiss: 0.05,
       });
     },
 
@@ -172,19 +212,56 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       if (keep > 0) windows = windows.slice(keep);
       const w = windows[0];
       const heard = w !== undefined && w.start <= seconds && seconds - w.end <= feedGap ? w : null;
-      const want = heard ? heard.level : 0;
-      // Low ZCR ≈ rounded vowels (oo), high ≈ spread fricatives/ee.
-      if (heard) blend = blend * 0.7 + Math.min(1, heard.zcr / 0.08) * 0.3;
-      const tau = want > env ? attack : release;
-      env += (want - env) * (1 - Math.exp(-dt / tau));
+      const tau = (heard ? heard.level : 0) > env ? attack : release;
+      env += ((heard ? heard.level : 0) - env) * (1 - Math.exp(-dt / tau));
       if (env < 1e-4) env = 0;
 
+      // The mouth aims at the sound LEAD seconds ahead, averaged over SPAN,
+      // so it is about half way there as the sound starts once the springs
+      // have caught up. Time with no audio in the span counts as silence.
+      // Live levels have no audio ahead of them and use what is heard.
+      const from = seconds + LEAD - SPAN / 2;
+      let covered = 0;
+      let level = 0;
+      let round = 0;
+      let hiss = 0;
+      for (const ahead of windows) {
+        if (ahead.start >= from + SPAN) break;
+        const overlap = Math.min(ahead.end, from + SPAN) - Math.max(ahead.start, from);
+        if (overlap <= 0) continue;
+        covered += overlap;
+        level += ahead.level * overlap;
+        round += ahead.round * overlap;
+        hiss += ahead.hiss * overlap;
+      }
+      if (covered > 0) {
+        level /= SPAN;
+        round /= covered;
+        hiss /= covered;
+      } else if (heard && heard.start === heard.end) {
+        ({ level, round, hiss } = heard);
+      }
+
+      // Loudness compressed: quiet speech still opens, loud speech does not gape.
+      const open = level > 0 ? Math.pow(level, 0.6) : 0;
+      const ramp = (v: number, from: number, span: number) =>
+        Math.min(1, Math.max(0, (v - from) / span));
+      const fricative = ramp(hiss, 0.15, 0.2);
+      const rounded = ramp(round, 0.55, 0.3) * (1 - fricative);
+      const wide = ramp(1 - round - hiss, 0.3, 0.35) * (1 - fricative);
+
+      const jaw = follow('jaw', open * (1 - 0.75 * fricative) * (1 - 0.35 * rounded), dt, 30);
+      const spread = follow('spread', open * (0.25 * wide + 0.5 * fricative), dt, 45);
+      const pucker = follow('pucker', open * 0.7 * rounded, dt, 45);
+      const upper = follow('upper', open * (0.2 + 0.25 * fricative), dt, 45);
+      const lower = follow('lower', open * (0.3 + 0.2 * wide) * (1 - 0.5 * rounded), dt, 45);
+
       out = new Array(count).fill(0);
-      writeAll(channels.jaw, env * gain);
-      writeAll(channels.spread, env * gain * 0.45 * blend);
-      writeAll(channels.pucker, env * gain * 0.45 * (1 - blend));
-      writeAll(channels.upperLip, env * gain * 0.3);
-      writeAll(channels.lowerLip, env * gain * 0.35);
+      writeAll(channels.jaw, jaw * gain);
+      writeAll(channels.spread, spread * gain);
+      writeAll(channels.pucker, pucker * gain);
+      writeAll(channels.upperLip, upper * gain);
+      writeAll(channels.lowerLip, lower * gain);
       // ~140ms eyelid pulse every 2.5-4.5s — alive even mid-silence.
       while (seconds > nextBlinkAt + 0.14) nextBlinkAt += 2.5 + nextRand() * 2;
       writeAll(channels.blink, Math.exp(-(((seconds - nextBlinkAt) / 0.06) ** 2)) * 0.95);
@@ -194,7 +271,9 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
     energy: () => env,
     reset: () => {
       env = 0;
-      blend = 0.5;
+      low = 0;
+      mid = 0;
+      for (const state of Object.values(parts)) state[0] = state[1] = 0;
       windows = [];
       out = new Array(count).fill(0);
       nextBlinkAt = lastT + 1.8 + nextRand() * 1.6;

@@ -10,8 +10,6 @@ const buzz = (seconds: number, amplitude = 0.12): Float32Array => {
   return out;
 };
 
-const flat = (seconds: number): Float32Array => new Float32Array(Math.floor(seconds * RATE));
-
 const make = () => createSpeechAnimator({ expressionCount: 383 });
 
 it('writes nothing before audio arrives', () => {
@@ -20,16 +18,72 @@ it('writes nothing before audio arrives', () => {
   expect(isSpeaking(a)).toBe(false);
 });
 
+/** A steady tone: 1 kHz reads as an open vowel, 250 Hz as rounded, 6 kHz as a hiss. */
+const tone = (seconds: number, hz: number, amplitude = 0.1): Float32Array =>
+  Float32Array.from({ length: Math.floor(seconds * RATE) }, (_, i) =>
+    amplitude * Math.sin((2 * Math.PI * hz * i) / RATE)
+  );
+
+/** The frame at `until`, sampled at 90 Hz from 0, after `sound` is fed to end at its length. */
+const settled = (sound: Float32Array, until: number, channels = GNM68_MOUTH) => {
+  const a = createSpeechAnimator({ expressionCount: 68, channels });
+  a.feed(sound, RATE, sound.length / RATE);
+  let frame: readonly number[] = [];
+  for (let t = 0; t <= until; t += 1 / 90) frame = a.sample(t);
+  return frame;
+};
+
 it('opens the jaw on speech energy and eases it shut', () => {
   const a = make();
-  a.feed(buzz(0.2), RATE, 0);
-  const open = a.sample(0.06)[200];
+  a.feed(tone(0.4, 1000), RATE, 0.4);
+  let open = 0;
+  for (let t = 0; t <= 0.3; t += 1 / 90) open = a.sample(t)[200];
   expect(open).toBeGreaterThan(0.5);
-  // Feed silence, then give the release time to close.
-  a.feed(flat(0.2), RATE, 0.2);
-  const later = a.sample(0.6)[200];
-  expect(later).toBeLessThan(open);
+  let later = open;
+  for (let t = 0.3; t <= 0.9; t += 1 / 90) later = a.sample(t)[200];
+  expect(later).toBeLessThan(0.02);
   expect(later).toBeGreaterThanOrEqual(0);
+});
+
+it('shapes the mouth by the sound: open vowel, rounded vowel, hiss', () => {
+  const [jaw, spread, pucker] = [24, 42, 40];
+  const ah = settled(tone(0.5, 1000), 0.35);
+  const oo = settled(tone(0.5, 250), 0.35);
+  const ss = settled(tone(0.5, 6000), 0.35);
+  // An open vowel drops the jaw most; a hiss is said through nearly closed teeth.
+  expect(ah[jaw]).toBeGreaterThan(oo[jaw]);
+  expect(oo[jaw]).toBeGreaterThan(ss[jaw] * 1.5);
+  expect(ss[jaw]).toBeLessThan(ah[jaw] * 0.4);
+  // Only the rounded vowel purses the lips; the hiss stretches them most.
+  expect(oo[pucker]).toBeGreaterThan(0.2);
+  expect(ah[pucker]).toBe(0);
+  expect(ss[pucker]).toBe(0);
+  expect(ss[spread]).toBeGreaterThan(ah[spread]);
+  expect(oo[spread]).toBe(0);
+});
+
+it('opens less than twice as far for a voice four times as loud', () => {
+  const quiet = settled(tone(0.5, 1000, 0.02), 0.35)[24];
+  const loud = settled(tone(0.5, 1000, 0.08), 0.35)[24];
+  expect(quiet).toBeGreaterThan(0.1);
+  expect(loud / quiet).toBeLessThan(2.4);
+  expect(loud / quiet).toBeGreaterThan(1.5);
+});
+
+it('starts a sound before it is heard and eases instead of snapping', () => {
+  const a = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
+  // Half a second of silence, then a vowel from 0.5 s to 1 s.
+  a.feed(tone(0.5, 1000), RATE, 1);
+  const jaw: number[] = [];
+  for (let t = 0; t <= 0.75; t += 1 / 90) jaw.push(a.sample(t)[24]);
+  const at = (t: number) => jaw[Math.round(t * 90)];
+  expect(at(0.4)).toBe(0);
+  // About half open as the sound starts.
+  expect(at(0.5)).toBeGreaterThan(at(0.7) * 0.3);
+  expect(at(0.5)).toBeLessThan(at(0.7) * 0.7);
+  // No frame moves the jaw more than a sixth of its travel.
+  const steps = jaw.slice(1).map((v, i) => Math.abs(v - jaw[i]));
+  expect(Math.max(...steps)).toBeLessThan(at(0.7) / 6);
 });
 
 it('decays to silence after a feed gap — never stuck open mid-word', () => {
