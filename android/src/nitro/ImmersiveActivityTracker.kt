@@ -27,9 +27,10 @@ import java.lang.ref.WeakReference
  * that starts while the scene is front is pushed back at onStart. Because the
  * reorder leaves the panels behind Home, a finishing teardown restores them to
  * the front ([restorePending], [maybeRestorePanelWindows]) so exiting the
- * scene returns to the 2D app instead of the launcher. Only the OS 6
- * `pico-swan` profile manages panels this way ([hidePanels]); OS 5's runtime
- * and the other flavors keep the platform's own task handling.
+ * scene returns to the 2D app instead of the launcher. Hiding runs on the
+ * `pico-swan` profile and on OS 6 hardware under any declared mode
+ * ([hidePanels]); OS 5's runtime and the other flavors keep the platform's
+ * own task handling.
  *
  * Callbacks run on the main thread; [immersiveActivity] is read from Nitro's
  * threads, hence the volatile reference.
@@ -75,11 +76,20 @@ object ImmersiveActivityTracker : Application.ActivityLifecycleCallbacks {
   private var application: Application? = null
 
   /**
-   * PICO OS 6 (`pico-swan`) only. OS 5's runtime hands a `pvr.app.type=vr`
-   * activity the whole display and restores the panel itself, and Quest and
-   * mobile keep the platform's own task handling.
+   * OS 6's shared space keeps panel windows beside the scene, so hiding is on
+   * for the `pico-swan` profile and for any build running on OS 6 hardware
+   * (`ro.build.display.id` carries the PICO OS version). OS 5's runtime hands
+   * a `pvr.app.type=vr` activity the whole display and restores the panel
+   * itself, and Quest and mobile keep the platform's own task handling.
    */
-  private val hidePanels = BuildConfig.PICO_XR_MODE == "pico-swan"
+  private val hidePanels =
+    BuildConfig.PICO_XR_MODE == "pico-swan" || isPicoOs6Hardware()
+
+  private fun isPicoOs6Hardware(): Boolean {
+    if (!PicoDevice.isPicoDevice) return false
+    val major = android.os.Build.DISPLAY.substringBefore('.').toIntOrNull() ?: return false
+    return major >= 6
+  }
 
   /** Registers once per process. A build with no marked activity registers nothing. */
   @JvmStatic
