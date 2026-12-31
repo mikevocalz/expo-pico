@@ -198,6 +198,7 @@ export async function attachPersonaSplat(deps: SplatAttachDeps = {}): Promise<Sp
     navTag,
     manifestUrl: deps.manifestUrl === undefined ? PERSONA_ENV.remoteManifestUrl : deps.manifestUrl,
     basisUri: PERSONA_ENV.basisUrl,
+    handsUrl: PERSONA_ENV.handsUrl,
     seed: 1,
     attachFile: () =>
       attachOne('remote', uri, 'no splat URI (env or bundled asset)', { navTag, register }),
@@ -222,6 +223,7 @@ export async function attachSelfSplat(deps: SplatAttachDeps = {}): Promise<Splat
     navTag,
     manifestUrl: deps.manifestUrl === undefined ? PERSONA_ENV.selfManifestUrl : deps.manifestUrl,
     basisUri: PERSONA_ENV.selfBasisUrl,
+    handsUrl: PERSONA_ENV.selfHandsUrl,
     seed: 2,
     attachFile: () =>
       attachOne('self', uri, 'no self splat URI (EXPO_PUBLIC_SELF_SPLAT_URL)', {
@@ -246,6 +248,7 @@ async function attachAnimated(
     navTag: number;
     manifestUrl: string | null;
     basisUri: string | null;
+    handsUrl: string | null;
     seed: number;
     attachFile: () => Promise<SplatAttachResult>;
   }
@@ -261,6 +264,7 @@ async function attachAnimated(
         manifestUrl: opts.manifestUrl,
         sceneNavTag: opts.navTag,
         seed: opts.seed,
+        handsUrl: opts.handsUrl ?? undefined,
       });
       livePasses.set(id, persona.pass);
       return {

@@ -47,6 +47,7 @@ add_library(splat_pass SHARED
     src/ViroSplatPassJNI.cpp
     src/SpzReader.cpp
     src/GaussianExpoFeed.cpp
+    src/SkinnedHands.cpp
 )
 
 target_include_directories(splat_pass

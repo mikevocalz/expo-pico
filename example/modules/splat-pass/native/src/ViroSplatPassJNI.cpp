@@ -27,6 +27,8 @@
 #include "VROTexture.h"           // virocore
 
 #include <vector>
+#include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -230,12 +232,13 @@ Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeGaussianAvailable(JNI
 // takes the scene's posed splats, which GaussianExpo's driver moves.
 JNIEXPORT jstring JNICALL
 Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeAttachGaussian(
-        JNIEnv *env, jclass, jlong choreographerRef, jint sceneId, jint priority) {
+        JNIEnv *env, jclass, jlong choreographerRef, jint sceneId, jint priority, jint reserveSplats) {
     auto choreo = choreoFromJlong(choreographerRef);
     if (!choreo) {
         throwState(env, "ViroSplatPass: null choreographer ref");
         return nullptr;
     }
+    ensureRenderThreadPlaceholders();
     std::string error;
     auto feed = viroexternal::splat::GaussianExpoFeed::open(static_cast<uint32_t>(sceneId), error);
     if (!feed) {
@@ -243,11 +246,58 @@ Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeAttachGaussian(
         return nullptr;
     }
     viroexternal::splat::SplatPassConfig cfg{};
-    cfg.maxSplats = static_cast<GLsizei>(feed->splatCount());
+    // Room past the head for splats added later (the persona's hands).
+    cfg.maxSplats = static_cast<GLsizei>(feed->splatCount()) + std::max<jint>(0, reserveSplats);
     cfg.priority  = static_cast<int32_t>(priority);
     auto result = viroexternal::splat::ViroSplatPassRegistry::shared().attach(choreo, cfg);
     result.pass->setFeed(std::move(feed), viroexternal::splat::VROSplatRenderPass::FeedMode::Splats);
     return env->NewStringUTF(result.id.c_str());
+}
+
+// Queues Viro's render-thread placeholder textures; see
+// ensureRenderThreadPlaceholders. Called when an XR scene mounts, before it
+// adds a large texture.
+JNIEXPORT void JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativePrepareRenderThread(JNIEnv *, jclass) {
+    ensureRenderThreadPlaceholders();
+}
+
+// Binds a hand rig (hand-rig.bin) to a GaussianExpo-fed pass. Returns null,
+// or why it was refused.
+JNIEXPORT jstring JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeBindHands(
+        JNIEnv *env, jclass, jstring jId, jbyteArray jBytes) {
+    auto pass = viroexternal::splat::ViroSplatPassRegistry::shared().find(jstringToStd(env, jId));
+    if (!pass) return env->NewStringUTF("no such pass");
+    if (!jBytes) return env->NewStringUTF("no hand rig bytes");
+    const jsize len = env->GetArrayLength(jBytes);
+    std::vector<uint8_t> bytes(static_cast<size_t>(len));
+    env->GetByteArrayRegion(jBytes, 0, len, reinterpret_cast<jbyte *>(bytes.data()));
+    std::string error;
+    auto hands = viroexternal::splat::SkinnedHands::parse(bytes.data(), bytes.size(), error);
+    if (!hands) return env->NewStringUTF(error.c_str());
+    if (!pass->setHands(std::move(hands))) {
+        return env->NewStringUTF("the pass has no splat feed or too little reserved room for the hands");
+    }
+    return nullptr;
+}
+
+// Poses a pass's hands: SkinnedHands::kPoseFloats values. Returns false when
+// the pass has no hands or the pose is the wrong size.
+JNIEXPORT jboolean JNICALL
+Java_com_viromedia_bridge_module_ViroSplatPassModule_nativeSetHandPose(
+        JNIEnv *env, jclass, jstring jId, jfloatArray jPose) {
+    auto pass = viroexternal::splat::ViroSplatPassRegistry::shared().find(jstringToStd(env, jId));
+    if (!pass || !jPose) return JNI_FALSE;
+    auto hands = pass->hands();
+    if (!hands || env->GetArrayLength(jPose) != viroexternal::splat::SkinnedHands::kPoseFloats) return JNI_FALSE;
+    float pose[viroexternal::splat::SkinnedHands::kPoseFloats];
+    env->GetFloatArrayRegion(jPose, 0, viroexternal::splat::SkinnedHands::kPoseFloats, pose);
+    for (float v : pose) {
+        if (!std::isfinite(v)) return JNI_FALSE;
+    }
+    hands->setPose(pose);
+    return JNI_TRUE;
 }
 
 // Drives a file-sourced pass's SPD1 deform from a GaussianExpo scene's

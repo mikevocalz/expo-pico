@@ -24,6 +24,7 @@
 
 #include "VRORenderPass.h"
 #include "GaussianExpoFeed.h"
+#include "SkinnedHands.h"
 #include <GLES3/gl31.h>
 #include <memory>
 #include <atomic>
@@ -102,6 +103,12 @@ public:
     void setFeed(std::shared_ptr<GaussianExpoFeed> feed, FeedMode mode);
     std::shared_ptr<GaussianExpoFeed> feed() const;
 
+    // A GaussianExpo-fed pass draws the persona's hands after its head
+    // splats, in the same sort. Returns false when the pass has too little
+    // room (reserve it at attach) or no splat feed.
+    bool setHands(std::shared_ptr<SkinnedHands> hands);
+    std::shared_ptr<SkinnedHands> hands() const;
+
     // True once a worker-published (non-identity) sortedIndex is resident
     // in the sort SSBO. The raster stage gates on it — an unsorted draw
     // never reaches the lens. JS reads this to drop the loader at the
@@ -124,6 +131,7 @@ private:
     void runDecodePass(VRORenderContext *context);
     void runSortPass(VRORenderContext *context);
     void runRasterPass(VRORenderContext *context, VRORenderPassInputOutput &inputs);
+    bool _decodeSrgb = true;
     void drainPendingBasis();
 
     // CPU bucket-sort worker — same algorithm as three.js mkkellogg /
@@ -206,6 +214,10 @@ private:
     int _lastFedFrame = -1;
     uint32_t _feedFailures = 0;
     std::vector<float> _feedDecoded;
+    std::shared_ptr<SkinnedHands> _hands;
+    // Whether _feedDecoded holds the head's splats yet; the hands are only
+    // uploaded beside a written head.
+    bool _feedHeadWritten = false;
     bool _sortAfterMove = false;
     void pollFeed(int frame);
 

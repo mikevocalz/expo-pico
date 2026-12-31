@@ -22,6 +22,7 @@ import {
 } from '@reactvision/react-viro';
 
 import { useTargetFocus } from '../scene/xrInput';
+import { prepareSplatRenderThread } from '@viro-external/splat-pass';
 import { useShowcase } from '../showcase/showcase.store';
 import { onArc } from '../showcase/layout';
 import { At, ScenesButton } from '../showcase/parts';
@@ -121,7 +122,7 @@ export default function PersonaCallScene(): React.JSX.Element {
   const chrome = usePersonaCall((s) => s.chrome);
   const selfPreview = usePersonaCall((s) => s.selfPreview);
   const attachPulse = usePersonaCall((s) => s.attachPulse);
-  const sceneReady = useShowcase((s) => s.ready);
+  const backdropReady = usePersonaCall((s) => s.backdropReady);
 
   // Loader contract: hold the spinner until the world is genuinely up —
   // the remote manifest's verdict AND both splat passes settled (live or
@@ -265,11 +266,18 @@ export default function PersonaCallScene(): React.JSX.Element {
     return () => clearInterval(t);
   }, []);
 
+  // Before the backdrop mounts, the render thread needs Viro's placeholder
+  // textures, or drawing the backdrop while it still uploads crashes it.
+  useEffect(() => {
+    prepareSplatRenderThread();
+    usePersonaCall.setState({ backdropReady: true });
+  }, []);
+
   // Leaving the scene ends the call and frees the audio graph.
   useEffect(
     () => () => {
       // Re-entering the scene seats the pair at the viewer's eye height again.
-      usePersonaCall.setState({ anchoredToViewer: false });
+      usePersonaCall.setState({ anchoredToViewer: false, backdropReady: false });
       void usePersonaCall.getState().endCall();
     },
     []
@@ -278,10 +286,8 @@ export default function PersonaCallScene(): React.JSX.Element {
   return (
     <ViroNode>
       {/* The call takes place in a penthouse salon: a 360° backdrop around the
-          viewer, with the windows and skyline straight ahead. It mounts once
-          the loader is done: by then the splat passes have queued Viro's
-          render-thread placeholders, which a still-uploading backdrop needs. */}
-      {sceneReady ? (
+          viewer, with the windows and skyline straight ahead. */}
+      {backdropReady ? (
         <Viro360Image
           source={require('../../assets/persona/penthouse-salon.jpg')}
           rotation={[0, 90, 0]}

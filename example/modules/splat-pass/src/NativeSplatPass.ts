@@ -66,8 +66,23 @@ export interface NativeSplatPassModule {
   registerGaussianPass?(
     sceneNavTag: number,
     sceneId: number,
-    opts: { priority: number }
+    opts: { priority: number; reserveSplats?: number }
   ): Promise<string>;
+
+  /**
+   * Bind a hand rig (hand-rig.bin) to a GaussianExpo pass, drawn after its
+   * head in the same sort. Rejects a malformed rig or too little reserved room.
+   */
+  bindHands?(id: string, uri: string): Promise<void>;
+
+  /**
+   * Queue Viro's render-thread placeholder textures, before mounting a large
+   * texture such as a 360 background. Call inside an XR scene.
+   */
+  prepareRenderThread?(): boolean;
+
+  /** One pose of both hands (HAND_POSE_FLOATS values). False when refused. */
+  setHandPose?(id: string, pose: number[]): boolean;
 
   /** Drive a file-sourced pass's SPD1 deform from a GaussianExpo scene, natively. */
   feedExpression?(id: string, sceneId: number): Promise<void>;

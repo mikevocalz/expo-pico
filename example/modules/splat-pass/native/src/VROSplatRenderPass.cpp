@@ -7,6 +7,7 @@
 #include "SplatBuffers.h"
 #include "GLStateScope.h"
 #include "VRORenderContext.h"
+#include "VRODriver.h"
 #include "VROLog.h"
 #include "VROMatrix4f.h"
 
@@ -318,12 +319,27 @@ std::shared_ptr<GaussianExpoFeed> VROSplatRenderPass::feed() const {
     return _feed;
 }
 
+bool VROSplatRenderPass::setHands(std::shared_ptr<SkinnedHands> hands) {
+    std::lock_guard<std::mutex> lk(_feedMutex);
+    if (!_feed || _feedMode != FeedMode::Splats) return false;
+    if (hands && _feed->splatCount() + hands->splatCount() > static_cast<uint32_t>(_config.maxSplats)) return false;
+    _hands = std::move(hands);
+    return true;
+}
+
+std::shared_ptr<SkinnedHands> VROSplatRenderPass::hands() const {
+    std::lock_guard<std::mutex> lk(_feedMutex);
+    return _hands;
+}
+
 void VROSplatRenderPass::pollFeed(int frame) {
     std::shared_ptr<GaussianExpoFeed> feed;
+    std::shared_ptr<SkinnedHands> hands;
     FeedMode mode;
     {
         std::lock_guard<std::mutex> lk(_feedMutex);
         feed = _feed;
+        hands = _hands;
         mode = _feedMode;
     }
     if (!feed || frame == _lastFedFrame) return;
@@ -348,16 +364,21 @@ void VROSplatRenderPass::pollFeed(int frame) {
         return;
     }
 
-    const GLsizei count = static_cast<GLsizei>(feed->splatCount());
+    const GLsizei headCount = static_cast<GLsizei>(feed->splatCount());
+    const GLsizei count = headCount + (hands ? static_cast<GLsizei>(hands->splatCount()) : 0);
     if (count > _config.maxSplats) {
         pinfo("SplatPass: feed has %d splats, more than the pass holds (%d)", count, _config.maxSplats);
         return;
     }
-    _feedDecoded.resize(static_cast<size_t>(count) * 16);
-    if (!feed->fill(_feedDecoded.data(), static_cast<uint32_t>(count), error)) {
-        if (!error.empty()) report("write");
-        return;
+    if (_feedDecoded.size() != static_cast<size_t>(count) * 16) {
+        _feedDecoded.assign(static_cast<size_t>(count) * 16, 0.0f);
+        _feedHeadWritten = false;
     }
+    bool wrote = feed->fill(_feedDecoded.data(), static_cast<uint32_t>(headCount), error);
+    if (!wrote && !error.empty()) report("write");
+    if (wrote) _feedHeadWritten = true;
+    if (hands && hands->take(_feedDecoded.data() + static_cast<size_t>(headCount) * 16)) wrote = true;
+    if (!wrote || !_feedHeadWritten) return;
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, _buffers->currentDecodedSplats());
     glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, static_cast<GLsizeiptr>(_feedDecoded.size() * sizeof(float)),
                     _feedDecoded.data());
@@ -624,6 +645,7 @@ void VROSplatRenderPass::runRasterPass(VRORenderContext *context,
     glUniformMatrix4fv(locProj, 1, GL_FALSE, proj.getArray());
     GLint locHasBasis = glGetUniformLocation(_programRaster, "u_hasBasis");
     glUniform1ui(locHasBasis, _basisBound ? 1u : 0u);
+    glUniform1ui(glGetUniformLocation(_programRaster, "u_decodeSrgb"), _decodeSrgb ? 1u : 0u);
 
     // Binding 0: decoded splats. Binding 1: sortedIndex (CPU 16-bit radix
     // sort on a worker thread; see sortWorkerLoop + render()).
@@ -773,6 +795,9 @@ void VROSplatRenderPass::render(std::shared_ptr<VROScene> scene,
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
     }
 
+    // Splat colours are sRGB. Viro shades in linear light unless the
+    // swapchain forced NonLinear, so decode them to match its other content.
+    _decodeSrgb = driver->getColorRenderingMode() != VROColorRenderingMode::NonLinear;
     runRasterPass(context, inputs);
 }
 

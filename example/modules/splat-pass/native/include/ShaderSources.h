@@ -188,9 +188,18 @@ in vec4 v_color;
 in vec2 v_uv;
 in vec3 v_conic;
 
+uniform uint u_decodeSrgb;
+
 layout(location = 0) out vec4 fragColor;
 
 const float ALPHA_CUTOFF = 0.0039;
+
+// sRGB EOTF (IEC 61966-2-1).
+vec3 decodeSrgb(vec3 c) {
+    vec3 lower = c / 12.92;
+    vec3 higher = pow((c + 0.055) / 1.055, vec3(2.4));
+    return mix(higher, lower, vec3(lessThanEqual(c, vec3(0.04045))));
+}
 
 void main() {
     float a = v_conic.x;
@@ -209,7 +218,8 @@ void main() {
     // ONE_MINUS_SRC_ALPHA). Source RGB must equal source_alpha * color;
     // outputting raw color * gauss without the alpha factor was the
     // cause of the over-bright "mud" appearance on layered splats.
-    fragColor = vec4(v_color.rgb * alpha, alpha);
+    vec3 rgb = u_decodeSrgb != 0u ? decodeSrgb(clamp(v_color.rgb, 0.0, 1.0)) : v_color.rgb;
+    fragColor = vec4(rgb * alpha, alpha);
 }
 )GLSL";
 

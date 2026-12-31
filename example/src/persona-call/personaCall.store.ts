@@ -26,6 +26,12 @@ import {
 import { PERSONA_ENV } from './env';
 import { createGeminiLiveSession } from './geminiLive';
 import {
+  createHandGestures,
+  trackedHandPose,
+  type HandGestures,
+  type HandRigJoints,
+} from './handRig';
+import {
   callSeats,
   mouthPosition,
   placePersona,
@@ -46,6 +52,7 @@ import {
   handSample,
   lookDirectionTo,
   mouthFace,
+  type PersonaId,
 } from './gaussianPersona';
 import { liveSplatPassId } from './personaSplat';
 import { setSplatExpression } from '@viro-external/splat-pass';
@@ -117,6 +124,8 @@ interface PersonaCallState {
   persona: PersonaPlacement;
   /** Whether `persona` has been moved to the viewer's own eye height and gaze. */
   anchoredToViewer: boolean;
+  /** Whether the render thread is ready for the 360 backdrop, which may then mount. */
+  backdropReady: boolean;
   grabbing: boolean;
   selfPreview: boolean;
   remoteAsset: PersonaAssetStatus;
@@ -212,6 +221,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
   volume: 0.8,
   persona: recenterPersona(null),
   anchoredToViewer: false,
+  backdropReady: false,
   grabbing: false,
   selfPreview: false,
   remoteAsset: 'missing',
@@ -507,6 +517,21 @@ const driverSeconds = (): number => performance.now() / 1000;
  * user's tracked hands. Anything not supplied is driven by the driver's idle
  * motion.
  */
+/**
+ * Each persona's untracked hand gestures, made when its hands first move.
+ * Runtime objects, like `rt`, not state: they change every frame.
+ */
+const gestures = new Map<PersonaId, HandGestures>();
+
+function gesturesOf(id: PersonaId, rig: HandRigJoints, seed: number): HandGestures {
+  let g = gestures.get(id);
+  if (!g) {
+    g = createHandGestures(rig, seed);
+    gestures.set(id, g);
+  }
+  return g;
+}
+
 function driveGaussianPersonas(
   state: PersonaCallState,
   speech: SpeechAnimator | null,
@@ -529,6 +554,15 @@ function driveGaussianPersonas(
       conversation: conversationOf(state.ai, state.remoteSpeaking),
       lookDirection: lookDirectionTo(seats.remote, seats.self.position),
     });
+    if (revealed && remote.handRig) {
+      // Nobody tracks the remote persona's hands: they gesture as it talks.
+      const { right, left } = gesturesOf('remote', remote.handRig, 1).sample({
+        t: timeSeconds,
+        speaking: state.remoteSpeaking,
+        energy: speech?.energy() ?? 0,
+      });
+      remote.poseHands(seats.remote, right, left);
+    }
   }
   const self = gaussianPersona('self');
   if (self) {
@@ -545,6 +579,27 @@ function driveGaussianPersonas(
       conversation: userSpeaking ? 'speaking' : state.remoteSpeaking ? 'listening' : undefined,
       lookDirection: lookDirectionTo(seats.self, seats.remote.position),
     });
+    if (revealed && self.handRig) {
+      // The user's tracked hands drive theirs; an untracked hand gestures
+      // with the user's voice instead.
+      const gestured = gesturesOf('self', self.handRig, 2).sample({
+        t: timeSeconds,
+        speaking: userSpeaking,
+        energy: selfSpeech.energy(),
+      });
+      const head = headBus.pose;
+      const tracked = (side: 'right' | 'left') => {
+        const frame = handBus[side];
+        return frame && head
+          ? trackedHandPose(self.handRig as HandRigJoints, frame, head, side)
+          : null;
+      };
+      self.poseHands(
+        seats.self,
+        tracked('right') ?? gestured.right,
+        tracked('left') ?? gestured.left
+      );
+    }
   }
 }
 

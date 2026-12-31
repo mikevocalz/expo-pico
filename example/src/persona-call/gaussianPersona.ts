@@ -24,14 +24,23 @@ import type {
   XrHandJoint,
 } from 'gaussianexpo';
 import {
+  bindSplatHands,
   feedSplatExpression,
   isGaussianSplatPassAvailable,
   registerGaussianSplatPass,
+  setSplatHandPose,
   setSplatPlacement,
   type SplatPassHandle,
   type SplatPlacement,
 } from '@viro-external/splat-pass';
 
+import {
+  packHandPose,
+  parseHandRigJoints,
+  personaToWorld,
+  type HandPose,
+  type HandRigJoints,
+} from './handRig';
 import { PERSONA_SCALE, type PersonaPlacement, type Vec3 } from './layout';
 import type { HandFrame } from './tracking';
 
@@ -210,6 +219,10 @@ export interface GaussianPersona {
   readonly pass: SplatPassHandle;
   /** Moves a `splats` persona. A no-op in `expression` mode or when unchanged. */
   place(p: PersonaPlacement): void;
+  /** The hand rig's joints when the persona has hands, else null. */
+  readonly handRig: HandRigJoints | null;
+  /** Poses the hands of a persona placed at `p`. A no-op without hands. */
+  poseHands(p: PersonaPlacement, right: HandPose, left: HandPose): void;
   dispose(): Promise<void>;
 }
 
@@ -242,7 +255,31 @@ export interface AttachPersonaOptions {
    * Given, the persona feeds it face weights instead of drawing splats.
    */
   deformPass?: SplatPassHandle;
+  /**
+   * hand-rig.bin for the persona's hands, with hand-rig.json beside it. Only
+   * a persona whose splats this pass draws gets hands.
+   */
+  handsUrl?: string;
   fetcher?: typeof fetch;
+}
+
+/** hand-rig.json's joints, hand splat count and body splat count, for a hand-rig.bin URL. */
+async function loadHandRigJoints(
+  handsUrl: string,
+  fetcher: typeof fetch
+): Promise<{ joints: HandRigJoints; splats: number; bodySplats: number }> {
+  const res = await fetcher(handsUrl.replace(/\.bin(\?|$)/, '.json$1'));
+  if (!res.ok) throw new Error(`hand rig: HTTP ${res.status}`);
+  const json = (await res.json()) as { splats?: unknown; bodySplats?: unknown };
+  const splats = json.splats;
+  if (typeof splats !== 'number' || !Number.isInteger(splats) || splats <= 0) {
+    throw new Error('hand rig: splat count missing');
+  }
+  const bodySplats = json.bodySplats ?? 0;
+  if (typeof bodySplats !== 'number' || !Number.isInteger(bodySplats) || bodySplats < 0) {
+    throw new Error('hand rig: body splat count invalid');
+  }
+  return { joints: parseHandRigJoints(json), splats, bodySplats };
 }
 
 /**
@@ -270,6 +307,7 @@ async function createGaussianPersona(opts: AttachPersonaOptions): Promise<Gaussi
 
   let driver: AvatarDriver | null = null;
   let pass: SplatPassHandle | null = null;
+  let handRig: HandRigJoints | null = null;
   try {
     driver = avatar.createDriver({ idle: { seed: opts.seed } });
     const mode = opts.deformPass ? 'expression' : 'splats';
@@ -279,16 +317,37 @@ async function createGaussianPersona(opts: AttachPersonaOptions): Promise<Gaussi
       }
       pass = opts.deformPass;
     } else {
+      const rig = opts.handsUrl
+        ? await loadHandRigJoints(opts.handsUrl, fetcher).catch((e: unknown) => {
+            console.warn(
+              `[persona] ${opts.id} hands unavailable: ${e instanceof Error ? e.message : String(e)}`
+            );
+            return null;
+          })
+        : null;
       pass = await registerGaussianSplatPass({
         sceneNavTag: opts.sceneNavTag,
         sceneId: avatar.scene.id,
+        // Both hands and the body, drawn after the head in the same sort.
+        reserveSplats: rig ? 2 * rig.splats + rig.bodySplats : 0,
       });
+      if (rig && opts.handsUrl) {
+        try {
+          if (await bindSplatHands(pass.id, opts.handsUrl)) handRig = rig.joints;
+        } catch (e) {
+          console.warn(
+            `[persona] ${opts.id} hands refused: ${e instanceof Error ? e.message : String(e)}`
+          );
+        }
+      }
     }
     const min = avatar.scene.min;
     const max = avatar.scene.max;
     const eye = eyeAnchor([min.x, min.y, min.z], [max.x, max.y, max.z]);
     const live = pass;
     const liveDriver = driver;
+    const liveHands = handRig;
+    const bodyOffset: Vec3 = [-eye[0], -eye[1], -eye[2]];
     let placed: string | null = null;
     const persona: GaussianPersona = {
       id: opts.id,
@@ -301,6 +360,14 @@ async function createGaussianPersona(opts: AttachPersonaOptions): Promise<Gaussi
         const key = `${p.position.join(',')},${p.yaw}`;
         if (key === placed) return;
         if (setSplatPlacement(live.id, splatPlacement(p, eye, PERSONA_SCALE))) placed = key;
+      },
+      handRig: liveHands,
+      poseHands(p, right, left) {
+        if (!liveHands) return;
+        setSplatHandPose(
+          live.id,
+          packHandPose(liveHands, personaToWorld(p, PERSONA_SCALE), bodyOffset, right, left)
+        );
       },
       async dispose() {
         personas.delete(opts.id);

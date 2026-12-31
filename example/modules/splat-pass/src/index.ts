@@ -131,13 +131,18 @@ export async function registerGaussianSplatPass(opts: {
   sceneNavTag: number;
   sceneId: number;
   priority?: number;
+  /** Room past the head for splats bound later, such as `bindSplatHands`. */
+  reserveSplats?: number;
 }): Promise<SplatPassHandle> {
   const native = getNativeSplatPass();
   if (!native?.registerGaussianPass || !isGaussianSplatPassAvailable()) {
     throw new SplatPassNotAvailableError();
   }
   const priority = opts.priority ?? 0;
-  const id = await native.registerGaussianPass(opts.sceneNavTag, opts.sceneId, { priority });
+  const id = await native.registerGaussianPass(opts.sceneNavTag, opts.sceneId, {
+    priority,
+    reserveSplats: opts.reserveSplats ?? 0,
+  });
   const handle = createSplatHandle(
     id,
     () => native.splatCount(id),
@@ -170,6 +175,44 @@ export function setSplatPlacement(id: string, placement: SplatPlacement): boolea
   const native = getNativeSplatPass();
   if (!native?.setPlacement) return false;
   return native.setPlacement(id, [...placement.position, ...placement.rotation, placement.scale]);
+}
+
+/**
+ * Readies Viro's OpenXR render thread for a texture still uploading when it
+ * is first drawn, such as a large 360 background, which otherwise crashes it:
+ * Viro creates its placeholder textures on another thread. Call inside the XR
+ * scene before mounting such a texture. False on builds without the pass.
+ */
+export function prepareSplatRenderThread(): boolean {
+  const native = getNativeSplatPass();
+  return native?.prepareRenderThread?.() ?? false;
+}
+
+/**
+ * Floats in one `setSplatHandPose` pose: persona-to-world 3x4, then the
+ * right hand and the left, each opacity, hand-to-persona 3x4, hand rotation
+ * 3x3, forearm rotation 3x3 and 20 bones of rotation 3x3 plus offset (mm).
+ * Matrices are row-major.
+ */
+export const HAND_POSE_FLOATS = 12 + 3 + 2 * (1 + 12 + 9 + 9 + 20 * 12);
+
+/**
+ * Bind a hand rig to a GaussianExpo pass registered with enough
+ * `reserveSplats`. Returns false on builds without hands; rejects when the
+ * native side refuses the rig.
+ */
+export async function bindSplatHands(id: string, uri: string): Promise<boolean> {
+  const native = getNativeSplatPass();
+  if (!native?.bindHands) return false;
+  await native.bindHands(id, uri);
+  return true;
+}
+
+/** Pose a pass's hands. False when the pass has no hands or the pose is malformed. */
+export function setSplatHandPose(id: string, pose: ArrayLike<number>): boolean {
+  const native = getNativeSplatPass();
+  if (!native?.setHandPose || pose.length !== HAND_POSE_FLOATS) return false;
+  return native.setHandPose(id, Array.from(pose));
 }
 
 /**
