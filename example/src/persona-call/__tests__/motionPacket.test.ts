@@ -226,7 +226,7 @@ describe('speechOnlyFace', () => {
   it('marks only the audio-derived mouth channels tracked', () => {
     const expression = Array.from({ length: FACE_CHANNELS }, (_, i) => (i % 10) / 10);
     const face = speechOnlyFace(expression);
-    const want = new Set([32, 33, 24, 53, 54, 50, 10, 11, 61, 62]);
+    const want = new Set([24, 42, 43, 40, 41, 61, 62, 51, 52]);
     expect(new Set(SPEECH_MOUTH_CHANNELS)).toEqual(want);
     // Blinks are idle motion's, never sent as tracked.
     for (const ref of [GNM68_MOUTH.blink].flat()) {

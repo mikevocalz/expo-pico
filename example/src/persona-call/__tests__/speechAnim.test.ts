@@ -84,9 +84,24 @@ it('follows audio as it plays when a sentence arrives faster than real time', ()
   amps.forEach((amp, i) => a.feed(chunk(amp), rate, (i + 1) * 0.5));
   const jawAt = (t: number) => {
     for (let s = Math.max(0, t - 0.3); s < t; s += 1 / 90) a.sample(s);
-    return a.sample(t)[32];
+    return a.sample(t)[24];
   };
-  expect(jawAt(1)).toBeGreaterThan(0.5);
-  expect(jawAt(2.5)).toBeGreaterThan(0.5);
+  expect(jawAt(1)).toBeGreaterThan(0.3);
+  expect(jawAt(2.5)).toBeGreaterThan(0.3);
   expect(jawAt(3.9)).toBeLessThan(0.05);
+});
+
+it('speaks with the jaw and lips, never the smile or the sideways mouth', () => {
+  const a = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
+  a.feed(
+    Float32Array.from({ length: 12000 }, (_, i) => 0.1 * Math.sin(i * 0.3)),
+    24000,
+    0.5
+  );
+  let out: readonly number[] = [];
+  for (let t = 0; t <= 0.45; t += 1 / 90) out = a.sample(t);
+  expect(out[24]).toBeGreaterThan(0.3);
+  expect(out[51]).toBeGreaterThan(0.1);
+  // lip_corner_puller (smile) and mouth_left/right (the whole mouth sideways).
+  for (const c of [32, 33, 53, 54]) expect(out[c]).toBe(0);
 });

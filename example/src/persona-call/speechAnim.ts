@@ -39,18 +39,18 @@ export interface MouthChannels {
 export const DEFAULT_MOUTH: MouthChannels = { jaw: 200, spread: 201 };
 
 /**
- * GNM Head v4 OpenXR-68 rig (mina/mike gnmpack bundles). Channel picks
- * verified against the mesh deltas: 32/33 carry the scripted greeting's
- * mouth track, 24 is the largest mid-mouth drop, 53/54 stretch the mouth
- * corners wide, 50 funnels, 10/11 raise the upper lip, 61/62 the lower,
- * 12/13 are the eyelid pair the study blinks on.
+ * GNM Head v4 OpenXR-68 rig, whose channels follow XR_ANDROID_face_tracking's
+ * order: 24 jaw_drop, 42/43 lip_stretcher, 40/41 lip_pucker, 61/62
+ * upper_lip_raiser, 51/52 lower_lip_depressor, 12/13 eyes_closed. On Mina's
+ * rig 24 drops the jaw up to 32 mm, 61/62 lift the upper lip and 51/52 pull
+ * the lower lip down, so a full-energy jaw stays a speaking opening.
  */
 export const GNM68_MOUTH: MouthChannels = {
-  jaw: [{ index: 32 }, { index: 33 }, { index: 24, gain: 0.6 }],
-  spread: [53, 54],
-  pucker: 50,
-  upperLip: [10, 11],
-  lowerLip: [61, 62],
+  jaw: { index: 24, gain: 0.55 },
+  spread: [42, 43],
+  pucker: [40, 41],
+  upperLip: [61, 62],
+  lowerLip: [51, 52],
   blink: [12, 13],
 };
 
@@ -154,7 +154,12 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
     feedLevel(level, at) {
       if (!Number.isFinite(level)) return;
       // A measured level is heard as it is stamped and holds for the feed gap.
-      windows.push({ start: at, end: at, level: Math.min(1, Math.max(0, level) / 0.08), zcr: 0.04 });
+      windows.push({
+        start: at,
+        end: at,
+        level: Math.min(1, Math.max(0, level) / 0.08),
+        zcr: 0.04,
+      });
     },
 
     sample(seconds) {
