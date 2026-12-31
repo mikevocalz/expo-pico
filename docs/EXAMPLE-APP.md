@@ -31,6 +31,18 @@ Put these in an uncommitted `.env.local` under `example/`, or export them in the
 
 Use **Scenes** or hardware Back to return to the selector; Back there exits the immersive activity. Gaze focuses a control; pinch, trigger or press activates it. A live Rive loading animation falls back to a GIF when the native surface is unavailable.
 
+### YouTube playlist on the spatial screen
+
+The spatial screen can also play a YouTube playlist through the authorized media gateway in `mikevocalz/mux-react-native-player` (`rust/media-gateway`, branch `feat/gateway-playlists`). The gateway lists only playlists its operator approved, signs a four-hour stream URL per video (`ViroVideo` cannot send an `Authorization` header) and streams progressive MP4 with range forwarding. Approve only playlists whose videos you have the rights to stream this way.
+
+```sh
+EXPO_PUBLIC_YOUTUBE_PLAYLIST_ID=PLxxxxxxxxxxxxxxxx   # or a youtube.com link with list=
+EXPO_PUBLIC_MEDIA_GATEWAY_URL=http://10.0.2.2:8080   # emulator; a LAN address or HTTPS for a headset
+EXPO_PUBLIC_MEDIA_GATEWAY_TOKEN=yourGatewayToken
+```
+
+All three are required; keep them in `.env.local`, never in git. The token ships inside the bundle, so use it only against your own development gateway. Plain HTTP is accepted only for `localhost`, `10.0.2.2` and private LAN addresses; anything else needs HTTPS. With the playlist configured the screen opens on it; **Play Mux videos** in the list card switches to the Mux list, and the dock's **Previous** and **Next** step through whichever list is playing.
+
 ## Headset test evidence
 
 The maintainer confirmed that both the 360° video and floating screen played real Mux streams on a headset in [PR #72](https://github.com/mikevocalz/expo-pico/pull/72#device--hardware-evidence). No device model, build identifier or separate results were recorded for seek/resume/advance, the live Rive surface, resize and dragging, recenter, passthrough, vibration, frame rate or eye gaze. This is not a PICO OS 5 or OS 6 acceptance report. See [Emulator and acceptance runs](EMULATOR-AND-ACCEPTANCE.md) to run and record those checks.

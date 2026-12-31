@@ -1,10 +1,13 @@
 import { create } from 'zustand';
 
 import { clamp, SCREEN_HOME, type ScreenPlacement } from './layout';
+import { YOUTUBE } from './youtube';
 
 export type SceneId = 'studio' | 'panorama' | 'screen' | 'persona-call';
 export type Destination = 'selector' | SceneId;
 export type PlayerId = 'panorama' | 'screen';
+/** What the spatial screen plays: the Mux list or the YouTube playlist through the gateway. */
+export type ScreenSource = 'mux' | 'youtube';
 
 /** What the player last reported. `loading` until its first frame. */
 export type PlaybackStatus = 'loading' | 'playing' | 'buffering' | 'paused' | 'ended' | 'error';
@@ -75,6 +78,7 @@ interface ShowcaseState {
   /** Where on the arc the 360 footage and its controls face, in degrees. */
   panoramaHeading: number;
   videoIndex: number;
+  screenSource: ScreenSource;
   screen: ScreenPlacement;
   resizing: boolean;
   surroundings: Surroundings;
@@ -90,6 +94,7 @@ interface ShowcaseState {
   setPlayer: (id: PlayerId, patch: Partial<PlayerState>) => void;
   setPanoramaHeading: (heading: number) => void;
   selectVideo: (index: number) => void;
+  setScreenSource: (source: ScreenSource) => void;
   setScreen: (screen: ScreenPlacement) => void;
   setResizing: (resizing: boolean) => void;
   setSurroundings: (surroundings: Surroundings) => void;
@@ -124,6 +129,7 @@ export const useShowcase = create<ShowcaseState>((set) => ({
   players: { panorama: newPlayer(), screen: newPlayer() },
   panoramaHeading: 0,
   videoIndex: 0,
+  screenSource: YOUTUBE ? 'youtube' : 'mux',
   screen: SCREEN_HOME,
   resizing: false,
   surroundings: 'city',
@@ -162,6 +168,16 @@ export const useShowcase = create<ShowcaseState>((set) => ({
   selectVideo: (videoIndex) =>
     set((s) => ({
       videoIndex,
+      players: {
+        ...s.players,
+        screen: { ...s.players.screen, status: 'loading', wantsPlay: true, time: 0, duration: 0 },
+      },
+    })),
+  // The other list starts at its first video.
+  setScreenSource: (screenSource) =>
+    set((s) => ({
+      screenSource,
+      videoIndex: 0,
       players: {
         ...s.players,
         screen: { ...s.players.screen, status: 'loading', wantsPlay: true, time: 0, duration: 0 },

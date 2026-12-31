@@ -49,3 +49,24 @@ it('measures headings to the right as positive', () => {
   expect(headingOf([0, 0, -1])).toBeCloseTo(0);
   expect(headingOf([1, 0, 0])).toBeCloseTo(90);
 });
+
+it('starts the other source at its first video, keeping the screen and volume', () => {
+  const screen = { ...state().screen, width: 1.4 };
+  state().setScreen(screen);
+  state().selectVideo(3);
+  state().setPlayer('screen', { time: 30, volume: 0.3, wantsPlay: false, status: 'playing' });
+  state().setScreenSource('youtube');
+  expect(state().screenSource).toBe('youtube');
+  expect(state().videoIndex).toBe(0);
+  expect(state().screen).toBe(screen);
+  expect(state().players.screen).toMatchObject({
+    status: 'loading',
+    time: 0,
+    volume: 0.3,
+    wantsPlay: true,
+  });
+});
+
+it('plays Mux unless the build configures a YouTube playlist', () => {
+  expect(initial.screenSource).toBe('mux');
+});
