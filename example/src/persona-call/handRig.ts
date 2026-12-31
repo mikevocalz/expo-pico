@@ -402,7 +402,7 @@ const GESTURE_HAND = frameFrom([-0.5, 0.45, 0.65], [0.35, 0.9, -0.25]);
 
 /**
  * Conversational hand gestures for a persona nobody tracks. While it talks,
- * a hand or both rise into view for a phrase of two to three seconds, open
+ * both hands, or one in turn, rise into view for a phrase of two to three seconds, open
  * as if explaining, and beat with the speech's stresses; between phrases and
  * while it listens they rest out of view. Deterministic for a seed.
  */
@@ -413,6 +413,7 @@ export function createHandGestures(rig: HandRigJoints, seed: number): HandGestur
     return (rng >>> 8) / 0x1000000;
   };
   let phrase: Phrase | null = null;
+  let single: 'right' | 'left' = random() < 0.5 ? 'right' : 'left';
   let nextAt = 0.6 + random();
   let energy = 0;
   let lastT: number | null = null;
@@ -452,11 +453,13 @@ export function createHandGestures(rig: HandRigJoints, seed: number): HandGestur
       }
       if (!phrase && speaking && t >= nextAt) {
         const kind = random();
+        if (kind >= 0.6) single = single === 'right' ? 'left' : 'right';
         phrase = {
           start: t,
           end: t + 1.8 + random() * 1.4,
-          right: kind < 0.75,
-          left: kind >= 0.45,
+          // Mostly both hands; a one-handed phrase takes the hand that sat out last.
+          right: kind < 0.6 || single === 'right',
+          left: kind < 0.6 || single === 'left',
           lift: (random() - 0.5) * 0.08,
           reach: (random() - 0.5) * 0.06,
         };
