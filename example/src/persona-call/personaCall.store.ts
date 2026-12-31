@@ -23,6 +23,25 @@ import {
   type CallSession,
   type ControlChannel,
 } from './callTransport';
+import {
+  initialCallStatusTrack,
+  stepCallStatus,
+  callStatusWakeAt,
+  transportFromPhase,
+  type CallStatus,
+  type CallStatusTrack,
+  type MotionBufferState,
+} from './callStatus';
+import { createMotionBuffers, type MotionBuffers, type MotionSample } from './motionBuffer';
+import type { MotionChannel } from './motionChannel';
+import { SPEECH_MOUTH_CHANNELS } from './motionPacket';
+import {
+  createMotionPacer,
+  localFace,
+  localMotion,
+  remoteDriveInput,
+  remoteHandPoses,
+} from './remoteMotion';
 import { PERSONA_ENV } from './env';
 import { createGeminiLiveSession } from './geminiLive';
 import {
@@ -85,6 +104,20 @@ export interface PersonaCallDeps {
   fetchTicket?: typeof requestSessionTicket;
   controlSocket?: typeof openControlChannel;
   sessionUrl?: string | null;
+  /** Monotonic milliseconds for the motion channel, its buffers and the call status. */
+  now?: () => number;
+}
+
+/** The motion channel's runtime: buffers per peer and who is a human participant. */
+interface MotionRuntime {
+  channel: MotionChannel;
+  buffers: MotionBuffers;
+  pacer: { due(nowMs: number): boolean };
+  /** Room peers in join order. */
+  roster: string[];
+  /** Peers that announced themselves or sent motion: people, not the AI participant. */
+  humans: Set<string>;
+  unsubscribe: (() => void)[];
 }
 
 interface Runtime {
@@ -96,6 +129,9 @@ interface Runtime {
   animator: PersonaAnimator;
   clock: Clock;
   starvingSince: number | null;
+  now: () => number;
+  motion: MotionRuntime | null;
+  statusTimer: ReturnType<typeof setTimeout> | null;
 }
 
 // One-line probe while the deform path is verified on device: logs once
@@ -134,6 +170,15 @@ interface PersonaCallState {
   chrome: boolean;
   chromePokeAt: number;
   debug: boolean;
+  /** What the call plate tells the viewer about the link; null with no call up. */
+  callStatus: CallStatus | null;
+  callStatusTrack: CallStatusTrack | null;
+  /** The human participant driving the remote persona; null when it is the AI. */
+  humanPeer: string | null;
+  /** That participant's avatar manifest URL, when they sent one. */
+  humanPeerManifest: string | null;
+  /** The human participant's motion buffer state; null without one. */
+  motionState: MotionBufferState | null;
   /**
    * Fabric `addUIBlock` (splat-pass registerPass) only executes when a UI
    * batch flushes — with nothing re-rendering, a queued block starves.
@@ -188,6 +233,12 @@ let rt: Runtime | null = null;
 
 const viewerPos = (): Vec3 => headBus.pose?.position ?? [0, 1.35, 0];
 
+const performanceNow = (): number => performance.now();
+const nowMs = (): number => (rt?.now ?? performanceNow)();
+
+/** When the local mic last fed `selfSpeech`, in `driverSeconds`; null when it never has this call. */
+let selfSpeechFedAt: number | null = null;
+
 /**
  * The local user's voice, from the mic chunks sent to the call. It moves the
  * self persona's mouth, so both people in the call visibly talk.
@@ -200,14 +251,16 @@ const defaultSession = (): CallSession =>
         token: PERSONA_ENV.geminiToken,
         model: PERSONA_ENV.geminiModel ?? undefined,
         voice: PERSONA_ENV.geminiVoice ?? undefined,
-        onMicAudio: (pcm, rate) =>
+        onMicAudio: (pcm, rate) => {
+          selfSpeechFedAt = driverSeconds();
           selfSpeech.feed(
             int16ToFloat(
               pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength) as ArrayBuffer
             ),
             rate,
-            driverSeconds()
-          ),
+            selfSpeechFedAt
+          );
+        },
       })
     : createFishjamSession();
 
@@ -229,12 +282,29 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
   chrome: true,
   chromePokeAt: Date.now(),
   debug: false,
+  callStatus: null,
+  callStatusTrack: null,
+  humanPeer: null,
+  humanPeerManifest: null,
+  motionState: null,
   attachPulse: 0,
   pulseAttach: () => set((s) => ({ attachPulse: s.attachPulse + 1 })),
 
   async startCall(deps = {}) {
     if (get().phase !== 'idle' && get().phase !== 'ended' && get().phase !== 'failed') return;
-    set({ phase: 'requesting', error: null, chrome: true, chromePokeAt: Date.now() });
+    const now = deps.now ?? performanceNow;
+    selfSpeechFedAt = null;
+    set({
+      phase: 'requesting',
+      error: null,
+      chrome: true,
+      chromePokeAt: Date.now(),
+      callStatusTrack: initialCallStatusTrack(now()),
+      humanPeer: null,
+      humanPeerManifest: null,
+      motionState: null,
+    });
+    stepStatus(now);
 
     const sessionUrl = deps.sessionUrl !== undefined ? deps.sessionUrl : PERSONA_ENV.sessionUrl;
     const clock = deps.clock ?? createMediaClock();
@@ -247,6 +317,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     }));
 
     if (!session.available || (!sessionUrl && !session.ticket)) {
+      clearStatus();
       set({
         phase: 'failed',
         error:
@@ -263,32 +334,55 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
         ? session.ticket()
         : await (deps.fetchTicket ?? requestSessionTicket)(sessionUrl as string, 'guest');
     } catch (e) {
+      clearStatus();
       set({ phase: 'failed', error: e instanceof Error ? e.message : 'session request failed' });
       return;
     }
 
     set({ phase: 'joining' });
+    stepStatus(now);
     const speech = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
     const animator = createFixtureAnimator();
-    rt = { session, control: null, audio, timeline, speech, animator, clock, starvingSince: null };
+    rt = {
+      session,
+      control: null,
+      audio,
+      timeline,
+      speech,
+      animator,
+      clock,
+      starvingSince: null,
+      now,
+      motion: session.motion ? bindMotion(session.motion, now) : null,
+      statusTimer: null,
+    };
 
     const ok = await session.join(ticket, {
       peerJoined: () => {
         set({ ai: 'listening' });
         if (get().phase !== 'connected') set({ phase: 'connected' });
+        stepStatus();
       },
       peerLeft: () => set({ ai: 'offline' }),
       remoteTrack: () => {},
       dropped: (reason) => {
         set({ phase: 'reconnecting', error: `Connection dropped: ${reason}` });
+        stepStatus();
+      },
+      restored: () => {
+        set({ phase: 'connected', error: null });
+        stepStatus();
       },
     });
     if (!ok) {
+      if (rt?.motion) rt.motion.unsubscribe.forEach((u) => u());
       rt = null;
+      clearStatus();
       set({ phase: 'failed', error: 'could not join the Fishjam room' });
       return;
     }
     set((s) => ({ phase: 'connected', ai: s.ai === 'offline' ? 'idle' : s.ai }));
+    stepStatus();
 
     if (ticket.control && rt) {
       const handlers = {
@@ -321,6 +415,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
 
   async endCall() {
     const was = rt;
+    if (was?.statusTimer) clearTimeout(was.statusTimer);
     rt = null;
     set({
       phase: 'ended',
@@ -328,8 +423,14 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       remoteSpeaking: false,
       remoteAsset: 'missing',
       remoteAssetDetail: null,
+      callStatus: null,
+      callStatusTrack: null,
+      humanPeer: null,
+      humanPeerManifest: null,
+      motionState: null,
     });
     if (!was) return;
+    was.motion?.unsubscribe.forEach((u) => u());
     was.control?.close();
     was.audio.dispose();
     was.animator.dispose();
@@ -390,7 +491,14 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     if (!get().anchoredToViewer && headBus.pose) {
       set({ persona: recenterPersona(headBus.pose), anchoredToViewer: true });
     }
-    driveGaussianPersonas(get(), rt?.speech ?? null, rt?.timeline ?? null);
+    const motion = rt?.motion ?? null;
+    if (motion) sendLocalMotion(motion, get().persona);
+    driveGaussianPersonas(
+      get(),
+      rt?.speech ?? null,
+      rt?.timeline ?? null,
+      motion ? sampleHumanPeer(motion) : null
+    );
     if (!rt) return;
     const { speech, animator, timeline, audio } = rt;
     const pose = headBus.pose;
@@ -494,19 +602,137 @@ function gazeAtUser(p: PersonaPlacement) {
   };
 }
 
-/** GNM68 channels the speech mouth writes; blinks are left to idle motion. */
-const SPEECH_MOUTH_CHANNELS: readonly number[] = [
-  GNM68_MOUTH.jaw,
-  GNM68_MOUTH.spread,
-  GNM68_MOUTH.pucker,
-  GNM68_MOUTH.upperLip,
-  GNM68_MOUTH.lowerLip,
-]
-  .flatMap((refs) => (refs === undefined ? [] : Array.isArray(refs) ? refs : [refs]))
-  .map((ref) => (typeof ref === 'number' ? ref : ref.index));
-
 /** Monotonic seconds for the drivers, which reject time that runs backwards. */
-const driverSeconds = (): number => performance.now() / 1000;
+const driverSeconds = (): number => nowMs() / 1000;
+
+/** Each persona's last driver time: switching who drives it must not rewind it. */
+const driverTime = new Map<PersonaId, number>();
+
+function monotonicFor(id: PersonaId, seconds: number): number {
+  const t = Math.max(driverTime.get(id) ?? -Infinity, seconds);
+  driverTime.set(id, t);
+  return t;
+}
+
+function clearStatus(): void {
+  if (rt?.statusTimer) clearTimeout(rt.statusTimer);
+  if (rt) rt.statusTimer = null;
+  usePersonaCall.setState({ callStatus: null, callStatusTrack: null });
+}
+
+/**
+ * Steps the call status with the current transport and motion state, and
+ * arms one timer for the next time a held status needs re-evaluating.
+ */
+function stepStatus(now: () => number = nowMs): void {
+  if (rt?.statusTimer) {
+    clearTimeout(rt.statusTimer);
+    rt.statusTimer = null;
+  }
+  const s = usePersonaCall.getState();
+  const transport = transportFromPhase(s.phase);
+  if (!transport || !s.callStatusTrack) {
+    if (s.callStatus !== null) usePersonaCall.setState({ callStatus: null });
+    return;
+  }
+  const motion: MotionBufferState = s.humanPeer
+    ? (s.motionState ?? 'buffering')
+    : transport === 'connected'
+      ? 'live'
+      : 'buffering';
+  const t = now();
+  const track = stepCallStatus(s.callStatusTrack, { transport, motion }, t);
+  usePersonaCall.setState({ callStatusTrack: track, callStatus: track.status });
+  const at = callStatusWakeAt(track);
+  if (at !== null && rt) rt.statusTimer = setTimeout(() => stepStatus(), Math.max(0, at - t));
+}
+
+/** Tells the room who we are: our session, and our avatar's manifest when we have one. */
+function announceSelf(channel: MotionChannel): void {
+  channel.send({ type: 'join' });
+  if (PERSONA_ENV.selfManifestUrl)
+    channel.send({ type: 'manifest', url: PERSONA_ENV.selfManifestUrl });
+}
+
+function refreshHumanPeer(m: MotionRuntime, manifests: Map<string, string>): void {
+  const humanPeer = m.roster.find((id) => m.humans.has(id)) ?? null;
+  const humanPeerManifest = humanPeer ? (manifests.get(humanPeer) ?? null) : null;
+  const s = usePersonaCall.getState();
+  if (s.humanPeer === humanPeer && s.humanPeerManifest === humanPeerManifest) return;
+  usePersonaCall.setState({
+    humanPeer,
+    humanPeerManifest,
+    motionState: humanPeer === s.humanPeer ? s.motionState : null,
+  });
+  stepStatus();
+}
+
+function bindMotion(channel: MotionChannel, now: () => number): MotionRuntime {
+  const manifests = new Map<string, string>();
+  const m: MotionRuntime = {
+    channel,
+    buffers: createMotionBuffers({ now }),
+    pacer: createMotionPacer(),
+    roster: [],
+    humans: new Set(),
+    unsubscribe: [],
+  };
+  const forget = (id: string) => {
+    m.humans.delete(id);
+    m.buffers.delete(id);
+    manifests.delete(id);
+  };
+  m.unsubscribe.push(
+    channel.onPeers((ids) => {
+      const added = ids.some((id) => !m.roster.includes(id));
+      m.roster = [...ids];
+      for (const id of [...m.humans, ...m.buffers.peers()]) if (!ids.includes(id)) forget(id);
+      if (added) announceSelf(channel);
+      refreshHumanPeer(m, manifests);
+    }),
+    channel.onFrame((peerId, frame, receivedAtMs) => {
+      m.buffers.get(peerId).push(frame, receivedAtMs);
+      if (!m.humans.has(peerId)) {
+        m.humans.add(peerId);
+        refreshHumanPeer(m, manifests);
+      }
+    }),
+    channel.onControl((peerId, message) => {
+      if (message.type === 'leave') forget(peerId);
+      else m.humans.add(peerId);
+      if (message.type === 'manifest') manifests.set(peerId, message.url);
+      refreshHumanPeer(m, manifests);
+    })
+  );
+  return m;
+}
+
+/** At 30 Hz, the local user's real head, hands and mic mouth to the room. */
+function sendLocalMotion(m: MotionRuntime, anchor: PersonaPlacement): void {
+  if (!m.channel.ready || !m.pacer.due(nowMs())) return;
+  const mouth = selfSpeechFedAt === null ? null : selfSpeech.sample(driverSeconds());
+  m.channel.publish(
+    localMotion({
+      anchor,
+      head: headBus.pose,
+      left: handBus.left,
+      right: handBus.right,
+      face: localFace(mouth),
+    })
+  );
+}
+
+/** One playout sample of the human participant's motion, or null when the remote persona is the AI. */
+function sampleHumanPeer(m: MotionRuntime): MotionSample | null {
+  const s = usePersonaCall.getState();
+  if (!s.humanPeer) return null;
+  const sample = m.buffers.get(s.humanPeer).sample();
+  if (sample.state !== s.motionState) {
+    usePersonaCall.setState({ motionState: sample.state });
+    stepStatus();
+  }
+  return sample;
+}
 
 /**
  * Feeds both GaussianExpo personas one frame. They sit in the call's two
@@ -531,18 +757,62 @@ function gesturesOf(id: PersonaId, rig: HandRigJoints, seed: number): HandGestur
   return g;
 }
 
+/**
+ * The remote persona driven by a human participant's motion: their tracked
+ * face channels and head lead, eased into idle motion by each part's
+ * presence, and their tracked hands blend over idle gestures.
+ */
+function driveRemoteHuman(
+  remote: NonNullable<ReturnType<typeof gaussianPersona>>,
+  human: MotionSample,
+  seats: ReturnType<typeof callSeats>,
+  revealed: boolean
+): void {
+  const timeSeconds = monotonicFor('remote', human.timeMs / 1000);
+  const { jointNames, expressionCount } = remote.avatar.rig;
+  const input = remoteDriveInput(human, { jointNames, expressionCount });
+  const look = lookDirectionTo(seats.remote, seats.self.position);
+  const rest = 1 - input.headWeight;
+  remote.driver.update({
+    timeSeconds,
+    face: input.face,
+    pose: input.pose,
+    lookDirection: { yawRadians: look.yawRadians * rest, pitchRadians: look.pitchRadians * rest },
+  });
+  if (revealed && remote.handRig) {
+    const gestured = gesturesOf('remote', remote.handRig, 1).sample({
+      t: timeSeconds,
+      speaking: false,
+      energy: 0,
+    });
+    const { right, left } = remoteHandPoses(
+      human,
+      remote.handRig,
+      seats.remote,
+      timeSeconds,
+      gestured
+    );
+    remote.poseHands(seats.remote, right, left);
+  }
+}
+
 function driveGaussianPersonas(
   state: PersonaCallState,
   speech: SpeechAnimator | null,
-  timeline: AudioTimeline | null
+  timeline: AudioTimeline | null,
+  human: MotionSample | null
 ): void {
-  const timeSeconds = driverSeconds();
+  const now = driverSeconds();
   // An unplaced persona is not drawn: both wait until the loader is gone.
   const revealed = useShowcase.getState().ready;
   const seats = callSeats(state.persona);
   const remote = gaussianPersona('remote');
-  if (remote) {
+  if (remote && human) {
     if (revealed) remote.place(seats.remote);
+    driveRemoteHuman(remote, human, seats, revealed);
+  } else if (remote) {
+    if (revealed) remote.place(seats.remote);
+    const timeSeconds = monotonicFor('remote', now);
     const count = remote.avatar.rig.expressionCount;
     remote.driver.update({
       timeSeconds,
@@ -566,6 +836,7 @@ function driveGaussianPersonas(
   const self = gaussianPersona('self');
   if (self) {
     if (revealed) self.place(seats.self);
+    const timeSeconds = monotonicFor('self', now);
     const selfCount = self.avatar.rig.expressionCount;
     const userSpeaking = isSpeaking(selfSpeech);
     self.driver.update({

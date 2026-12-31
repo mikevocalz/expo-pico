@@ -123,6 +123,7 @@ export default function PersonaCallScene(): React.JSX.Element {
   const selfPreview = usePersonaCall((s) => s.selfPreview);
   const attachPulse = usePersonaCall((s) => s.attachPulse);
   const backdropReady = usePersonaCall((s) => s.backdropReady);
+  const callStatus = usePersonaCall((s) => s.callStatus);
 
   // Loader contract: hold the spinner until the world is genuinely up —
   // the remote manifest's verdict AND both splat passes settled (live or
@@ -315,7 +316,7 @@ export default function PersonaCallScene(): React.JSX.Element {
           // +z pulls the plate toward the viewer so her splat bust (an
           // ellipsoid roughly 20 cm deep at this anchor) doesn't cover it.
           <ViroNode position={[0, -0.62, 0.28]}>
-            <CallPlate distance={1.5} />
+            <CallPlate distance={1.5} status={callStatus ?? undefined} />
           </ViroNode>
         ) : null}
       </ViroNode>

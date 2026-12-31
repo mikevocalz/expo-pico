@@ -86,9 +86,8 @@ export function CallPlate({
         mapCallStatus({ transport, motion: transport === 'connected' ? 'live' : 'buffering' }));
   const look = shown ? CALL_STATUS[shown] : null;
 
-  const liveLine = `${AI_TEXT[ai]}${remoteSpeaking ? ' · speaking' : ''}${
-    caps.control ? '' : ' · no control channel'
-  }`;
+  const activity = remoteSpeaking ? AI_TEXT.speaking : AI_TEXT[ai];
+  const liveLine = caps.control ? activity : `${activity}\nInterrupting is unavailable`;
   const statusLine =
     error && !inCall ? error : look ? look.detail || liveLine : (error ?? PHASE_TEXT[phase]);
 

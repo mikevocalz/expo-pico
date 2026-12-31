@@ -13,6 +13,13 @@
  * Fishjam packages still compiles and reports `available: false`.
  */
 
+import {
+  createMotionLink,
+  type FixtureNetwork,
+  type MotionChannel,
+  type MotionLink,
+} from './motionChannel';
+
 export interface SessionTicket {
   /** Fishjam connect URL, `wss://…`. */
   url: string;
@@ -71,6 +78,8 @@ export interface CallEvents {
   /** A remote audio track became playable. `mute(track)` keeps it silent. */
   remoteTrack(peerId: string, track: unknown): void;
   dropped(reason: string): void;
+  /** The transport reconnected after `dropped`. */
+  restored?(): void;
 }
 
 export interface CallSession {
@@ -92,6 +101,11 @@ export interface CallSession {
   setMuted(muted: boolean): Promise<void>;
   setVolume(volume: number): Promise<void>;
   leave(): Promise<void>;
+  /**
+   * The persona-motion data channels, for transports that carry them. Their
+   * failure never fails or delays the call: it only leaves `motion.ready` false.
+   */
+  readonly motion?: MotionChannel;
 }
 
 // ───────── Control channel (AI PCM + call control) ─────────
@@ -192,11 +206,43 @@ function driver(): Driver | null {
  * muted at the track level so persona audio only ever plays through the
  * spatial path — no duplicate flat playback.
  */
-export function createFishjamSession(deps: { driver?: () => Driver | null } = {}): CallSession {
+export function createFishjamSession(
+  deps: { driver?: () => Driver | null; now?: () => number } = {}
+): CallSession {
   const load = deps.driver ?? driver;
   let client: any | null = null;
   let localStream: any | null = null;
   let publishedTrackId: string | null = null;
+  let unsubscribe: (() => void)[] = [];
+  const motion: MotionLink = createMotionLink({
+    publishBytes: (data, channel) => {
+      if (!client) throw new Error('not connected');
+      client.publishData(data, { reliable: channel === 'reliable' });
+    },
+    now: deps.now ?? (() => performance.now()),
+  });
+
+  // The data channels live on the client's WebRTC endpoint, which a
+  // reconnect replaces: subscribe and open them again after each join.
+  const openDataChannels = (c: any) => {
+    unsubscribe.forEach((u) => u());
+    unsubscribe = [];
+    motion.setReady(false);
+    try {
+      unsubscribe = (['reliable', 'lossy'] as const).map((channel) =>
+        c.subscribeData((data: Uint8Array) => motion.receive(data, channel), {
+          reliable: channel === 'reliable',
+        })
+      );
+      Promise.resolve(c.createDataChannels())
+        .then(() => {
+          if (client === c) motion.setReady(c.getDataChannelsReadiness?.() ?? true);
+        })
+        .catch((e: unknown) => console.warn('[persona] motion channels unavailable:', e));
+    } catch (e) {
+      console.warn('[persona] motion channels unavailable:', e);
+    }
+  };
 
   return {
     get available() {
@@ -204,16 +250,36 @@ export function createFishjamSession(deps: { driver?: () => Driver | null } = {}
       return d != null && typeof d.FishjamClient === 'function';
     },
     supports: { controlChannel: true, remoteTrackTap: true },
+    motion,
 
     async join(ticket, ev) {
       const d = load();
       if (!d) return false;
-      client = new d.FishjamClient({ reconnect: true });
-      client.on?.('peerJoined', (peer: any) =>
-        ev.peerJoined(String(peer?.id ?? peer?.identity ?? ''))
-      );
-      client.on?.('peerLeft', (peer: any) => ev.peerLeft(String(peer?.id ?? peer?.identity ?? '')));
-      client.on?.('trackReady', (payload: any) => {
+      const c = new d.FishjamClient({ reconnect: true });
+      client = c;
+      const idOf = (peer: any) => String(peer?.id ?? '');
+      c.on?.('joined', (peerId: string, peers: any[]) => {
+        const ids = (peers ?? []).map(idOf).filter((id: string) => id.length > 0);
+        motion.joined(String(peerId), ids);
+        ids.forEach((id: string) => ev.peerJoined(id));
+        openDataChannels(c);
+      });
+      c.on?.('peerJoined', (peer: any) => {
+        motion.peerJoined(idOf(peer));
+        ev.peerJoined(idOf(peer));
+      });
+      c.on?.('peerLeft', (peer: any) => {
+        motion.peerLeft(idOf(peer));
+        ev.peerLeft(idOf(peer));
+      });
+      c.on?.('dataChannelsReady', () => motion.setReady(true));
+      c.on?.('dataChannelsError', (e: unknown) => {
+        motion.setReady(false);
+        console.warn('[persona] motion channels failed:', e);
+      });
+      c.on?.('reconnectionStarted', () => motion.setReady(false));
+      c.on?.('reconnected', () => ev.restored?.());
+      c.on?.('trackReady', (payload: any) => {
         const track = payload?.track ?? payload;
         const peerId = String(payload?.peer?.id ?? payload?.endpoint?.id ?? '');
         if (track?.kind === 'audio' || track?.track?.kind === 'audio') {
@@ -223,11 +289,15 @@ export function createFishjamSession(deps: { driver?: () => Driver | null } = {}
         }
         ev.remoteTrack(peerId, track);
       });
-      client.on?.('disconnected', () => ev.dropped('disconnected'));
-      client.on?.('socketClosed', () => ev.dropped('socket closed'));
-      client.on?.('authError', () => ev.dropped('auth error'));
+      c.on?.('disconnected', () => {
+        motion.setReady(false);
+        ev.dropped('disconnected');
+      });
+      c.on?.('socketClosed', () => ev.dropped('socket closed'));
+      c.on?.('authError', () => ev.dropped('auth error'));
       try {
-        await client.connect({ url: ticket.url, peerToken: ticket.peerToken });
+        // ConnectConfig is { url, token, peerMetadata } in ts-client 0.32.
+        await c.connect({ url: ticket.url, token: ticket.peerToken, peerMetadata: {} });
       } catch {
         return false;
       }
@@ -239,7 +309,7 @@ export function createFishjamSession(deps: { driver?: () => Driver | null } = {}
         localStream = stream;
         const mic = stream.getAudioTracks?.()[0];
         if (mic) {
-          publishedTrackId = client.addTrack(mic, {
+          publishedTrackId = c.addTrack(mic, {
             type: 'microphone',
             paused: false,
             stream,
@@ -271,12 +341,16 @@ export function createFishjamSession(deps: { driver?: () => Driver | null } = {}
 
     async leave() {
       try {
+        if (motion.local) motion.send({ type: 'leave' });
+        unsubscribe.forEach((u) => u());
         if (publishedTrackId && client) await client.removeTrack?.(publishedTrackId);
         client?.disconnect?.();
         localStream?.getTracks?.().forEach((t: any) => t.stop?.());
       } catch {
         // best-effort cleanup, mirroring picoRtc.leaveChannel
       } finally {
+        unsubscribe = [];
+        motion.reset();
         publishedTrackId = null;
         localStream = null;
         client = null;
@@ -288,30 +362,50 @@ export function createFishjamSession(deps: { driver?: () => Driver | null } = {}
 /**
  * Scriptable session for tests and for opening the experience without a
  * backend: it joins immediately, emits one persona peer, and applies the
- * mute/volume calls so store behavior is fully exercisable.
+ * mute/volume calls so store behavior is fully exercisable. Given a
+ * `network`, it also joins that in-memory room as `peerId`, so its motion
+ * channel talks to the room's other members with the room's loss, delay and
+ * jitter; `inject` delivers raw bytes as if they came off a data channel.
  */
-export function createFixtureSession(): CallSession & {
+export function createFixtureSession(
+  options: { network?: FixtureNetwork; peerId?: string; persona?: boolean; now?: () => number } = {}
+): CallSession & {
   emit: (fn: (ev: CallEvents) => void) => void;
+  inject: (data: Uint8Array, channel: 'reliable' | 'lossy') => void;
 } {
+  const { network, peerId = 'local', persona = true } = options;
+  const motion = network
+    ? createMotionLink({
+        publishBytes: network.transportFor(peerId),
+        now: options.now ?? (() => performance.now()),
+      })
+    : undefined;
   let events: CallEvents | null = null;
   let joined = false;
   return {
     available: true,
     supports: { controlChannel: true, remoteTrackTap: false },
+    motion,
     join: async (_ticket, ev) => {
       events = ev;
       joined = true;
-      ev.peerJoined('persona');
+      if (network && motion) network.join(peerId, motion);
+      if (persona) ev.peerJoined('persona');
       return true;
     },
     setMuted: async () => {},
     setVolume: async () => {},
     leave: async () => {
+      if (network && motion?.local) {
+        motion.send({ type: 'leave' });
+        network.leave(peerId);
+      }
       joined = false;
       events = null;
     },
     emit: (fn) => {
       if (joined && events) fn(events);
     },
+    inject: (data, channel) => motion?.receive(data, channel),
   };
 }
