@@ -2614,9 +2614,9 @@
     invariant "^2.2.4"
     nullthrows "^1.1.1"
 
-"@reactvision/react-viro@git+https://github.com/mikevocalz/viro.git#0355e7a85ec3ddceb68ffc14c39067ab02a96085":
+"@reactvision/react-viro@git+https://github.com/mikevocalz/viro.git#48a9303a9280c6bf20d8f69c5946e7d45ca1f526":
   version "3.6.0"
-  resolved "git+https://github.com/mikevocalz/viro.git#0355e7a85ec3ddceb68ffc14c39067ab02a96085"
+  resolved "git+https://github.com/mikevocalz/viro.git#48a9303a9280c6bf20d8f69c5946e7d45ca1f526"
   dependencies:
     "@babel/parser" "^8.1.8"
     zustand "5.1.0"
