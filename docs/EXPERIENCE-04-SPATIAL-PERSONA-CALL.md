@@ -128,6 +128,33 @@ and expire — mint per deploy or use a standard AI Studio key. See
   marker for your own persona (splat pixels pending the same bridge
   workstream as hers).
 
+## Motion channel: call space
+
+`example/src/persona-call/motionPacket.ts` carries one participant's
+tracked face, head and hands as a fixed 319-byte, self-contained packet
+(layout table in the file's header). Head and hand poses travel in one
+shared **call space**, the sender's seat frame:
+
+- **Origin:** the sender's viewer seat, `viewerSeat(anchor)`: the eye point
+  `callSeats` puts the viewer at, 1.5 m in front of the group centre at its
+  eye height.
+- **Axes:** +Z is the way the seat faces (toward the call), +Y is world up,
+  +X is the sender's left. These are the axes of a persona's eye frame in
+  `handRig.ts`, whose right is -X.
+- **Units:** metres at life size; quaternions (x, y, z, w). The receiver's
+  renderer applies `PERSONA_SCALE`.
+
+The sender converts with `headToCall`/`handToCall` against its own viewer
+seat. The receiver places the result with `headFromCall`/`handFromCall`
+against the seat the sender's persona occupies on its device. A right hand
+raised in front of the sender becomes the persona's right hand raised in
+front of the persona.
+
+Finger joints carry position only (1 mm). Only the wrist carries a rotation,
+because 26 rotations a hand cannot fit the 320-byte budget, and
+`trackedHandPose` retargets from positions alone. Without face tracking,
+`speechOnlyFace` marks only the audio-derived mouth channels as tracked.
+
 ## Splat rendering (out of the box)
 
 Her visible body is a Gaussian splat rendered by the vendored
