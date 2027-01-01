@@ -92,11 +92,19 @@ mat3 projectionJacobian(vec3 viewPos, mat4 proj) {
     float fx = proj[0][0];
     float fy = proj[1][1];
     float z = viewPos.z;
-    float z2 = z * z;
+    // Off-axis slope, held to just past the frustum edge so a splat that
+    // leaves the view cannot stretch without bound.
+    float limX = 1.3 * (1.0 + abs(proj[2][0])) / fx;
+    float limY = 1.3 * (1.0 + abs(proj[2][1])) / fy;
+    float tx = clamp(viewPos.x / z, -limX, limX);
+    float ty = clamp(viewPos.y / z, -limY, limY);
+    // GLSL fills a mat3 by column. The off-axis terms are the third column:
+    // written as rows they fall out of the 2x2 footprint, and splats away
+    // from the view centre come out too small to cover their neighbours.
     return mat3(
-        fx / z, 0.0,    -fx * viewPos.x / z2,
-        0.0,    fy / z, -fy * viewPos.y / z2,
-        0.0,    0.0,    0.0
+        fx / z,       0.0,          0.0,
+        0.0,          fy / z,       0.0,
+        -fx * tx / z, -fy * ty / z, 0.0
     );
 }
 
