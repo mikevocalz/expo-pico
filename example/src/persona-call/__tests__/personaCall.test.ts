@@ -1,5 +1,10 @@
 import { createAudioTimeline } from '../mediaClock';
-import { fixtureSession, usePersonaCall, PERSONA_PCM_RATE } from '../personaCall.store';
+import {
+  demoSeatsOf,
+  fixtureSession,
+  usePersonaCall,
+  PERSONA_PCM_RATE,
+} from '../personaCall.store';
 import { writeHeadPose } from '../tracking';
 import type { ControlHandlers, ControlMessage } from '../callTransport';
 import type { PersonaAudio } from '../personaAudio';
@@ -214,4 +219,12 @@ it('stays missing without a manifest URL', async () => {
   await state().preloadRemoteAsset(null, fetchManifest);
   expect(fetchManifest).not.toHaveBeenCalled();
   expect(state().remoteAsset).toBe('missing');
+});
+
+it('demo seats fill the last empty seats and give them back to people', () => {
+  expect(demoSeatsOf([], 0)).toEqual([]);
+  expect(demoSeatsOf([], 1)).toEqual(['remote3']);
+  expect(demoSeatsOf([], 2)).toEqual(['remote2', 'remote3']);
+  expect(demoSeatsOf([{ id: 'remote2' }], 2)).toEqual(['remote3']);
+  expect(demoSeatsOf([{ id: 'remote2' }, { id: 'remote3' }], 2)).toEqual([]);
 });

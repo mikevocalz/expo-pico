@@ -58,6 +58,13 @@ layout(std430, binding = 4) readonly buffer BasisEntries {
 uniform mat4 u_view;
 uniform mat4 u_proj;
 uniform uint u_hasBasis;
+// Fed personas move in steps; u_blend carries each splat from the previous
+// step to the newest, so they move on every headset frame. 1 = newest.
+uniform float u_blend;
+
+layout(std430, binding = 5) readonly buffer PreviousSplats {
+    Splat previous[];
+};
 
 vec3 deformDelta(uint splatId) {
     vec3 d = vec3(0.0);
@@ -73,9 +80,20 @@ vec3 deformDelta(uint splatId) {
     return d * 4e-6;
 }
 
-out vec4 v_color;
+flat out vec4 v_color;
 out vec2 v_uv;
-out vec3 v_conic;
+
+uniform uint u_decodeSrgb;
+
+// Quad half-width in standard deviations.
+const float EXTENT = 2.6;
+
+// sRGB EOTF (IEC 61966-2-1). Here, once per corner, not once per pixel.
+vec3 decodeSrgb(vec3 c) {
+    vec3 lower = c / 12.92;
+    vec3 higher = pow((c + 0.055) / 1.055, vec3(2.4));
+    return mix(higher, lower, vec3(lessThanEqual(c, vec3(0.04045))));
+}
 
 mat3 quatToMat3(vec4 q) {
     float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
@@ -92,11 +110,19 @@ mat3 projectionJacobian(vec3 viewPos, mat4 proj) {
     float fx = proj[0][0];
     float fy = proj[1][1];
     float z = viewPos.z;
-    float z2 = z * z;
+    // Off-axis slope, held to just past the frustum edge so a splat that
+    // leaves the view cannot stretch without bound.
+    float limX = 1.3 * (1.0 + abs(proj[2][0])) / fx;
+    float limY = 1.3 * (1.0 + abs(proj[2][1])) / fy;
+    float tx = clamp(viewPos.x / z, -limX, limX);
+    float ty = clamp(viewPos.y / z, -limY, limY);
+    // GLSL fills a mat3 by column. The off-axis terms are the third column:
+    // written as rows they fall out of the 2x2 footprint, and splats away
+    // from the view centre come out too small to cover their neighbours.
     return mat3(
-        fx / z, 0.0,    -fx * viewPos.x / z2,
-        0.0,    fy / z, -fy * viewPos.y / z2,
-        0.0,    0.0,    0.0
+        fx / z,       0.0,          0.0,
+        0.0,          fy / z,       0.0,
+        -fx * tx / z, -fy * ty / z, 0.0
     );
 }
 
@@ -107,11 +133,14 @@ void main() {
     uint splatId = sortedIndex[sid];
     Splat s = splats[splatId];
 
-    v_color = s.color;
+    v_color = u_decodeSrgb != 0u ? vec4(decodeSrgb(clamp(s.color.rgb, 0.0, 1.0)), s.color.a) : s.color;
 
     vec3 worldPos = u_hasBasis != 0u
         ? s.position.xyz + deformDelta(splatId)
         : s.position.xyz;
+    if (u_blend < 1.0) {
+        worldPos = mix(previous[splatId].position.xyz, worldPos, u_blend);
+    }
     vec4 viewPos4 = u_view * vec4(worldPos, 1.0);
     vec3 viewPos  = viewPos4.xyz;
 
@@ -119,7 +148,6 @@ void main() {
     if (viewPos.z >= 0.0) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         v_uv = vec2(0.0);
-        v_conic = vec3(0.0);
         return;
     }
 
@@ -145,15 +173,9 @@ void main() {
     if (det <= 0.0) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         v_uv = vec2(0.0);
-        v_conic = vec3(0.0);
         return;
     }
-    float invDet = 1.0 / det;
-    v_conic = vec3( cov2D[1][1] * invDet,
-                   -cov2D[0][1] * invDet,
-                    cov2D[0][0] * invDet);
-
-    // The splat's ellipse in NDC: a quad along its own axes, three standard
+    // The splat's ellipse in NDC: a quad along its own axes, EXTENT standard
     // deviations each way. No floor belongs under this root: these are NDC
     // units, where even 1e-6 makes every splat a tenth of the view wide.
     float mid = 0.5 * (cov2D[0][0] + cov2D[1][1]);
@@ -164,7 +186,7 @@ void main() {
     vec2 axis = halfDiff >= 0.0 ? vec2(halfDiff + spread, cov2D[0][1])
                                 : vec2(cov2D[0][1], spread - halfDiff);
     axis = spread > 0.0 ? normalize(axis) : vec2(1.0, 0.0);
-    float radius = 3.0 * sqrt(major);
+    float radius = EXTENT * sqrt(major);
 
     // SAFETY CAP: discard pathologically oversized splats so a broken
     // quat/scale decode can't pin the GPU through full-screen overdraw.
@@ -174,7 +196,6 @@ void main() {
     if (radius > 0.5) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         v_uv = vec2(0.0);
-        v_conic = vec3(0.0);
         return;
     }
 
@@ -182,54 +203,31 @@ void main() {
     vec2 corner = vec2(((quadVert & 1u) != 0u) ? 1.0 : -1.0,
                        ((quadVert & 2u) != 0u) ? 1.0 : -1.0);
     vec2 ndcOffset = corner.x * radius * axis
-                   + corner.y * 3.0 * sqrt(minor) * vec2(-axis.y, axis.x);
+                   + corner.y * EXTENT * sqrt(minor) * vec2(-axis.y, axis.x);
 
     // Multiply offset by w so the post-perspective-divide size is right.
     gl_Position = vec4(clipCenter.xy + ndcOffset * clipCenter.w,
                        clipCenter.zw);
-    v_uv = ndcOffset;
+    v_uv = corner * EXTENT;
 }
 )GLSL";
 
 inline constexpr const char *SPLAT_FRAG_GLSL = R"GLSL(#version 310 es
-precision highp float;
+precision mediump float;
 
-in vec4 v_color;
-in vec2 v_uv;
-in vec3 v_conic;
-
-uniform uint u_decodeSrgb;
+flat in vec4 v_color;
+in vec2 v_uv;  // offset from the splat's centre, in standard deviations
 
 layout(location = 0) out vec4 fragColor;
 
-const float ALPHA_CUTOFF = 0.0039;
-
-// sRGB EOTF (IEC 61966-2-1).
-vec3 decodeSrgb(vec3 c) {
-    vec3 lower = c / 12.92;
-    vec3 higher = pow((c + 0.055) / 1.055, vec3(2.4));
-    return mix(higher, lower, vec3(lessThanEqual(c, vec3(0.04045))));
-}
-
 void main() {
-    float a = v_conic.x;
-    float b = v_conic.y;
-    float c = v_conic.z;
-    float m = a * v_uv.x * v_uv.x + 2.0 * b * v_uv.x * v_uv.y + c * v_uv.y * v_uv.y;
-    if (m < 0.0) {
+    float alpha = v_color.a * exp(-0.5 * dot(v_uv, v_uv));
+    // One 8-bit step: below it a pixel cannot change.
+    if (alpha < 0.0039) {
         discard;
     }
-    float gauss = exp(-0.5 * m);
-    float alpha = v_color.a * gauss;
-    if (alpha < ALPHA_CUTOFF) {
-        discard;
-    }
-    // Premultiplied alpha output to match the blend func (ONE,
-    // ONE_MINUS_SRC_ALPHA). Source RGB must equal source_alpha * color;
-    // outputting raw color * gauss without the alpha factor was the
-    // cause of the over-bright "mud" appearance on layered splats.
-    vec3 rgb = u_decodeSrgb != 0u ? decodeSrgb(clamp(v_color.rgb, 0.0, 1.0)) : v_color.rgb;
-    fragColor = vec4(rgb * alpha, alpha);
+    // Premultiplied, to match blendFunc(ONE, ONE_MINUS_SRC_ALPHA).
+    fragColor = vec4(v_color.rgb * alpha, alpha);
 }
 )GLSL";
 

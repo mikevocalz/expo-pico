@@ -45,9 +45,15 @@ export function createMotionPacer(hz = MOTION_SEND_HZ): { due(nowMs: number): bo
 /**
  * The face to send. No face tracker feeds this app, so the only real face
  * signal is the mouth derived from the local mic: with it, only the mouth
- * channels are tracked; without it, nothing is.
+ * channels are tracked; without it, nothing is. `face`, when given, is that
+ * mouth with the smile and brows that go with it.
  */
-export function localFace(micMouth: readonly number[] | null): FaceMotion {
+export function localFace(
+  micMouth: readonly number[] | null,
+  face?: { weights: Float32Array; tracked: Uint8Array }
+): FaceMotion {
+  if (micMouth && face)
+    return { weights: new Float32Array(face.weights), tracked: new Uint8Array(face.tracked) };
   return micMouth
     ? speechOnlyFace(micMouth)
     : { weights: new Float32Array(FACE_CHANNELS), tracked: new Uint8Array(FACE_CHANNELS) };

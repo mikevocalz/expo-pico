@@ -188,6 +188,7 @@ export function translateLiveFrame(raw: unknown, handlers: ControlHandlers): boo
       interrupted?: boolean;
       turnComplete?: boolean;
       modelTurn?: { parts?: Array<{ inlineData?: { data?: string } }> };
+      outputTranscription?: { text?: string };
     };
   };
   const sc = msg.serverContent;
@@ -207,9 +208,12 @@ export function translateLiveFrame(raw: unknown, handlers: ControlHandlers): boo
     handlers.onPcm(toArrayBuffer(bytes));
     spoke = true;
   }
+  // After the audio it goes with, so the words land on the sound already queued.
+  const words = sc.outputTranscription?.text;
+  if (words) handlers.onMessage({ type: 'words', text: words });
   if (sc.turnComplete) handlers.onMessage({ type: 'ai', state: 'listening' });
   else if (spoke) handlers.onMessage({ type: 'ai', state: 'speaking' });
-  return used || spoke || !!sc.turnComplete;
+  return used || spoke || !!words || !!sc.turnComplete;
 }
 
 // ───────── mic (react-native-audio-api AudioRecorder) ─────────

@@ -37,7 +37,9 @@ struct DrawArraysIndirectCommand {
 
 class SplatBuffers {
 public:
-    static constexpr int RING_DEPTH = 3;
+    // Two poses are drawn (previous and newest) while the GPU may still be
+    // reading the pair before them.
+    static constexpr int RING_DEPTH = 4;
     static constexpr int SORT_RING_DEPTH = 3;
     // 64 bytes / splat: pos.xyz pad, scale.xyz alpha, rot quat, color premultiplied rgba.
     // SH coefficients ride a separate SSBO when the source carries them.
@@ -61,6 +63,7 @@ public:
 
     // SSBO handles for the current slot.
     GLuint currentDecodedSplats() const { return _decoded[_decodeSlot]; }
+    GLuint previousDecodedSplats() const { return _decoded[(_decodeSlot + RING_DEPTH - 1) % RING_DEPTH]; }
     GLuint currentSortKeys()       const { return _sortKeys[_sortSlot]; }
     GLuint currentIndirectArgs()   const { return _indirect[_sortSlot]; }
 
@@ -77,7 +80,7 @@ private:
     int _decodeSlot = 0;
     int _sortSlot   = 0;
 
-    std::array<GLuint, RING_DEPTH>      _decoded   { {0, 0, 0} };
+    std::array<GLuint, RING_DEPTH>      _decoded   { {0, 0, 0, 0} };
     std::array<GLuint, SORT_RING_DEPTH> _sortKeys  { {0, 0, 0} };
     std::array<GLuint, SORT_RING_DEPTH> _indirect  { {0, 0, 0} };
 };

@@ -23,6 +23,8 @@ const refuseRewindAndHands = (calls: UpdateInput[]) =>
 
 const remoteCalls: UpdateInput[] = [];
 const selfCalls: UpdateInput[] = [];
+const seatCalls: Record<string, UpdateInput[]> = { remote2: [], remote3: [] };
+const seatPlaces: Record<string, unknown[]> = { remote2: [], remote3: [] };
 const remotePoseHands = jest.fn();
 const selfPoseHands = jest.fn();
 const handRig: { current: unknown } = { current: null };
@@ -47,7 +49,34 @@ jest.mock('../gaussianPersona', () => {
     avatar: { rig: { expressionCount: 68, jointNames: ['neck', 'head', 'left_eye', 'right_eye'] } },
     driver: { update: refuseRewindAndHands(selfCalls) },
   };
-  return { ...actual, gaussianPersona: (id: string) => (id === 'remote' ? remote : self) };
+  const seat = (id: string) => ({
+    place: (p: unknown) => seatPlaces[id].push(p),
+    poseHands: jest.fn(),
+    handRig: null,
+    avatar: self.avatar,
+    driver: { update: refuseRewindAndHands(seatCalls[id]) },
+  });
+  const others: Record<string, unknown> = {
+    remote,
+    self,
+    remote2: seat('remote2'),
+    remote3: seat('remote3'),
+  };
+  return { ...actual, gaussianPersona: (id: string) => others[id] };
+});
+
+const faceFeeds: number[] = [];
+jest.mock('../a2fFace', () => ({
+  ...jest.requireActual('../a2fFace'),
+  createA2fTrack: () => ({
+    feed: (samples: Float32Array) => faceFeeds.push(samples.length),
+    sample: () => null,
+    reset: () => {},
+  }),
+}));
+jest.mock('../env', () => {
+  const actual = jest.requireActual('../env');
+  return { ...actual, PERSONA_ENV: { ...actual.PERSONA_ENV, faceUrl: 'https://face.test' } };
 });
 
 import { createFixtureSession, type CallEvents } from '../callTransport';
@@ -117,7 +146,7 @@ function humanMotion(ms: number): LocalMotion {
 
 async function call(
   net: { loss?: number; jitterMs?: number; latencyMs?: number } = {},
-  opts: { micLevel?: () => number | null } = {}
+  opts: { micLevel?: () => number | null; personaPeerId?: string } = {}
 ) {
   epoch += 1_000_000;
   let now = epoch;
@@ -155,7 +184,12 @@ async function call(
     clock,
     timeline,
     sessionUrl: 'https://x',
-    fetchTicket: async () => ({ url: 'wss://fishjam.test', peerToken: 't', control: null }),
+    fetchTicket: async () => ({
+      url: 'wss://fishjam.test',
+      peerToken: 't',
+      control: null,
+      ...(opts.personaPeerId ? { personaPeerId: opts.personaPeerId } : {}),
+    }),
     now: () => now,
   });
   let sending = true;
@@ -177,6 +211,7 @@ async function call(
   };
   return {
     network,
+    audio,
     human,
     session,
     run,
@@ -198,6 +233,7 @@ beforeEach(async () => {
   usePersonaCall.setState(initial, true);
   remoteCalls.length = 0;
   selfCalls.length = 0;
+  for (const id of ['remote2', 'remote3']) seatCalls[id].length = seatPlaces[id].length = 0;
   remotePoseHands.mockClear();
   selfPoseHands.mockClear();
   handRig.current = null;
@@ -465,6 +501,110 @@ it('moves the sent mouth from the transport mic level when there is no mic PCM',
   }
   const last = got[got.length - 1];
   const tracked = [...last.face.tracked.keys()].filter((i) => last.face.tracked[i]);
-  expect(tracked.sort((a, b) => a - b)).toEqual([...SPEECH_MOUTH_CHANNELS].sort((a, b) => a - b));
+  expect(tracked).toEqual(expect.arrayContaining([...SPEECH_MOUTH_CHANNELS]));
+  // A smile reaches the cheeks; the eyes stay with the receiver's idle motion.
+  expect(tracked).toEqual(expect.arrayContaining([4, 5]));
+  for (const eye of [12, 13, 14, 21]) expect(tracked).not.toContain(eye);
   expect(last.face.weights[SPEECH_MOUTH_CHANNELS[0]]).toBeGreaterThan(0.3);
+});
+
+describe('four people', () => {
+  const speechPcm = (level: number, ms: number) =>
+    Int16Array.from({ length: 24 * ms }, (_, i) => level * 32767 * Math.sin(i / 8)).buffer;
+
+  it('seats three others, plays each voice from its own seat and turns to who talks', async () => {
+    const c = await call();
+    const added: { pushed: number; at: number[]; disposed: boolean }[] = [];
+    const audio = c.audio as { addVoice?: unknown };
+    audio.addVoice = () => {
+      const v = { pushed: 0, at: [] as number[], disposed: false };
+      added.push(v);
+      return {
+        pushPcm: (b: ArrayBuffer) => (v.pushed += b.byteLength),
+        setEmitter: (p: number[]) => (v.at = [...p]),
+        dispose: () => (v.disposed = true),
+      };
+    };
+    useShowcase.setState({ ready: true });
+    c.joinHuman();
+    const more = ['human-2', 'human-3'].map((id) => {
+      const link = createMotionLink({
+        publishBytes: c.network.transportFor(id),
+        now: c.now,
+        random: () => 0.5,
+      });
+      c.network.join(id, link);
+      link.send({ type: 'join' });
+      return link;
+    });
+    c.run(600);
+    expect(state().seated.map((s) => [s.id, s.peerId])).toEqual([
+      ['remote', 'human-1'],
+      ['remote2', 'human-2'],
+      ['remote3', 'human-3'],
+    ]);
+    for (let i = 0; i < 60; i += 1) {
+      more.forEach((link) => link.publish(humanMotion(c.now())));
+      c.session.emit((ev) => {
+        ev.peerVoice?.('human-1', speechPcm(0.001, 33), 24000);
+        ev.peerVoice?.('human-2', speechPcm(0.001, 33), 24000);
+        ev.peerVoice?.('human-3', speechPcm(0.3, 33), 24000);
+      });
+      c.run(33);
+    }
+    expect(added).toHaveLength(3);
+    for (const v of added) expect(v.pushed).toBeGreaterThan(80000);
+    // Three different places, left to right.
+    expect(added[0].at[0]).toBeLessThan(added[1].at[0] - 0.4);
+    expect(added[1].at[0]).toBeLessThan(added[2].at[0] - 0.4);
+    // The two silent ones look right, at whoever is talking.
+    for (const id of ['remote2', 'remote3']) expect(seatCalls[id].length).toBeGreaterThan(50);
+    const face = new Float32Array(seatCalls.remote3.at(-1)!.face!.weights);
+    expect(face[24]).toBeGreaterThan(0.02);
+
+    c.session.emit((ev) => ev.peerVoiceEnded?.('human-3'));
+    expect(added[2].disposed).toBe(true);
+    c.network.leave('human-3');
+    c.run(600);
+    expect(state().seated.map((s) => s.peerId)).toEqual(['human-1', 'human-2']);
+  });
+
+  it('sends a voice to the face host only when the session names it the AI', async () => {
+    faceFeeds.length = 0;
+    const unnamed = await call();
+    // Not yet known to be a person, so it plays from the AI seat, but the
+    // face host never hears it on that guess.
+    unnamed.session.emit((ev) => ev.peerVoice?.('stranger', speechPcm(0.3, 200), 24000));
+    unnamed.run(100);
+    expect(faceFeeds).toEqual([]);
+    await state().endCall();
+
+    const named = await call({}, { personaPeerId: 'ai' });
+    named.session.emit((ev) => ev.peerVoice?.('ai', speechPcm(0.3, 200), 24000));
+    named.run(100);
+    expect(faceFeeds.length).toBeGreaterThan(0);
+    const before = faceFeeds.length;
+    named.session.emit((ev) => ev.peerVoice?.('stranger', speechPcm(0.3, 200), 24000));
+    named.run(100);
+    expect(faceFeeds).toHaveLength(before);
+  });
+
+  it('reads the full mic for the sent mouth, and nothing while muted', async () => {
+    const got: MotionFrame[] = [];
+    const c = await call({}, { micLevel: () => 0.2 });
+    c.human.onFrame((_, frame) => got.push(frame));
+    c.joinHuman();
+    const talk = (ms: number) => {
+      for (let t = 0; t < ms; t += 33) {
+        c.session.emit((ev) => ev.micVoice?.(speechPcm(0.2, 33), 24000));
+        c.run(33);
+      }
+    };
+    talk(1000);
+    const open = Math.max(...got.slice(-15).map((f) => f.face.weights[24]));
+    expect(open).toBeGreaterThan(0.03);
+    await state().toggleMute();
+    talk(1500);
+    expect(Math.max(...got.slice(-5).map((f) => f.face.weights[24]))).toBeLessThan(0.02);
+  });
 });

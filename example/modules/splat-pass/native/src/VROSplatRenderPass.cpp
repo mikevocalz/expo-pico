@@ -14,6 +14,7 @@
 
 #include "ShaderSources.h"   // SPLAT_VERT_GLSL, SPLAT_FRAG_GLSL, SPLAT_SORT_COMP_GLSL, SPLAT_DECODE_COMP_GLSL
 
+#include <algorithm>
 #include <cstring>
 #include <sys/resource.h>  // setpriority — lower worker thread nice level
 #include <sys/syscall.h>   // SYS_gettid — Linux/Android thread id
@@ -365,12 +366,32 @@ void VROSplatRenderPass::pollFeed(int frame) {
     }
 
     startFeedWorker();
+    // A pair uploads one persona per frame, so both never land in the same one.
+    // The others keep their fresh frame and take the next. Three or four at 45
+    // poses a second ask for more uploads than there are frames, so a group
+    // gets two; each is the smaller for its splat budget. Render thread only.
+    static int sFrame = -1, sUploads = 0, sFeeds = 0, sFeedsLast = 0;
+    if (sFrame != frame) {
+        sFrame = frame;
+        sUploads = 0;
+        sFeedsLast = sFeeds;
+        sFeeds = 0;
+    }
+    ++sFeeds;
+    std::chrono::steady_clock::time_point poseAt;
+    if (sUploads >= (sFeedsLast > 2 ? 2 : 1)) return;
     {
         std::lock_guard<std::mutex> lk(_feedFrameMutex);
         if (!_feedFrameFresh || _feedFrameSource != feed) return;
+        // Let the blend reach the pose on screen before starting the next.
+        if (_revealed && _splatCount.load() > 0 && playbackTime() < _poseAt) return;
+        poseAt = _feedFrameAt;
         _feedDecoded.swap(_feedFrame);
+        _feedPositions.swap(_feedFramePositions);
         _feedFrameFresh = false;
     }
+    ++sUploads;
+    const auto uploadStart = std::chrono::steady_clock::now();
     const GLsizei count = static_cast<GLsizei>(_feedDecoded.size() / 16);
     // Write the next ring slot: the GPU may still be drawing from this one,
     // and overwriting it makes the driver wait or copy.
@@ -379,13 +400,20 @@ void VROSplatRenderPass::pollFeed(int frame) {
     glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, static_cast<GLsizeiptr>(_feedDecoded.size() * sizeof(float)),
                     _feedDecoded.data());
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
-    publishPositions(_feedDecoded.data(), count);
+    {
+        // The feed worker already gathered these; only the buffers change hands.
+        std::lock_guard<std::mutex> lk(_positionsMutex);
+        _positionsXYZ.swap(_feedPositions);
+        ++_positionsVersion;
+    }
+    bool jumped = _splatCount.load() != count;
     if (!_revealed && feed->placed()) {
         // The first placed write moves the persona off its default pose; the
         // reveal waits for a sort of these positions, not the old ones.
         std::lock_guard<std::mutex> lk(_positionsMutex);
         _revealVersion = _positionsVersion;
         _revealed = true;
+        jumped = true;
     }
     if (_splatCount.load() != count) {
         // First frame of this feed: seed identity order and keep the raster
@@ -398,6 +426,35 @@ void VROSplatRenderPass::pollFeed(int frame) {
         startSortWorker();
     }
     _sortAfterMove = true;
+    // A first pose, a placement or a pose after a stall shows at once
+    // instead of sliding in.
+    const float stepMs = std::chrono::duration<float, std::milli>(poseAt - _poseAt).count();
+    const bool slides = !jumped && stepMs > 0.0f && stepMs < 150.0f;
+    _poseFrom = slides ? _poseAt : poseAt;
+    _poseAt = poseAt;
+    if (slides) _poseStepMs += (stepMs - _poseStepMs) * 0.05f;
+    reportFeedTiming(count, std::chrono::duration<float, std::milli>(
+                                std::chrono::steady_clock::now() - uploadStart).count());
+}
+
+// One gap between poses plus a headset frame behind now: the next pose has
+// then arrived by the time the current one is reached.
+std::chrono::steady_clock::time_point VROSplatRenderPass::playbackTime() const {
+    const float behindMs = std::min(_poseStepMs + 16.0f, 120.0f);
+    return std::chrono::steady_clock::now() - std::chrono::microseconds(static_cast<int64_t>(behindMs * 1000.0f));
+}
+
+// Says which stage is slow: `upload` is time taken from the headset's frame,
+// `pose` is the worker posing every splat, and `gap` is the longest wait for a
+// new pose. A long gap with a short pose means the app's JS thread stalled.
+void VROSplatRenderPass::reportFeedTiming(GLsizei count, float uploadMs) {
+    _worstUploadMs = std::max(_worstUploadMs, uploadMs);
+    const auto now = std::chrono::steady_clock::now();
+    if (now - _reportedAt < std::chrono::seconds(5)) return;
+    _reportedAt = now;
+    pinfo("SplatPass: persona timing  splats=%d  worst ms: upload=%.1f pose=%.1f gap=%.0f",
+          static_cast<int>(count), _worstUploadMs, _worstFeedMs.exchange(0.0f), _worstPoseGapMs.exchange(0.0f));
+    _worstUploadMs = 0.0f;
 }
 
 void VROSplatRenderPass::startFeedWorker() {
@@ -413,11 +470,16 @@ void VROSplatRenderPass::stopFeedWorker() {
 }
 
 void VROSplatRenderPass::feedWorkerLoop() {
-    // 60 frames a second of persona motion, so a mouth follows its voice
-    // within a frame or two; the headset still draws every frame at its own
-    // rate from the newest one.
-    constexpr auto kInterval = std::chrono::microseconds(16667);
+    // 45 poses a second, blended on the GPU to every headset frame. A mouth
+    // follows its voice within about 50 ms, and posing costs a quarter less
+    // than at 60.
+    constexpr auto kInterval = std::chrono::microseconds(22222);
     std::vector<float> work;
+    // Filled without a lock, then swapped with the frame the render thread
+    // takes, so the headset's frame never waits for a copy of the persona.
+    std::vector<float> out;
+    std::vector<float> outPositions;
+    auto lastPose = std::chrono::steady_clock::now();
     std::shared_ptr<GaussianExpoFeed> workFeed;
     bool headWritten = false;
     auto next = std::chrono::steady_clock::now();
@@ -445,16 +507,34 @@ void VROSplatRenderPass::feedWorkerLoop() {
                     headWritten = false;
                 }
                 std::string error;
+                const auto poseStart = std::chrono::steady_clock::now();
                 bool wrote = feed->fill(work.data(), headCount, error);
+                const auto poseEnd = std::chrono::steady_clock::now();
+                if (wrote) {
+                    const float poseMs = std::chrono::duration<float, std::milli>(poseEnd - poseStart).count();
+                    const float gapMs = std::chrono::duration<float, std::milli>(poseEnd - lastPose).count();
+                    if (poseMs > _worstFeedMs.load()) _worstFeedMs.store(poseMs);
+                    if (headWritten && gapMs > _worstPoseGapMs.load()) _worstPoseGapMs.store(gapMs);
+                    lastPose = poseEnd;
+                }
                 if (!wrote && !error.empty() && _feedFailures++ % 30 == 0) {
                     pinfo("SplatPass: feed write failed: %s", error.c_str());
                 }
                 if (wrote) headWritten = true;
                 if (hands && hands->take(work.data() + static_cast<size_t>(headCount) * 16)) wrote = true;
                 if (wrote && headWritten) {
+                    out = work;
+                    outPositions.resize(count * 3);
+                    for (size_t i = 0; i < count; ++i) {
+                        outPositions[i * 3 + 0] = work[i * 16 + 0];
+                        outPositions[i * 3 + 1] = work[i * 16 + 1];
+                        outPositions[i * 3 + 2] = work[i * 16 + 2];
+                    }
                     std::lock_guard<std::mutex> lk(_feedFrameMutex);
-                    _feedFrame = work;
+                    _feedFrame.swap(out);
+                    _feedFramePositions.swap(outPositions);
                     _feedFrameSource = feed;
+                    _feedFrameAt = poseStart;
                     _feedFrameFresh = true;
                 }
             } else if (_feedFailures++ % 30 == 0) {
@@ -530,7 +610,7 @@ void VROSplatRenderPass::sortWorkerLoop() {
         {
             std::lock_guard<std::mutex> lk(_positionsMutex);
             if (_positionsVersion != positionsSeen) {
-                positions = _positionsXYZ;
+                positions.swap(_positionsXYZ);
                 positionsSeen = _positionsVersion;
             }
         }
@@ -617,16 +697,18 @@ void VROSplatRenderPass::sortWorkerLoop() {
         static std::atomic<int> sPub{0};
         int p = sPub.fetch_add(1, std::memory_order_relaxed);
         if (p == 0 || p % 60 == 0) {
-            std::vector<uint32_t> snap;
+            // Six indices, not a copy of the order: the render thread needs this lock.
+            uint32_t snap[6] = {0, 0, 0, 0, 0, 0};
+            size_t sz = 0;
             {
                 std::lock_guard<std::mutex> lk(_publishMutex);
-                snap = _sortedIndexPublish;
+                sz = _sortedIndexPublish.size();
+                for (size_t i = 0; i < 3 && i < sz; ++i) snap[i] = _sortedIndexPublish[i];
+                for (size_t i = 0; i < 3 && i < sz; ++i) snap[5 - i] = _sortedIndexPublish[sz - 1 - i];
             }
-            const size_t sz = snap.size();
             pinfo("SplatPass: sort-publish #%d  n=%zu  first=[%u,%u,%u]  last=[%u,%u,%u]",
                   p, sz,
-                  sz > 0 ? snap[0] : 0u, sz > 1 ? snap[1] : 0u, sz > 2 ? snap[2] : 0u,
-                  sz > 2 ? snap[sz-3] : 0u, sz > 1 ? snap[sz-2] : 0u, sz > 0 ? snap[sz-1] : 0u);
+                  snap[0], snap[1], snap[2], snap[3], snap[4], snap[5]);
         }
     }
 }
@@ -709,6 +791,7 @@ void VROSplatRenderPass::runRasterPass(VRORenderContext *context,
     GLint locHasBasis = glGetUniformLocation(_programRaster, "u_hasBasis");
     glUniform1ui(locHasBasis, _basisBound ? 1u : 0u);
     glUniform1ui(glGetUniformLocation(_programRaster, "u_decodeSrgb"), _decodeSrgb ? 1u : 0u);
+    glUniform1f(glGetUniformLocation(_programRaster, "u_blend"), _poseBlend);
 
     // Binding 0: decoded splats. Binding 1: sortedIndex (CPU 16-bit radix
     // sort on a worker thread; see sortWorkerLoop + render()).
@@ -719,13 +802,7 @@ void VROSplatRenderPass::runRasterPass(VRORenderContext *context,
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, _exprSSBO);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, _basisRowSSBO);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, _basisEntrySSBO);
-
-    // Indirect draw args: {vertexCount=4, instanceCount=count, first=0, baseInstance=0}.
-    // One TRIANGLE_STRIP per instance = one isolated quad per splat
-    // (no degenerate-strip connector triangles between splats).
-    const GLuint args[4] = { 4u, count, 0u, 0u };
-    glBindBuffer(GL_DRAW_INDIRECT_BUFFER, _buffers->currentIndirectArgs());
-    glBufferSubData(GL_DRAW_INDIRECT_BUFFER, 0, sizeof(args), args);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 5, _buffers->previousDecodedSplats());
 
     // Splat blend state: premultiplied alpha over opaque, depth-test
     // against opaque writes, do not write depth (splats are
@@ -740,8 +817,8 @@ void VROSplatRenderPass::runRasterPass(VRORenderContext *context,
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
     glBindVertexArray(_emptyVAO);
-    glDrawArraysIndirect(GL_TRIANGLE_STRIP, nullptr);
-    glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
+    // One strip per instance is one quad per splat.
+    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(count));
     glBindVertexArray(0);
 }
 
@@ -790,6 +867,13 @@ void VROSplatRenderPass::render(std::shared_ptr<VROScene> scene,
     pollFeed(frame);
 
     if (_splatCount.load() <= 0) return;
+
+    if (frame != _lastBlendFrame) {
+        _lastBlendFrame = frame;
+        const float step = std::chrono::duration<float>(_poseAt - _poseFrom).count();
+        const float into = std::chrono::duration<float>(playbackTime() - _poseFrom).count();
+        _poseBlend = step > 0.0f ? std::max(0.0f, std::min(into / step, 1.0f)) : 1.0f;
+    }
 
     drainPendingBasis();
 

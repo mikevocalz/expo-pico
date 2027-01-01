@@ -166,3 +166,61 @@ export function callSeats(anchor: PersonaPlacement): CallSeats {
     self: { position: rightSeat, yaw: yawTowards(rightSeat, between(viewer, left)) },
   };
 }
+
+/** Remote seats in a group, in the order people fill them. */
+export const REMOTE_IDS = ['remote', 'remote2', 'remote3'] as const;
+export type RemoteId = (typeof REMOTE_IDS)[number];
+
+/**
+ * How a group sits: on an arc around the viewer, shoulder to shoulder with
+ * the same gap a pair keeps, further back as it grows so all of it stays in
+ * view. Personas are drawn one after another with no sorting between them, so
+ * no seat may stand in front of another.
+ */
+export const GROUP_RADIUS: Record<number, number> = { 3: 1.5, 4: 1.75 };
+
+/**
+ * Seats for the taken remote seats and the local participant, left to right
+ * with the local one on the right. Two people sit exactly as `callSeats`.
+ */
+export function groupSeats(
+  anchor: PersonaPlacement,
+  taken: readonly RemoteId[]
+): Map<RemoteId | 'self', PersonaPlacement> {
+  const seats = new Map<RemoteId | 'self', PersonaPlacement>();
+  const remotes = REMOTE_IDS.filter((id) => taken.includes(id));
+  if (remotes.length <= 1) {
+    const pair = callSeats(anchor);
+    seats.set(remotes[0] ?? 'remote', pair.remote);
+    seats.set('self', pair.self);
+    return seats;
+  }
+  const people: (RemoteId | 'self')[] = [...remotes, 'self'];
+  const radius = GROUP_RADIUS[people.length];
+  const step = 2 * Math.asin(CALL_PAIR.half / radius);
+  const yaw = (anchor.yaw * Math.PI) / 180;
+  const f: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
+  const right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  const viewer: Vec3 = [
+    anchor.position[0] + f[0] * PERSONA_DISTANCE.home,
+    anchor.position[1],
+    anchor.position[2] + f[2] * PERSONA_DISTANCE.home,
+  ];
+  const at = people.map((_, i): Vec3 => {
+    const a = (i - (people.length - 1) / 2) * step;
+    const [across, ahead] = [Math.sin(a) * radius, Math.cos(a) * radius];
+    return [
+      viewer[0] + right[0] * across - f[0] * ahead,
+      viewer[1],
+      viewer[2] + right[2] * across - f[2] * ahead,
+    ];
+  });
+  people.forEach((id, i) => {
+    // Turned between the viewer and the middle of the others.
+    const others = at.filter((_, j) => j !== i);
+    const middle = (k: 0 | 2) => others.reduce((sum, p) => sum + p[k], 0) / others.length;
+    const target: Vec3 = [(viewer[0] + middle(0)) / 2, viewer[1], (viewer[2] + middle(2)) / 2];
+    seats.set(id, { position: at[i], yaw: yawTowards(at[i], target) });
+  });
+  return seats;
+}
