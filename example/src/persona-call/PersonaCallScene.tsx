@@ -37,6 +37,7 @@ import {
   awaitWorldDrawn,
   detachPersonaSplat,
   markSplatSettled,
+  syncSeatAvatars,
   whenSplatSettled,
 } from './personaSplat';
 import { headBus } from './tracking';
@@ -267,13 +268,38 @@ export default function PersonaCallScene(): React.JSX.Element {
     };
   }, []);
 
+  // Each person in the call brings their own avatar. It loads once the first
+  // pair is up, and changes when somebody joins, leaves or sends theirs.
+  const seated = usePersonaCall((s) => s.seated);
+  useEffect(() => {
+    let stale = false;
+    let pulse: ReturnType<typeof setInterval> | null = null;
+    void whenSplatSettled().then(async () => {
+      if (stale) return;
+      // As above: a pass registers only while UI batches flow.
+      pulse = setInterval(() => usePersonaCall.getState().pulseAttach(), 100);
+      await syncSeatAvatars(seated, { stale: () => stale });
+      if (pulse) clearInterval(pulse);
+    });
+    return () => {
+      stale = true;
+      if (pulse) clearInterval(pulse);
+    };
+  }, [seated]);
+
   // Per-frame seam: listener/emitter poses + speech-driven animation.
   useEffect(() => {
     let live = true;
     let raf = 0;
     let failures = 0;
-    const tick = () => {
+    let last = 0;
+    const tick = (at: number) => {
       if (!live) return;
+      // Personas take their poses from this loop, so a gap here is a freeze.
+      if (last > 0 && at - last > 250) {
+        console.warn(`[persona] animation loop stalled ${Math.round(at - last)} ms`);
+      }
+      last = at;
       // Queue the next frame first: one bad frame must not stop the loop,
       // which would freeze every persona for the rest of the call.
       raf = requestAnimationFrame(tick);

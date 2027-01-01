@@ -41,7 +41,7 @@ import {
   type HandPose,
   type HandRigJoints,
 } from './handRig';
-import { PERSONA_SCALE, type PersonaPlacement, type Vec3 } from './layout';
+import { PERSONA_SCALE, type PersonaPlacement, type RemoteId, type Vec3 } from './layout';
 import type { HandFrame } from './tracking';
 
 /** OpenXR joint order GaussianExpo's `HandSample` uses. */
@@ -208,7 +208,7 @@ export function bundleSource(manifestUrl: string, manifest: string, fetcher: typ
   };
 }
 
-export type PersonaId = 'remote' | 'self';
+export type PersonaId = RemoteId | 'self';
 
 export interface GaussianPersona {
   readonly id: PersonaId;

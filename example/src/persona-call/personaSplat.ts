@@ -28,9 +28,11 @@ import {
   type SplatPassHandle,
 } from '@viro-external/splat-pass';
 
+import { REMOTE_IDS, type RemoteId } from './layout';
 import {
   attachGaussianPersona,
   detachGaussianPersonas,
+  gaussianPersona,
   gaussianPersonaAvailable,
   type PersonaId,
 } from './gaussianPersona';
@@ -83,7 +85,7 @@ export async function resolveSplatSourceUri(
 const livePasses = new Map<string, SplatPassHandle>();
 
 /** Native pass id for a live pass ('remote' | 'self'); null when absent. */
-export function liveSplatPassId(id: 'remote' | 'self'): string | null {
+export function liveSplatPassId(id: PersonaId): string | null {
   return livePasses.get(id)?.id ?? null;
 }
 
@@ -303,9 +305,105 @@ export async function detachPersonaSplat(): Promise<void> {
   settled = false;
   // Personas free their avatars and drivers; their passes are also in
   // livePasses, and a handle's release is shared, so each detaches once.
+  await syncing;
+  shown.clear();
   await detachGaussianPersonas();
   const handles = [...livePasses.values()];
   livePasses.clear();
   basisBinds.clear();
   for (const handle of handles) await handle.release();
+}
+
+// ───────── the other people's avatars ─────────
+
+const hostOf = (address: string | null): string | null =>
+  /^https?:\/\/([^/?#]+)/i.exec(address ?? '')?.[1].toLowerCase() ?? null;
+
+/**
+ * Whether a caller's avatar may be fetched. The address comes from whoever is
+ * in the room, so only https and hosts we already use, or were told to trust,
+ * are ever contacted.
+ */
+export function trustedAvatar(
+  address: string | null,
+  env: Pick<
+    typeof PERSONA_ENV,
+    'remoteManifestUrl' | 'selfManifestUrl' | 'avatarHosts'
+  > = PERSONA_ENV
+): string | null {
+  const host = hostOf(address);
+  if (!address || !host) return null;
+  const ours = [hostOf(env.remoteManifestUrl), hostOf(env.selfManifestUrl)];
+  if (ours.includes(host)) return address;
+  return address.toLowerCase().startsWith('https://') && env.avatarHosts.includes(host)
+    ? address
+    : null;
+}
+
+/** The manifest each seat shows now, set once its avatar is up. */
+const shown = new Map<RemoteId, string>();
+let syncing: Promise<void> = Promise.resolve();
+
+export interface SeatAvatar {
+  id: RemoteId;
+  manifest: string | null;
+}
+
+/**
+ * Gives every seat its person's avatar and takes down the seats nobody is in.
+ * Someone without one, or with one we do not fetch, gets the default persona.
+ * Runs one at a time and in order: two passes registering together race for
+ * the render thread. The latest seats win.
+ */
+export function syncSeatAvatars(
+  seats: readonly SeatAvatar[],
+  deps: { navTag?: number | null; aiSeated?: boolean; stale?: () => boolean } = {}
+): Promise<void> {
+  syncing = syncing
+    .then(async () => {
+      const navTag = deps.navTag === undefined ? getSceneNavTag() : deps.navTag;
+      if (navTag == null || deps.stale?.() || !gaussianPersonaAvailable()) return;
+      const fallback = PERSONA_ENV.remoteManifestUrl;
+      const wanted = new Map<RemoteId, string>();
+      for (const seat of seats) {
+        const manifest = trustedAvatar(seat.manifest) ?? fallback;
+        if (manifest) wanted.set(seat.id, manifest);
+      }
+      // Seat one belongs to the AI persona when nobody has taken it.
+      if (!wanted.has('remote') && fallback) wanted.set('remote', fallback);
+      if (fallback && !shown.has('remote') && gaussianPersona('remote'))
+        shown.set('remote', fallback);
+      for (const id of REMOTE_IDS) {
+        const manifest = wanted.get(id);
+        if (shown.get(id) === manifest || deps.stale?.()) continue;
+        // A file-sourced first persona has no bundle to swap.
+        if (id === 'remote' && !gaussianPersona('remote')) continue;
+        await gaussianPersona(id)?.dispose();
+        livePasses.delete(id);
+        shown.delete(id);
+        if (!manifest) continue;
+        const attach = (manifestUrl: string) =>
+          attachGaussianPersona({
+            id,
+            manifestUrl,
+            sceneNavTag: navTag,
+            seed: 10 + REMOTE_IDS.indexOf(id),
+            // The hand rig is made for the default persona's body.
+            handsUrl: manifestUrl === fallback ? (PERSONA_ENV.handsUrl ?? undefined) : undefined,
+          });
+        try {
+          const persona = await attach(manifest).catch((e: unknown) => {
+            if (!fallback || manifest === fallback) throw e;
+            console.warn(`[persona] ${id} avatar refused, using the default:`, e);
+            return attach(fallback);
+          });
+          livePasses.set(id, persona.pass);
+          shown.set(id, manifest);
+        } catch (e) {
+          console.warn(`[persona] ${id} avatar failed:`, e instanceof Error ? e.message : e);
+        }
+      }
+    })
+    .catch((e: unknown) => console.warn('[persona] seat avatars:', e));
+  return syncing;
 }

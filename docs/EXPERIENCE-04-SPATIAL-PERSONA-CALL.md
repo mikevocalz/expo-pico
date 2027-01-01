@@ -259,3 +259,26 @@ running):
 4. With the relay up: bidirectional speech, spatial voice while rotating
    and while dragging her, interruption, 30-minute session, FPS/memory/
    thermal capture via `yarn pico:perf`.
+
+## Face, emotion and calls of up to four
+
+**The face.** `personaFace.ts` merges speech, emotion and emphasis into one set
+of GNM weights, the way Natalie's face bus does. The lips come from
+`visemes.ts` (a small network over the audio) and, for the AI persona,
+`transcriptLips.ts`, which corrects them with the live transcript. Its emotion
+comes from the AI's own words. Nobody's feelings are guessed from their voice.
+
+**Audio2Face (optional).** Set `EXPO_PUBLIC_PERSONA_FACE_URL` to a host that
+speaks moyolearn's ADR-112 contract, for example GaussianExpo's
+`sidecar/ace/serve.py`. The AI persona's voice is sent there in stretches, and
+its frames take over the face when they arrive in time. Anything `EXPO_PUBLIC_`
+ships in the app, so outside development point it at your session server and
+keep the host's token there. `EXPO_PUBLIC_PERSONA_FACE_TOKEN` is for
+development only.
+
+**Four people.** Up to three others sit on an arc with you, each with their own
+avatar and their own voice from their own place. A caller's avatar loads only
+from the hosts your own manifests are on, or from
+`EXPO_PUBLIC_PERSONA_AVATAR_HOSTS` (comma separated, https). Keep each avatar
+to about 25-30k splats. When the session server returns `personaPeerId`, the AI
+keeps the first seat and two people join it.

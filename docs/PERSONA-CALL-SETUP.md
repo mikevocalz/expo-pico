@@ -57,6 +57,9 @@ A value that does not parse is treated as unset: the URL variables must start wi
 | Variable                                  | What it does                                                                                                                                                                                | When it is unset                                                                          |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `EXPO_PUBLIC_PERSONA_REMOTE_MANIFEST_URL` | The GaussianExpo Avatar Bundle manifest (`http(s)://`). The scene validates it while the loader is up (`preloadRemoteAsset`), and GaussianExpo animates the avatar from it.                 | No GaussianExpo animation. The plate says "Awaiting avatar asset" until a splat is drawn. |
+| `EXPO_PUBLIC_PERSONA_FACE_URL`            | An Audio2Face host that speaks moyolearn's ADR-112 contract, such as GaussianExpo's `sidecar/ace/serve.py`. Only the AI persona's voice is sent there.                                      | The face comes from the on-device visemes and the transcript.                             |
+| `EXPO_PUBLIC_PERSONA_FACE_TOKEN`          | Bearer token for that host. It ships in the app bundle, so use it only in development.                                                                                                      | No `authorization` header.                                                                |
+| `EXPO_PUBLIC_PERSONA_AVATAR_HOSTS`        | Comma-separated hosts (https only) that callers' announced avatars may load from, besides the hosts of your own manifests.                                                                  | Only your own manifest hosts are trusted.                                                 |
 | `EXPO_PUBLIC_PERSONA_SPLAT_URL`           | An `.spz` file for the splat pass: `http(s)://`, `file://` or an absolute device path. Used when there is no manifest, or together with a deform basis.                                     | The bundled placeholder bust, `example/assets/persona/persona.spz`.                       |
 | `EXPO_PUBLIC_PERSONA_BASIS_URL`           | An `.spd` deform basis for that `.spz` (`http(s)://`, `file://` or a device path). With a manifest, GaussianExpo's face weights deform the splat. Without one, the speech mouth deforms it. | The splat has no face deformation of its own.                                             |
 | `EXPO_PUBLIC_PERSONA_HANDS_URL`           | A `hand-rig.bin` URL (`http(s)://` only), with `hand-rig.json` beside it. Hands are drawn only when GaussianExpo draws the avatar's splats, that is with a manifest and no basis.           | No hands.                                                                                 |
@@ -218,7 +221,7 @@ The relay does not publish the AI's audio into the room by default. The app also
 
 ## You and another person over Fishjam
 
-In this mode the remote avatar is another person. Their app sends their tracked motion to yours, and yours drives their avatar with it. Read the [limitations](#what-is-not-finished-in-this-mode) before you try it: as the code stands, this mode carries motion but not the other person's voice.
+In this mode the other seats hold people: up to three others sit on an arc with you. Each app sends its tracked motion to the others, and each caller's voice plays from their own avatar. Read the [limitations](#what-is-not-finished-in-this-mode) before you try it: the repository has no session server for a call of people only.
 
 ```
 their headset                                  your headset
@@ -276,7 +279,9 @@ Both people run the example app with Fishjam, in the same Fishjam room, each wit
 | `EXPO_PUBLIC_PERSONA_REMOTE_MANIFEST_URL`  | **their** avatar                   | **your** avatar              |
 | `EXPO_PUBLIC_*_HANDS_URL`, splat and basis | to match the manifests above       | to match the manifests above |
 
-The remote avatar is the one your own settings name. The app receives the other person's manifest URL and stores it as `humanPeerManifest`, but nothing loads it yet, so each side must configure the other's avatar as its remote avatar.
+Each caller announces their own manifest, and your app shows it in their seat when it is on a trusted host: a host of your own manifests, or one listed in `EXPO_PUBLIC_PERSONA_AVATAR_HOSTS` over https (`trustedAvatar` in `personaSplat.ts`). Otherwise the seat shows the avatar your own settings name. Keep each avatar to about 25–30k splats.
+
+Each caller's voice is tapped from their WebRTC track as 24 kHz PCM and played from their avatar; the track itself stays silent, so nobody is heard twice. The tap needs `@fishjam-cloud/react-native-webrtc` 0.32 or later, which the example pins.
 
 ### Session server
 
@@ -294,9 +299,7 @@ The ticket contract is `requestSessionTicket` in `callTransport.ts`. No such ser
 
 Read from the code on this branch; none of it is covered by a headset run:
 
-- **You will not hear the other person.** The Fishjam session disables every remote audio track as it arrives (`trackReady` in `createFishjamSession`), because the AI's voice comes over the control socket instead. A human peer's voice has no other path, so it stays silent. Their avatar's mouth still moves, from the mouth channels in their motion packets.
-- **Their announced avatar is not loaded.** See [What each side needs](#what-each-side-needs).
-- **No session server for two people.** See [Session server](#session-server).
+- **No session server for a call of people only.** See [Session server](#session-server).
 - **No face tracking.** Only the mic-derived mouth is sent. The rest of the face comes from the receiving side's idle motion.
 - The in-memory fixture room (`createFixtureNetwork` in `motionChannel.ts`) and the tests in `example/src/persona-call/__tests__/motionCall.test.ts` exercise two clients with loss, delay and jitter. That is the only two-person evidence in the repository.
 

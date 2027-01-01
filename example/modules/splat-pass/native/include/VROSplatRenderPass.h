@@ -28,6 +28,7 @@
 #include <GLES3/gl31.h>
 #include <memory>
 #include <atomic>
+#include <chrono>
 #include <string>
 #include <functional>
 #include <mutex>
@@ -195,7 +196,7 @@ private:
     // CPU positions cache for sort. Populated once the first staged source
     // drains. Immutable after that — shared with the sort worker by ref.
     // Splat centres for the sort worker. Written by the staging and feed
-    // paths, copied by the worker when _positionsVersion moves.
+    // paths, taken by the worker when _positionsVersion moves.
     mutable std::mutex _positionsMutex;
     std::vector<float> _positionsXYZ;
     uint64_t _positionsVersion = 0;
@@ -216,6 +217,13 @@ private:
     int _lastFedFrame = -1;
     uint32_t _feedFailures = 0;
     std::vector<float> _feedDecoded;
+    std::vector<float> _feedPositions;
+    // Slow-frame report: the worst since the last one, logged every 5 s.
+    std::chrono::steady_clock::time_point _reportedAt {};
+    float _worstUploadMs = 0.0f;
+    std::atomic<float> _worstFeedMs { 0.0f };
+    std::atomic<float> _worstPoseGapMs { 0.0f };
+    void reportFeedTiming(GLsizei count, float uploadMs);
     std::shared_ptr<SkinnedHands> _hands;
     bool _sortAfterMove = false;
     void pollFeed(int frame);
@@ -224,6 +232,8 @@ private:
     std::atomic<bool> _feedRunning { false };
     std::mutex _feedFrameMutex;
     std::vector<float> _feedFrame;
+    std::vector<float> _feedFramePositions;
+    std::chrono::steady_clock::time_point _feedFrameAt {};
     std::shared_ptr<GaussianExpoFeed> _feedFrameSource;
     bool _feedFrameFresh = false;
     void startFeedWorker();
@@ -261,6 +271,15 @@ private:
     // last-pushed view used to skip pushes when the user is stationary.
     int                     _lastPushedFrame = -1;
     int                     _lastOrderFrame = -1;
+    // Fed poses play back on a steady clock a little behind the newest, so
+    // uneven arrival never shows. The pass blends from the pose made at
+    // `_poseFrom` to the one made at `_poseAt`, once per frame for both eyes.
+    std::chrono::steady_clock::time_point _poseFrom {};
+    std::chrono::steady_clock::time_point _poseAt {};
+    float                   _poseStepMs = 22.0f;  // smoothed gap between poses
+    std::chrono::steady_clock::time_point playbackTime() const;
+    float                   _poseBlend = 1.0f;
+    int                     _lastBlendFrame = -1;
     std::array<float, 16>   _lastPushedView { {0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0} };
 };
 

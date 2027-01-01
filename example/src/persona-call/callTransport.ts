@@ -77,6 +77,15 @@ export interface CallEvents {
   peerLeft(peerId: string): void;
   /** A remote audio track became playable. `mute(track)` keeps it silent. */
   remoteTrack(peerId: string, track: unknown): void;
+  /**
+   * One person's voice, apart from everyone else's: 16-bit mono PCM. Their
+   * WebRTC track stays silent, so this is the only copy that is heard.
+   */
+  peerVoice?(peerId: string, pcm: ArrayBuffer, sampleRate: number): void;
+  /** That person's track ended: they left, or took their mic away. */
+  peerVoiceEnded?(peerId: string): void;
+  /** The local mic as sent to the call, 16-bit mono PCM, for lip sync only. */
+  micVoice?(pcm: ArrayBuffer, sampleRate: number): void;
   dropped(reason: string): void;
   /** The transport reconnected after `dropped`. */
   restored?(): void;
@@ -113,6 +122,10 @@ export interface CallSession {
    */
   micLevel?(): Promise<number | null>;
 }
+
+/** Rates and batch the voices are tapped at: enough for speech, small enough to stay in time. */
+export const PEER_VOICE = { sampleRate: 24000, batchMs: 40 } as const;
+export const MIC_VOICE = { sampleRate: 16000, batchMs: 20 } as const;
 
 /** How long `leave` waits for a queued reliable `leave` to go out before disconnecting. */
 export const LEAVE_FLUSH_MS = 120;
@@ -188,22 +201,40 @@ export function openControlChannel(url: string, handlers: ControlHandlers): Cont
 
 // ───────── Fishjam session ─────────
 
-type Driver = { FishjamClient: any; mediaDevices: any };
+type Driver = {
+  FishjamClient: any;
+  mediaDevices: any;
+  /** Taps one track's PCM; absent before @fishjam-cloud/react-native-webrtc 0.32. */
+  startAudioExtraction?: (
+    track: any,
+    options: {
+      sampleRate: number;
+      channels: number;
+      format: 's16';
+      batchDurationMs: number;
+    },
+    onData: (batch: { data: ArrayBuffer; sampleRate: number }) => void
+  ) => () => void;
+};
 
 let driverCache: Driver | null | undefined;
 function driver(): Driver | null {
   if (driverCache !== undefined) return driverCache;
   try {
-    // Indirect requires keep Metro's static analysis calm when the
-    // optional packages are absent — same pattern as picoRtc.ts.
-    // eslint-disable-next-line no-eval
-    const tc = (eval('require') as (id: string) => any)('@fishjam-cloud' + '/ts-client');
-    // eslint-disable-next-line no-eval -- see above.
-    const wrtc = (eval('require') as (id: string) => any)(
-      '@fishjam-cloud' + '/react-native-webrtc'
-    );
-    driverCache = { FishjamClient: tc.FishjamClient, mediaDevices: wrtc.mediaDevices };
-  } catch {
+    // Literal requires: Metro bundles only what it can read here, and at
+    // runtime there is no global `require` for an indirect one to find. The
+    // client package comes first, since it installs the WebRTC globals
+    // ts-client expects.
+    require('@fishjam-cloud/react-native-client');
+    const tc = require('@fishjam-cloud/ts-client');
+    const wrtc = require('@fishjam-cloud/react-native-webrtc');
+    driverCache = {
+      FishjamClient: tc.FishjamClient,
+      mediaDevices: wrtc.mediaDevices,
+      startAudioExtraction: wrtc.startAudioExtraction,
+    };
+  } catch (e) {
+    console.warn('[persona] Fishjam unavailable:', e instanceof Error ? e.message : e);
     driverCache = null;
   }
   return driverCache;
@@ -211,9 +242,8 @@ function driver(): Driver | null {
 
 /**
  * A Fishjam-backed `CallSession`. The local mic publishes with EC/NS/AGC
- * (Evolve's `owenDevices` constraints); remote tracks are reported and
- * muted at the track level so persona audio only ever plays through the
- * spatial path — no duplicate flat playback.
+ * (Evolve's `owenDevices` constraints). Each remote track is tapped for its
+ * own PCM and silenced, so every voice plays once, from its persona.
  */
 export function createFishjamSession(
   deps: { driver?: () => Driver | null; now?: () => number; leaveFlushMs?: number } = {}
@@ -223,6 +253,34 @@ export function createFishjamSession(
   let client: any | null = null;
   let localStream: any | null = null;
   let publishedTrackId: string | null = null;
+  let stopMicTap: (() => void) | null = null;
+  /** Running voice taps by track id. */
+  const taps = new Map<string, { peerId: string; stop: () => void; ended: () => void }>();
+
+  /** Starts handing one person's voice to `ev`. False when this build cannot. */
+  const tapVoice = (d: Driver, peerId: string, track: any, ev: CallEvents): boolean => {
+    if (!d.startAudioExtraction || !ev.peerVoice || !peerId || !track?.id) return false;
+    if (taps.has(track.id)) return true;
+    const stop = d.startAudioExtraction(
+      track,
+      {
+        sampleRate: PEER_VOICE.sampleRate,
+        channels: 1,
+        format: 's16',
+        batchDurationMs: PEER_VOICE.batchMs,
+      },
+      ({ data, sampleRate }) => ev.peerVoice?.(peerId, data, sampleRate)
+    );
+    taps.set(track.id, { peerId, stop, ended: () => ev.peerVoiceEnded?.(peerId) });
+    return true;
+  };
+  const endTap = (trackId: string | undefined) => {
+    const tap = trackId ? taps.get(trackId) : undefined;
+    if (!tap || !trackId) return;
+    taps.delete(trackId);
+    tap.stop();
+    tap.ended();
+  };
   let unsubscribe: (() => void)[] = [];
   const motion: MotionLink = createMotionLink({
     publishBytes: (data, channel) => {
@@ -293,11 +351,20 @@ export function createFishjamSession(
         const track = payload?.track ?? payload;
         const peerId = String(payload?.peer?.id ?? payload?.endpoint?.id ?? '');
         if (track?.kind === 'audio' || track?.track?.kind === 'audio') {
-          // Silence the default path; persona voice is spatialized from PCM.
           const t = track?.track ?? track;
+          // WebRTC hands the tap its samples before the volume a disabled
+          // track zeroes, so the flat copy is silent and the tap is not.
+          const tapped = tapVoice(d, peerId, t, ev);
           if (t && 'enabled' in t) t.enabled = false;
+          // No tap in this build: a person heard flat beats one not heard.
+          if (!tapped && peerId !== ticket.personaPeerId && !ticket.control && t && 'enabled' in t)
+            t.enabled = true;
         }
         ev.remoteTrack(peerId, track);
+      });
+      c.on?.('trackRemoved', (payload: any) => {
+        const track = payload?.track ?? payload;
+        endTap((track?.track ?? track)?.id);
       });
       c.on?.('disconnected', () => {
         motion.setReady(false);
@@ -319,6 +386,17 @@ export function createFishjamSession(
         localStream = stream;
         const mic = stream.getAudioTracks?.()[0];
         if (mic) {
+          if (d.startAudioExtraction && ev.micVoice)
+            stopMicTap = d.startAudioExtraction(
+              mic,
+              {
+                sampleRate: MIC_VOICE.sampleRate,
+                channels: 1,
+                format: 's16',
+                batchDurationMs: MIC_VOICE.batchMs,
+              },
+              ({ data, sampleRate }) => ev.micVoice?.(data, sampleRate)
+            );
           publishedTrackId = c.addTrack(mic, {
             type: 'microphone',
             paused: false,
@@ -369,6 +447,8 @@ export function createFishjamSession(
           await new Promise((r) => setTimeout(r, leaveFlushMs));
         }
         unsubscribe.forEach((u) => u());
+        stopMicTap?.();
+        for (const id of [...taps.keys()]) endTap(id);
         if (publishedTrackId && client) await client.removeTrack?.(publishedTrackId);
         client?.disconnect?.();
         localStream?.getTracks?.().forEach((t: any) => t.stop?.());
@@ -376,6 +456,8 @@ export function createFishjamSession(
         // best-effort cleanup, mirroring picoRtc.leaveChannel
       } finally {
         unsubscribe = [];
+        stopMicTap = null;
+        taps.clear();
         motion.reset();
         publishedTrackId = null;
         localStream = null;

@@ -77,6 +77,7 @@
 
 import { XR_HAND_JOINTS } from './gaussianPersona';
 import { PERSONA_DISTANCE, type HeadPose, type PersonaPlacement, type Vec3 } from './layout';
+import { MOUTH_PARTS } from './mouthShapes';
 import { GNM68_MOUTH } from './speechAnim';
 import type { HandFrame, JointSample } from './tracking';
 
@@ -152,7 +153,9 @@ export const SPEECH_MOUTH_CHANNELS: readonly number[] = [
   GNM68_MOUTH.smile,
 ]
   .flatMap((refs) => (refs === undefined ? [] : Array.isArray(refs) ? refs : [refs]))
-  .map((ref) => (typeof ref === 'number' ? ref : ref.index));
+  .map((ref) => (typeof ref === 'number' ? ref : ref.index))
+  .concat(Object.values(MOUTH_PARTS).flat())
+  .filter((channel, i, all) => all.indexOf(channel) === i);
 
 /**
  * The face to send without face tracking: only the audio-derived mouth

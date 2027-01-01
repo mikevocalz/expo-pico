@@ -55,9 +55,9 @@ const modes: {
   },
   {
     id: 'person',
-    label: 'Another person',
-    title: 'You and another person: motion works, voice is not wired yet',
-    text: 'Two headsets in one Fishjam room send each other their tracked head, eyes and hands, and each side drives the other person’s avatar with them. The app still mutes their voice and does not load their avatar from their manifest, and the repo has no two-person session server.',
+    label: 'Other people',
+    title: 'You and up to three people, each heard from their avatar',
+    text: 'Up to four headsets in one Fishjam room send each other their tracked head, eyes and hands. Each caller’s voice plays from their own avatar, loaded from their manifest when its host is trusted. The repo has no session server for a call of people only, and none of this has run on a headset yet.',
     anchor: '#you-and-another-person-over-fishjam',
     path: ['Your headset', 'Fishjam room', 'Their headset'],
     file: 'example/.env on each headset',

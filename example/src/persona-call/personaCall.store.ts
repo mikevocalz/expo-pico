@@ -64,19 +64,24 @@ import {
   type AudioTimeline,
   type Clock,
 } from './mediaClock';
-import { createPersonaAudio, type PersonaAudio } from './personaAudio';
+import { createPersonaAudio, type PeerVoice, type PersonaAudio } from './personaAudio';
 import {
   conversationOf,
   gaussianPersona,
   lookDirectionTo,
-  mouthFace,
   type PersonaId,
 } from './gaussianPersona';
 import { liveSplatPassId } from './personaSplat';
 import { setSplatExpression } from '@viro-external/splat-pass';
 import { createSpeechAnimator, GNM68_MOUTH, isSpeaking, type SpeechAnimator } from './speechAnim';
+import { createVisemeStream } from './visemes';
 import { gazeBus, handBus, headBus, writeGazeHit } from './tracking';
 import { selfDriveInput } from './selfMotion';
+import { createA2fTrack, type A2fTrack } from './a2fFace';
+import { emotionOfWords, NEUTRAL, type Emotion } from './emotion';
+import { assignSeats, createFloor, createGlide, pcmLevel, type SeatedPeer } from './groupCall';
+import { groupSeats, REMOTE_IDS, type RemoteId } from './layout';
+import { createPersonaFace } from './personaFace';
 import { useShowcase } from '../showcase/showcase.store';
 
 export type CallPhase =
@@ -138,6 +143,16 @@ interface Runtime {
   personaPeerId: string | null;
   micPacer: { due(nowMs: number): boolean };
   micPending: boolean;
+  /** Audio2Face for the AI persona's voice, when a host is configured. */
+  a2f: A2fTrack | null;
+  /** What the AI's words call for, each from the media time it is heard at. */
+  cues: { at: number; emotion: Emotion }[];
+  /** Words since the last full stop, still being said. */
+  phrase: string;
+  /** Every other person's own voice, by peer. */
+  voices: Map<string, { voice: PeerVoice; level: number; at: number }>;
+  /** When mic PCM last arrived, in the call's milliseconds. */
+  micPcmAt: number | null;
 }
 
 // One-line probe while the deform path is verified on device: logs once
@@ -183,6 +198,10 @@ interface PersonaCallState {
   humanPeer: string | null;
   /** That participant's avatar manifest URL, when they sent one. */
   humanPeerManifest: string | null;
+  /** Every person with a seat, the first being `humanPeer`, and their avatar's manifest. */
+  seated: readonly (SeatedPeer & { manifest: string | null })[];
+  /** The AI participant has a seat of its own among people. */
+  aiSeated: boolean;
   /** The human participant's motion buffer state; null without one. */
   motionState: MotionBufferState | null;
   /**
@@ -249,7 +268,11 @@ let selfSpeechFedAt: number | null = null;
  * The local user's voice, from the mic chunks sent to the call. It moves the
  * self persona's mouth, so both people in the call visibly talk.
  */
-const selfSpeech = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
+const selfSpeech = createSpeechAnimator({
+  expressionCount: 68,
+  channels: GNM68_MOUTH,
+  visemes: createVisemeStream(),
+});
 
 const defaultSession = (): CallSession =>
   PERSONA_ENV.geminiToken
@@ -292,6 +315,8 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
   callStatusTrack: null,
   humanPeer: null,
   humanPeerManifest: null,
+  seated: [],
+  aiSeated: false,
   motionState: null,
   attachPulse: 0,
   pulseAttach: () => set((s) => ({ attachPulse: s.attachPulse + 1 })),
@@ -300,6 +325,11 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     if (get().phase !== 'idle' && get().phase !== 'ended' && get().phase !== 'failed') return;
     const now = deps.now ?? performanceNow;
     selfSpeechFedAt = null;
+    selfSpeech.reset();
+    remoteFace.reset();
+    selfFace.reset();
+    floor.reset();
+    glide.reset();
     const session = deps.session ?? defaultSession();
     // The call status strip describes the motion link, so only a session
     // with one gets it; the AI-only call keeps the plate's phase copy.
@@ -312,6 +342,8 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       callStatusTrack: session.motion ? initialCallStatusTrack(now()) : null,
       humanPeer: null,
       humanPeerManifest: null,
+      seated: [],
+      aiSeated: false,
       motionState: null,
     });
     stepStatus(now);
@@ -350,7 +382,11 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
 
     set({ phase: 'joining' });
     stepStatus(now);
-    const speech = createSpeechAnimator({ expressionCount: 68, channels: GNM68_MOUTH });
+    const speech = createSpeechAnimator({
+      expressionCount: 68,
+      channels: GNM68_MOUTH,
+      visemes: createVisemeStream(),
+    });
     const animator = createFixtureAnimator();
     rt = {
       session,
@@ -367,6 +403,13 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       personaPeerId: ticket.personaPeerId ?? null,
       micPacer: createMotionPacer(),
       micPending: false,
+      a2f: PERSONA_ENV.faceUrl
+        ? createA2fTrack({ url: PERSONA_ENV.faceUrl, token: PERSONA_ENV.faceToken })
+        : null,
+      cues: [],
+      phrase: '',
+      voices: new Map(),
+      micPcmAt: null,
     };
     const live = rt;
 
@@ -381,6 +424,19 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       },
       peerLeft: (peerId) => {
         if (live.aiPeers.delete(peerId) && live.aiPeers.size === 0) set({ ai: 'offline' });
+        endVoice(live, peerId);
+      },
+      peerVoice: (peerId, pcm, rate) => {
+        if (rt === live) hearPeer(live, peerId, pcm, rate, ticket.control !== null);
+      },
+      peerVoiceEnded: (peerId) => endVoice(live, peerId),
+      micVoice: (pcm, rate) => {
+        if (rt !== live) return;
+        live.micPcmAt = live.now();
+        // The tap is ahead of the mute, so the mute has to be kept here too.
+        if (get().muted) return;
+        selfSpeechFedAt = driverSeconds();
+        selfSpeech.feed(int16ToFloat(pcm), rate, selfSpeechFedAt);
       },
       remoteTrack: () => {},
       dropped: (reason) => {
@@ -404,22 +460,12 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
 
     if (ticket.control && rt) {
       const handlers = {
-        onPcm: (bytes: ArrayBuffer) => {
-          audio.pushPcm(bytes, PERSONA_PCM_RATE);
-          // `at` is media time — the play-head position where this chunk
-          // ends (pushPcm already queued it into the timeline). Stamping
-          // with wall/session time would leave the feedGap gate comparing
-          // different epochs.
-          speech.feed(
-            int16ToFloat(bytes),
-            PERSONA_PCM_RATE,
-            timeline.position() + timeline.buffered()
-          );
-        },
+        onPcm: (bytes: ArrayBuffer) => hearPersona(live, bytes, PERSONA_PCM_RATE),
         onMessage: (msg: { type: string; [k: string]: unknown }) => {
           if (msg.type === 'interrupt') get().interrupt();
           else if (msg.type === 'ai' && typeof msg.state === 'string')
             set({ ai: msg.state as AiPresence });
+          else if (msg.type === 'words' && typeof msg.text === 'string') hearWords(live, msg.text);
           else if (msg.type === 'end') void get().endCall();
         },
         onClose: () => set((s) => ({ caps: { ...s.caps, control: false } })),
@@ -445,11 +491,16 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
       callStatusTrack: null,
       humanPeer: null,
       humanPeerManifest: null,
+      seated: [],
+      aiSeated: false,
       motionState: null,
     });
     if (!was) return;
     was.motion?.unsubscribe.forEach((u) => u());
     was.control?.close();
+    was.a2f?.reset();
+    for (const { voice } of was.voices.values()) voice.dispose();
+    was.voices.clear();
     was.audio.dispose();
     was.animator.dispose();
     await was.session.leave();
@@ -460,6 +511,9 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     rt.control?.send({ type: 'interrupt' });
     rt.audio.interrupt();
     rt.speech.reset();
+    rt.a2f?.reset();
+    rt.cues = [];
+    rt.phrase = '';
     set({ remoteSpeaking: false, ai: 'listening' });
   },
 
@@ -509,20 +563,29 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
     if (!get().anchoredToViewer && headBus.pose) {
       set({ persona: recenterPersona(headBus.pose), anchoredToViewer: true });
     }
-    if (rt) pollMicLevel(rt);
-    const motion = rt?.motion ?? null;
-    if (motion) sendLocalMotion(motion, get().persona);
-    driveGaussianPersonas(
-      get(),
-      rt?.speech ?? null,
-      rt?.timeline ?? null,
-      motion ? sampleHumanPeer(motion) : null
-    );
+    const call = rt;
+    if (call) isolated('mic level', () => pollMicLevel(call));
+    const motion = call?.motion ?? null;
+    let humans: ReadonlyMap<RemoteId, MotionSample> = new Map();
+    if (motion) {
+      isolated('motion playback', () => {
+        humans = sampleHumans(motion);
+      });
+    }
+    driveGaussianPersonas(get(), call, humans);
+    // After the personas: what is sent is the face the user's own persona shows.
+    if (motion) isolated('motion send', () => sendLocalMotion(motion, get().persona));
     if (!rt) return;
     const { speech, animator, timeline, audio } = rt;
     const pose = headBus.pose;
     if (pose) audio.setListener(pose.position, pose.forward, pose.up);
-    audio.setEmitter(mouthPosition(callSeats(get().persona).remote));
+    const seats = seatsOf(get());
+    audio.setEmitter(mouthPosition(seats.get('remote') ?? callSeats(get().persona).remote));
+    for (const [peerId, { voice }] of rt.voices) {
+      const seat = get().seated.find((s) => s.peerId === peerId);
+      // Heard from the middle of the group when every seat is taken.
+      voice.setEmitter(mouthPosition((seat && seats.get(seat.id)) ?? get().persona));
+    }
     const frame: PersonaFrame = {
       seconds: timeline.position(),
       // Speech fills every channel; the remote persona's hands are
@@ -680,6 +743,8 @@ function markHuman(peerId: string): void {
  */
 function pollMicLevel(r: Runtime): void {
   const read = r.session.micLevel;
+  // With the mic's own sound in hand, its level has nothing to add.
+  if (r.micPcmAt !== null && r.now() - r.micPcmAt < 1000) return;
   if (!read || r.micPending || !r.micPacer.due(r.now())) return;
   r.micPending = true;
   read
@@ -702,17 +767,107 @@ function announceSelf(channel: MotionChannel): void {
     channel.send({ type: 'manifest', url: PERSONA_ENV.selfManifestUrl });
 }
 
+/** Seats everyone who has shown themselves to be a person. */
 function refreshHumanPeer(m: MotionRuntime, manifests: Map<string, string>): void {
-  const humanPeer = m.roster.find((id) => m.humans.has(id)) ?? null;
-  const humanPeerManifest = humanPeer ? (manifests.get(humanPeer) ?? null) : null;
   const s = usePersonaCall.getState();
-  if (s.humanPeer === humanPeer && s.humanPeerManifest === humanPeerManifest) return;
+  const humans = m.roster.filter((id) => m.humans.has(id));
+  // The AI keeps a seat among people only when the server says which peer it is.
+  const ai = rt?.personaPeerId ?? null;
+  const aiSeated = humans.length > 0 && ai !== null && m.roster.includes(ai);
+  const seated = assignSeats(s.seated, humans, aiSeated).map((seat) => ({
+    ...seat,
+    manifest: manifests.get(seat.peerId) ?? null,
+  }));
+  if (humans.length > seated.length)
+    console.warn(`[persona] ${humans.length - seated.length} in the call without a seat`);
+  const humanPeer = seated[0]?.peerId ?? null;
+  const humanPeerManifest = seated[0]?.manifest ?? null;
+  const same =
+    s.aiSeated === aiSeated &&
+    s.seated.length === seated.length &&
+    s.seated.every(
+      (a, i) =>
+        a.id === seated[i].id && a.peerId === seated[i].peerId && a.manifest === seated[i].manifest
+    );
+  if (same) return;
   usePersonaCall.setState({
+    seated,
+    aiSeated,
     humanPeer,
     humanPeerManifest,
     motionState: humanPeer === s.humanPeer ? s.motionState : null,
   });
   stepStatus();
+}
+
+/** The remote seats in use: the AI's or first person's, and everyone else's. */
+const takenSeats = (s: PersonaCallState): RemoteId[] =>
+  REMOTE_IDS.filter((id) => id === 'remote' || s.seated.some((p) => p.id === id));
+const seatsOf = (s: PersonaCallState) => groupSeats(s.persona, takenSeats(s));
+
+/** The persona's own voice: heard, and read for its mouth and its face. */
+function hearPersona(r: Runtime, bytes: ArrayBuffer, rate: number): void {
+  r.audio.pushPcm(bytes, rate);
+  // `at` is media time — the play-head position where this chunk ends
+  // (pushPcm already queued it into the timeline). Stamping with wall/session
+  // time would leave the feedGap gate comparing different epochs.
+  const at = r.timeline.position() + r.timeline.buffered();
+  const samples = int16ToFloat(bytes);
+  r.speech.feed(samples, rate, at);
+  r.a2f?.feed(samples, rate, at);
+}
+
+/** How long a feeling outlives the words that called for it, in seconds. */
+const CUE_HOLD = 3.5;
+
+/** The AI's transcript, a few words at a time, as cues on the media clock. */
+function hearWords(r: Runtime, text: string): void {
+  r.speech.say(text);
+  r.phrase += text;
+  const emotion = emotionOfWords(r.phrase);
+  if (emotion !== NEUTRAL)
+    r.cues.push({ at: r.timeline.position() + r.timeline.buffered(), emotion });
+  // A finished sentence has said its piece.
+  if (/[.!?]["')\]]?\s*$/.test(r.phrase)) r.phrase = '';
+  if (r.phrase.length > 240) r.phrase = r.phrase.slice(-120);
+}
+
+function cueAt(r: Runtime): Emotion {
+  const now = r.timeline.position();
+  while (r.cues.length > 1 && r.cues[1].at <= now) r.cues.shift();
+  const cue = r.cues[0];
+  if (!cue || cue.at > now + 0.15 || now - cue.at > CUE_HOLD) return NEUTRAL;
+  return cue.emotion;
+}
+
+/** One person's own voice, or the AI's when it speaks through the room. */
+function hearPeer(
+  r: Runtime,
+  peerId: string,
+  pcm: ArrayBuffer,
+  rate: number,
+  personaHasRelay: boolean
+): void {
+  if (r.personaPeerId !== null ? peerId === r.personaPeerId : isAiPeer(r, peerId)) {
+    // The relay's copy comes ahead of time and drives the lips better.
+    if (!personaHasRelay) hearPersona(r, pcm, rate);
+    return;
+  }
+  let v = r.voices.get(peerId);
+  if (!v) {
+    const voice = r.audio.addVoice?.(createAudioTimeline(r.clock));
+    if (!voice) return;
+    v = { voice, level: 0, at: r.now() };
+    r.voices.set(peerId, v);
+  }
+  v.voice.pushPcm(pcm, rate);
+  v.level = Math.max(pcmLevel(pcm), v.level * 0.7);
+  v.at = r.now();
+}
+
+function endVoice(r: Runtime, peerId: string): void {
+  r.voices.get(peerId)?.voice.dispose();
+  r.voices.delete(peerId);
 }
 
 function bindMotion(channel: MotionChannel, now: () => number): MotionRuntime {
@@ -769,34 +924,63 @@ function bindMotion(channel: MotionChannel, now: () => number): MotionRuntime {
 /** At 30 Hz, the local user's real head, hands and mic mouth to the room. */
 function sendLocalMotion(m: MotionRuntime, anchor: PersonaPlacement): void {
   if (!m.channel.ready || !m.pacer.due(nowMs())) return;
-  const mouth = selfSpeechFedAt === null ? null : selfSpeech.sample(driverSeconds());
+  const mouth = selfSpeechFedAt === null ? null : ownFace();
   m.channel.publish(
     localMotion({
       anchor,
       head: headBus.pose,
       left: handBus.left,
       right: handBus.right,
-      face: localFace(mouth),
+      face: localFace(mouth, selfFace),
     })
   );
 }
 
-/** One playout sample of the human participant's motion, or null when the remote persona is the AI. */
-function sampleHumanPeer(m: MotionRuntime): MotionSample | null {
+/** One playout sample of each seated person's motion. */
+function sampleHumans(m: MotionRuntime): Map<RemoteId, MotionSample> {
   const s = usePersonaCall.getState();
-  if (!s.humanPeer) return null;
-  const sample = m.buffers.get(s.humanPeer).sample();
-  if (sample.state !== s.motionState) {
-    usePersonaCall.setState({ motionState: sample.state });
-    stepStatus();
+  const out = new Map<RemoteId, MotionSample>();
+  for (const seat of s.seated) {
+    const sample = m.buffers.get(seat.peerId).sample();
+    out.set(seat.id, sample);
+    if (seat.peerId === s.humanPeer && sample.state !== s.motionState) {
+      usePersonaCall.setState({ motionState: sample.state });
+      stepStatus();
+    }
   }
-  return sample;
+  return out;
+}
+
+const remoteFace = createPersonaFace();
+const selfFace = createPersonaFace();
+const floor = createFloor<PersonaId>();
+const glide = createGlide<PersonaId>();
+let ownFaceAt: number | null = null;
+let ownFaceSample: ReturnType<typeof selfFace.step> | null = null;
+let ownMouth: readonly number[] = [];
+let framedAt: number | null = null;
+
+/** The user's own face this frame, worked out once: their persona shows it and it is sent. */
+function ownFace(): readonly number[] {
+  const now = driverSeconds();
+  if (ownFaceAt !== now || !ownFaceSample) {
+    ownFaceAt = now;
+    ownMouth = selfSpeech.sample(now);
+    ownFaceSample = selfFace.step({
+      now,
+      mouth: ownMouth,
+      mouthChannels: SPEECH_MOUTH_CHANNELS,
+      speaking: isSpeaking(selfSpeech),
+      energy: selfSpeech.energy(),
+    });
+  }
+  return ownMouth;
 }
 
 /**
- * Feeds both GaussianExpo personas one frame. They sit in the call's two
- * seats around the group centre `state.persona` and look at each other. The
- * remote persona takes the speech mouth (head-v4 rigs only, whose channels
+ * Feeds every GaussianExpo persona one frame. They sit in the call's seats
+ * around the group centre `state.persona` and look at whoever is talking. The
+ * AI persona takes the speech mouth (head-v4 rigs only, whose channels
  * it was tuned on) and follows the AI's state. The self persona takes the
  * user's tracked hands. Anything not supplied is driven by the driver's idle
  * motion.
@@ -824,15 +1008,17 @@ function gesturesOf(id: PersonaId, rig: HandRigJoints, seed: number): HandGestur
  * presence, and their tracked hands blend over idle gestures.
  */
 function driveRemoteHuman(
+  id: RemoteId,
   remote: NonNullable<ReturnType<typeof gaussianPersona>>,
   human: MotionSample,
-  seats: ReturnType<typeof callSeats>,
+  seat: PersonaPlacement,
+  lookAt: Vec3,
   revealed: boolean
 ): void {
-  const timeSeconds = monotonicFor('remote', human.timeMs / 1000);
+  const timeSeconds = monotonicFor(id, human.timeMs / 1000);
   const { jointNames, expressionCount } = remote.avatar.rig;
   const input = remoteDriveInput(human, { jointNames, expressionCount });
-  const look = lookDirectionTo(seats.remote, seats.self.position);
+  const look = lookDirectionTo(seat, lookAt);
   const rest = 1 - input.headWeight;
   remote.driver.update({
     timeSeconds,
@@ -841,19 +1027,13 @@ function driveRemoteHuman(
     lookDirection: { yawRadians: look.yawRadians * rest, pitchRadians: look.pitchRadians * rest },
   });
   if (revealed && remote.handRig) {
-    const gestured = gesturesOf('remote', remote.handRig, 1).sample({
+    const gestured = gesturesOf(id, remote.handRig, REMOTE_IDS.indexOf(id) * 2 + 1).sample({
       t: timeSeconds,
       speaking: false,
       energy: 0,
     });
-    const { right, left } = remoteHandPoses(
-      human,
-      remote.handRig,
-      seats.remote,
-      timeSeconds,
-      gestured
-    );
-    remote.poseHands(seats.remote, right, left);
+    const { right, left } = remoteHandPoses(human, remote.handRig, seat, timeSeconds, gestured);
+    remote.poseHands(seat, right, left);
   }
 }
 
@@ -869,32 +1049,87 @@ function remoteMouth(speech: SpeechAnimator, timeline: AudioTimeline): readonly 
   });
 }
 
+/**
+ * Runs one part of the frame on its own: if it throws, the other parts still
+ * run, so a refused pose or a network error never holds a persona still.
+ */
+const frameFailures = new Map<string, number>();
+function isolated(part: string, run: () => void): void {
+  try {
+    run();
+  } catch (e) {
+    const count = frameFailures.get(part) ?? 0;
+    frameFailures.set(part, count + 1);
+    if (count % 90 === 0) {
+      console.warn(`[persona] ${part} failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+}
+
 function driveGaussianPersonas(
   state: PersonaCallState,
-  speech: SpeechAnimator | null,
-  timeline: AudioTimeline | null,
-  human: MotionSample | null
+  call: Runtime | null,
+  humans: ReadonlyMap<RemoteId, MotionSample>
 ): void {
   const now = driverSeconds();
+  const dt = framedAt === null ? 0 : Math.min(0.25, Math.max(0, now - framedAt));
+  framedAt = now;
+  const speech = call?.speech ?? null;
+  const timeline = call?.timeline ?? null;
   // An unplaced persona is not drawn: both wait until the loader is gone.
   const revealed = useShowcase.getState().ready;
-  const seats = callSeats(state.persona);
-  const remote = gaussianPersona('remote');
-  if (remote && human) {
-    if (revealed) remote.place(seats.remote);
-    driveRemoteHuman(remote, human, seats, revealed);
-  } else if (remote) {
-    if (revealed) remote.place(seats.remote);
+  const targets = seatsOf(state);
+  const group = targets.size > 2;
+  glide.keep([...targets.keys()]);
+  const seats = new Map<PersonaId, PersonaPlacement>();
+  for (const [id, to] of targets) {
+    // A pair moves only when dragged, and a drag must not lag the hand.
+    seats.set(id, group ? glide.step(id, to, dt) : to);
+    if (!group) glide.keep([]);
+  }
+  const selfSeat = seats.get('self') as PersonaPlacement;
+  const remoteSeat = seats.get('remote') as PersonaPlacement;
+
+  // Whom everyone looks at: in a pair, each other; in a group, the speaker.
+  let speaker: PersonaId | null = null;
+  if (group) {
+    const levels = new Map<PersonaId, number>();
+    levels.set('self', isSpeaking(selfSpeech) ? selfSpeech.energy() * 0.08 : 0);
+    if (!humans.has('remote'))
+      levels.set('remote', state.remoteSpeaking ? (speech?.energy() ?? 0) * 0.08 : 0);
+    for (const { id, peerId } of state.seated) {
+      const v = call?.voices.get(peerId);
+      levels.set(id, v && nowMs() - v.at < 300 ? v.level : 0);
+    }
+    speaker = floor.step(now, levels);
+  }
+  const lookAt = (id: PersonaId): Vec3 => {
+    if (speaker && speaker !== id) return (seats.get(speaker) ?? selfSeat).position;
+    return id === 'self' ? remoteSeat.position : selfSeat.position;
+  };
+
+  isolated('remote persona', () => {
+    const remote = gaussianPersona('remote');
+    if (!remote || humans.has('remote')) return;
+    if (revealed) remote.place(remoteSeat);
     const timeSeconds = monotonicFor('remote', now);
     const count = remote.avatar.rig.expressionCount;
     remote.driver.update({
       timeSeconds,
       face:
-        speech && timeline && count === 68
-          ? mouthFace(remoteMouth(speech, timeline), SPEECH_MOUTH_CHANNELS, count)
+        call && speech && timeline && count === 68
+          ? remoteFace.step({
+              now: timeSeconds,
+              mouth: remoteMouth(speech, timeline),
+              mouthChannels: SPEECH_MOUTH_CHANNELS,
+              performance: timeline.starving() ? null : call.a2f?.sample(timeline.position()),
+              emotion: cueAt(call),
+              speaking: isSpeaking(speech),
+              energy: speech.energy(),
+            })
           : undefined,
       conversation: conversationOf(state.ai, state.remoteSpeaking),
-      lookDirection: lookDirectionTo(seats.remote, seats.self.position),
+      lookDirection: lookDirectionTo(remoteSeat, lookAt('remote')),
     });
     if (revealed && remote.handRig) {
       // Nobody tracks the remote persona's hands: they gesture as it talks.
@@ -903,57 +1138,69 @@ function driveGaussianPersonas(
         speaking: state.remoteSpeaking,
         energy: speech?.energy() ?? 0,
       });
-      remote.poseHands(seats.remote, right, left);
+      remote.poseHands(remoteSeat, right, left);
     }
-  }
-  const self = gaussianPersona('self');
-  if (self) {
-    if (revealed) self.place(seats.self);
-    const timeSeconds = monotonicFor('self', now);
-    const selfCount = self.avatar.rig.expressionCount;
-    const userSpeaking = isSpeaking(selfSpeech);
-    // The user's head turns theirs and their eye-gaze hit aims its eyes.
-    const user = selfDriveInput(headBus.pose, gazeBus.hit, now, state.persona, self.avatar.rig);
-    self.driver.update({
-      timeSeconds,
-      face:
-        selfCount === 68
-          ? mouthFace(selfSpeech.sample(timeSeconds), SPEECH_MOUTH_CHANNELS, selfCount)
-          : undefined,
-      pose: user.pose,
-      gaze: user.gaze,
-      // No `hands`: this driver has no handBindings, so it refuses tracked
-      // hands. The splat pass poses them instead, in poseHands below.
-      conversation: userSpeaking ? 'speaking' : state.remoteSpeaking ? 'listening' : undefined,
-      lookDirection: lookDirectionTo(seats.self, seats.remote.position),
+  });
+  for (const [id, sample] of humans) {
+    isolated(`${id} person`, () => {
+      const persona = gaussianPersona(id);
+      const seat = seats.get(id);
+      if (!persona || !seat) return;
+      if (revealed) persona.place(seat);
+      driveRemoteHuman(id, persona, sample, seat, lookAt(id), revealed);
     });
-    if (revealed && self.handRig) {
-      // The user's tracked hands drive theirs; an untracked hand gestures
-      // with the user's voice instead.
-      const gestured = gesturesOf('self', self.handRig, 2).sample({
-        t: timeSeconds,
-        speaking: userSpeaking,
-        energy: selfSpeech.energy(),
-      });
-      const head = headBus.pose;
-      const seen = `left=${handBus.left ? 'tracked' : 'gestured'} right=${handBus.right ? 'tracked' : 'gestured'}`;
-      if (seen !== handsSeen) {
-        handsSeen = seen;
-        console.log(`[persona] own hands: ${seen}`);
-      }
-      const tracked = (side: 'right' | 'left') => {
-        const frame = handBus[side];
-        return frame && head
-          ? trackedHandPose(self.handRig as HandRigJoints, frame, head, side)
-          : null;
-      };
-      self.poseHands(
-        seats.self,
-        tracked('right') ?? gestured.right,
-        tracked('left') ?? gestured.left
-      );
-    }
   }
+  isolated('self persona', () => {
+    const self = gaussianPersona('self');
+    if (self) {
+      if (revealed) self.place(selfSeat);
+      const timeSeconds = monotonicFor('self', now);
+      const selfCount = self.avatar.rig.expressionCount;
+      const userSpeaking = isSpeaking(selfSpeech);
+      // The user's head turns theirs and their eye-gaze hit aims its eyes.
+      const user = selfDriveInput(headBus.pose, gazeBus.hit, now, state.persona, self.avatar.rig);
+      self.driver.update({
+        timeSeconds,
+        face: selfCount === 68 ? (ownFace(), ownFaceSample ?? undefined) : undefined,
+        pose: user.pose,
+        gaze: user.gaze,
+        // No `hands`: this driver has no handBindings, so it refuses tracked
+        // hands. The splat pass poses them instead, in poseHands below.
+        conversation: userSpeaking
+          ? 'speaking'
+          : state.remoteSpeaking || (speaker !== null && speaker !== 'self')
+            ? 'listening'
+            : undefined,
+        lookDirection: lookDirectionTo(selfSeat, lookAt('self')),
+      });
+      if (revealed && self.handRig) {
+        // The user's tracked hands drive theirs; an untracked hand gestures
+        // with the user's voice instead.
+        const gestured = gesturesOf('self', self.handRig, 2).sample({
+          t: timeSeconds,
+          speaking: userSpeaking,
+          energy: selfSpeech.energy(),
+        });
+        const head = headBus.pose;
+        const seen = `left=${handBus.left ? 'tracked' : 'gestured'} right=${handBus.right ? 'tracked' : 'gestured'}`;
+        if (seen !== handsSeen) {
+          handsSeen = seen;
+          console.log(`[persona] own hands: ${seen}`);
+        }
+        const tracked = (side: 'right' | 'left') => {
+          const frame = handBus[side];
+          return frame && head
+            ? trackedHandPose(self.handRig as HandRigJoints, frame, head, side)
+            : null;
+        };
+        self.poseHands(
+          selfSeat,
+          tracked('right') ?? gestured.right,
+          tracked('left') ?? gestured.left
+        );
+      }
+    }
+  });
 }
 
 /** Mouth-emitter world position for the audio graph — call on placement change. */

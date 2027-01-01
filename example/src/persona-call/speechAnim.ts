@@ -16,7 +16,15 @@
  * in and out the way a jaw does, and the target is read a little ahead of
  * the play-head: lips start a sound before it is heard. Pure, so it is unit
  * tested.
+ *
+ * With `visemes` the mouth forms the sounds themselves: see `visemes.ts` for
+ * how they are read and `mouthShapes.ts` for the shapes. The bands then only
+ * fill in where a sound is not known yet, or where there is a level and no
+ * audio.
  */
+import { MOUTH_PART_NAMES, MOUTH_PARTS, shapeMouth } from './mouthShapes';
+import { createTranscriptLips } from './transcriptLips';
+import { VISEMES, type VisemeFrame, type VisemeStream } from './visemes';
 
 /** One rig channel target: bare index, or index + per-ref gain. */
 export type ChannelRef = number | { index: number; gain?: number };
@@ -69,6 +77,11 @@ export interface SpeechAnimatorOptions {
   release?: number;
   /** Jaw coefficient written at full energy. */
   gain?: number;
+  /**
+   * Reads the sounds in the audio, for a rig with GNM Head v4's 68 channels.
+   * Without it the mouth follows three bands of energy.
+   */
+  visemes?: VisemeStream;
   /** Silence after this gap decays the envelope even without a feed. */
   feedGap?: number;
 }
@@ -82,6 +95,8 @@ export interface SpeechAnimator {
    * WebRTC's `audioLevel`. Drives the jaw only; the vowel shape holds.
    */
   feedLevel(level: number, at: number): void;
+  /** The next words of the transcript of this voice, when there is one. */
+  say(text: string): void;
   /**
    * Expression coefficients for media time `seconds` (the timeline API).
    * A play-head stops whenever its speaker pauses, and a face must not stop
@@ -98,6 +113,23 @@ const SPEAKING_THRESHOLD = 0.05;
 /** How far ahead of the play-head the mouth aims, in seconds. */
 const LEAD = 0.055;
 const SPAN = 0.06;
+
+/** Lip and tongue springs. The jaw is the heavier part. */
+const LIP_OMEGA = 60;
+const JAW_OMEGA = 42;
+/** A closure this near, in seconds, already shuts the lips. */
+const CLOSURE_REACH = 0.03;
+/** Live sound cannot be seen coming, so its closures hold longer instead. */
+const LIVE_REACH = 0.055;
+/** The newest known sound holds this long: live sound is always a little behind. */
+const VISEME_HOLD = 0.16;
+/** Network steps (20 ms of audio each) per frame, and when the mouth is about to run out. */
+const WORK = 1;
+const WORK_BEHIND = 2;
+/** How much of a band-driven part its rig channels take, as `GNM68_MOUTH` weighs them. */
+const BAND_SHARE = { jaw: 0.55, spread: 1, pucker: 1, upper: 1, lower: 1, smile: 1 };
+const PP = VISEMES.indexOf('PP');
+const FF = VISEMES.indexOf('FF');
 
 export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimator {
   const count = opts.expressionCount;
@@ -128,8 +160,7 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
   let quietFor = 0;
   let warmth = 0;
   type Part = keyof typeof parts;
-  const follow = (part: Part, target: number, dt: number, omega: number) => {
-    const state = parts[part];
+  const spring = (state: number[], target: number, dt: number, omega: number) => {
     // Critically damped, in steps short enough to stay stable at any frame rate.
     for (let left = dt; left > 1e-6; left -= 0.008) {
       const h = Math.min(0.008, left);
@@ -140,6 +171,8 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       state[0] = state[1] = 0;
     return Math.max(0, state[0]);
   };
+  const follow = (part: Part, target: number, dt: number, omega: number) =>
+    spring(parts[part], target, dt, omega);
   // Audio arrives faster than it plays (a live model sends a sentence in
   // about a second), so loudness is kept per 20 ms window on the media axis
   // and read back at the moment that window is heard.
@@ -152,6 +185,51 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
     hiss: number;
   }[] = [];
   let out: number[] = new Array(count).fill(0);
+
+  const { visemes } = opts;
+  const words = createTranscriptLips();
+  let hasWords = false;
+  const lips = MOUTH_PART_NAMES.map(() => [0, 0] as [number, number]);
+  const lipTargets = new Float32Array(MOUTH_PART_NAMES.length);
+  const jawTargets = new Float32Array(MOUTH_PART_NAMES.length);
+  const odds = new Float32Array(VISEMES.length);
+
+  /**
+   * The shape for the sound at media time `t`, into `target`. False when that
+   * sound is not known.
+   */
+  const shapeAt = (
+    frames: readonly VisemeFrame[],
+    t: number,
+    loud: number,
+    target: Float32Array
+  ): boolean => {
+    let i = frames.length - 1;
+    if (i < 0 || t - frames[i].t > VISEME_HOLD) return false;
+    // Past the newest frame, read it as it is: that is live sound.
+    const at = Math.min(t, frames[i].t);
+    while (i > 0 && frames[i].t > at) i -= 1;
+    const a = frames[i];
+    const b = frames[Math.min(frames.length - 1, i + 1)];
+    if (a.t - at > 0.04) return false;
+    const mix = b.t > a.t ? Math.min(1, Math.max(0, (at - a.t) / (b.t - a.t))) : 0;
+    // Across a gap in the audio neither side says anything of the middle.
+    if (b.t - a.t > 0.1 && at - a.t > 0.04 && b.t - at > 0.04) return false;
+    for (let v = 0; v < odds.length; v += 1) odds[v] = a.odds[v] * (1 - mix) + b.odds[v] * mix;
+    const back = t > at ? LIVE_REACH : CLOSURE_REACH;
+    let shut = odds[PP];
+    let tuck = odds[FF];
+    for (let j = i; j >= 0 && at - frames[j].t <= back; j -= 1) {
+      shut = Math.max(shut, frames[j].odds[PP]);
+      tuck = Math.max(tuck, frames[j].odds[FF]);
+    }
+    for (let j = i + 1; j < frames.length && frames[j].t - at <= CLOSURE_REACH; j += 1) {
+      shut = Math.max(shut, frames[j].odds[PP]);
+      tuck = Math.max(tuck, frames[j].odds[FF]);
+    }
+    shapeMouth(odds, [shut, tuck], loud, target);
+    return true;
+  };
 
   // Deterministic blink schedule — a seeded LCG so tests are repeatable.
   let rng = 0x2f6e2b1;
@@ -176,6 +254,7 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
   return {
     feed(samples, sampleRate, at) {
       if (samples.length === 0 || sampleRate <= 0) return;
+      visemes?.feed(samples, sampleRate, at);
       const start = at - samples.length / sampleRate;
       const step = Math.max(1, Math.round(sampleRate * 0.02));
       for (let from = 0; from < samples.length; from += step) {
@@ -209,6 +288,11 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       ) {
         windows.sort((a, b) => a.start - b.start);
       }
+    },
+
+    say(text) {
+      hasWords = true;
+      words.say(text);
     },
 
     feedLevel(level, at) {
@@ -301,11 +385,35 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
 
       out = new Array(count).fill(0);
       writeAll(channels.smile, smile);
-      writeAll(channels.jaw, jaw * gain);
-      writeAll(channels.spread, spread * gain);
-      writeAll(channels.pucker, pucker * gain);
-      writeAll(channels.upperLip, upper * gain);
-      writeAll(channels.lowerLip, lower * gain);
+      if (visemes) {
+        // The play-head can be read twice in one frame; the work is done once.
+        if (dt > 0) visemes.work(visemes.readyUntil() < seconds + 0.2 ? WORK_BEHIND : WORK);
+        // Hiss and hum too quiet to be a voice move nothing, but the silence
+        // inside a "b" belongs to the word around it.
+        const voiced = live?.silent ? 0 : ramp(Math.max(level, env), 0.02, 0.05);
+        const frames = visemes.frames(seconds);
+        if (hasWords) words.follow(frames);
+        // A critically damped spring trails its target by 2 / omega.
+        const known =
+          voiced > 0 &&
+          shapeAt(frames, seconds + 2 / LIP_OMEGA, open, lipTargets) &&
+          shapeAt(frames, seconds + 2 / JAW_OMEGA, open, jawTargets);
+        MOUTH_PART_NAMES.forEach((part, i) => {
+          let target = 0;
+          if (known) target = voiced * (part === 'jaw' ? jawTargets[i] : lipTargets[i]);
+          else if (part in parts) target = parts[part as Part][0] * gain * BAND_SHARE[part as Part];
+          const state = lips[i];
+          const omega = part === 'jaw' ? JAW_OMEGA : LIP_OMEGA;
+          const value = spring(state, target, dt, omega);
+          for (const c of MOUTH_PARTS[part]) write(c, value);
+        });
+      } else {
+        writeAll(channels.jaw, jaw * gain);
+        writeAll(channels.spread, spread * gain);
+        writeAll(channels.pucker, pucker * gain);
+        writeAll(channels.upperLip, upper * gain);
+        writeAll(channels.lowerLip, lower * gain);
+      }
       // ~140ms eyelid pulse every 2.5-4.5s — alive even mid-silence.
       while (clock > nextBlinkAt + 0.14) nextBlinkAt += 2.5 + nextRand() * 2;
       writeAll(channels.blink, Math.exp(-(((clock - nextBlinkAt) / 0.06) ** 2)) * 0.95);
@@ -317,7 +425,10 @@ export function createSpeechAnimator(opts: SpeechAnimatorOptions): SpeechAnimato
       env = 0;
       low = 0;
       mid = 0;
-      for (const state of Object.values(parts)) state[0] = state[1] = 0;
+      for (const state of [...Object.values(parts), ...lips]) state[0] = state[1] = 0;
+      visemes?.reset();
+      words.reset();
+      hasWords = false;
       heardAny = false;
       wasSpeaking = false;
       quietFor = 0;
