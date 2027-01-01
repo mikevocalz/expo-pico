@@ -65,6 +65,20 @@ jest.mock('../gaussianPersona', () => {
   return { ...actual, gaussianPersona: (id: string) => others[id] };
 });
 
+const faceFeeds: number[] = [];
+jest.mock('../a2fFace', () => ({
+  ...jest.requireActual('../a2fFace'),
+  createA2fTrack: () => ({
+    feed: (samples: Float32Array) => faceFeeds.push(samples.length),
+    sample: () => null,
+    reset: () => {},
+  }),
+}));
+jest.mock('../env', () => {
+  const actual = jest.requireActual('../env');
+  return { ...actual, PERSONA_ENV: { ...actual.PERSONA_ENV, faceUrl: 'https://face.test' } };
+});
+
 import { createFixtureSession, type CallEvents } from '../callTransport';
 import { plateStatus } from '../callStatus';
 import { parseHandRigJoints } from '../handRig';
@@ -132,7 +146,7 @@ function humanMotion(ms: number): LocalMotion {
 
 async function call(
   net: { loss?: number; jitterMs?: number; latencyMs?: number } = {},
-  opts: { micLevel?: () => number | null } = {}
+  opts: { micLevel?: () => number | null; personaPeerId?: string } = {}
 ) {
   epoch += 1_000_000;
   let now = epoch;
@@ -170,7 +184,12 @@ async function call(
     clock,
     timeline,
     sessionUrl: 'https://x',
-    fetchTicket: async () => ({ url: 'wss://fishjam.test', peerToken: 't', control: null }),
+    fetchTicket: async () => ({
+      url: 'wss://fishjam.test',
+      peerToken: 't',
+      control: null,
+      ...(opts.personaPeerId ? { personaPeerId: opts.personaPeerId } : {}),
+    }),
     now: () => now,
   });
   let sending = true;
@@ -548,6 +567,26 @@ describe('four people', () => {
     c.network.leave('human-3');
     c.run(600);
     expect(state().seated.map((s) => s.peerId)).toEqual(['human-1', 'human-2']);
+  });
+
+  it('sends a voice to the face host only when the session names it the AI', async () => {
+    faceFeeds.length = 0;
+    const unnamed = await call();
+    // Not yet known to be a person, so it plays from the AI seat, but the
+    // face host never hears it on that guess.
+    unnamed.session.emit((ev) => ev.peerVoice?.('stranger', speechPcm(0.3, 200), 24000));
+    unnamed.run(100);
+    expect(faceFeeds).toEqual([]);
+    await state().endCall();
+
+    const named = await call({}, { personaPeerId: 'ai' });
+    named.session.emit((ev) => ev.peerVoice?.('ai', speechPcm(0.3, 200), 24000));
+    named.run(100);
+    expect(faceFeeds.length).toBeGreaterThan(0);
+    const before = faceFeeds.length;
+    named.session.emit((ev) => ev.peerVoice?.('stranger', speechPcm(0.3, 200), 24000));
+    named.run(100);
+    expect(faceFeeds).toHaveLength(before);
   });
 
   it('reads the full mic for the sent mouth, and nothing while muted', async () => {

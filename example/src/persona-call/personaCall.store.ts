@@ -460,7 +460,7 @@ export const usePersonaCall = create<PersonaCallState>((set, get) => ({
 
     if (ticket.control && rt) {
       const handlers = {
-        onPcm: (bytes: ArrayBuffer) => hearPersona(live, bytes, PERSONA_PCM_RATE),
+        onPcm: (bytes: ArrayBuffer) => hearPersona(live, bytes, PERSONA_PCM_RATE, true),
         onMessage: (msg: { type: string; [k: string]: unknown }) => {
           if (msg.type === 'interrupt') get().interrupt();
           else if (msg.type === 'ai' && typeof msg.state === 'string')
@@ -805,8 +805,13 @@ const takenSeats = (s: PersonaCallState): RemoteId[] =>
   REMOTE_IDS.filter((id) => id === 'remote' || s.seated.some((p) => p.id === id));
 const seatsOf = (s: PersonaCallState) => groupSeats(s.persona, takenSeats(s));
 
-/** The persona's own voice: heard, and read for its mouth and its face. */
-function hearPersona(r: Runtime, bytes: ArrayBuffer, rate: number): void {
+/**
+ * The persona's own voice: heard, and read for its mouth and its face.
+ * `confirmedAi` is true only when the voice is known to be the AI's (the
+ * relay's copy, or the peer the session named). Only then does it go to the
+ * face host, so a person's voice never leaves for it on a guess.
+ */
+function hearPersona(r: Runtime, bytes: ArrayBuffer, rate: number, confirmedAi: boolean): void {
   r.audio.pushPcm(bytes, rate);
   // `at` is media time — the play-head position where this chunk ends
   // (pushPcm already queued it into the timeline). Stamping with wall/session
@@ -814,7 +819,7 @@ function hearPersona(r: Runtime, bytes: ArrayBuffer, rate: number): void {
   const at = r.timeline.position() + r.timeline.buffered();
   const samples = int16ToFloat(bytes);
   r.speech.feed(samples, rate, at);
-  r.a2f?.feed(samples, rate, at);
+  if (confirmedAi) r.a2f?.feed(samples, rate, at);
 }
 
 /** How long a feeling outlives the words that called for it, in seconds. */
@@ -850,7 +855,7 @@ function hearPeer(
 ): void {
   if (r.personaPeerId !== null ? peerId === r.personaPeerId : isAiPeer(r, peerId)) {
     // The relay's copy comes ahead of time and drives the lips better.
-    if (!personaHasRelay) hearPersona(r, pcm, rate);
+    if (!personaHasRelay) hearPersona(r, pcm, rate, peerId === r.personaPeerId);
     return;
   }
   let v = r.voices.get(peerId);
