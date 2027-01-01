@@ -1,0 +1,88 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "interact",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": ["4 steps passed"],
+  "data": {
+    "steps": [
+      {
+        "index": 0,
+        "kind": "assertText",
+        "status": "ok"
+      },
+      {
+        "index": 1,
+        "kind": "tap",
+        "status": "ok"
+      },
+      {
+        "index": 2,
+        "kind": "wait",
+        "status": "ok"
+      },
+      {
+        "index": 3,
+        "kind": "screenshot",
+        "status": "ok",
+        "file": "artifacts/interact/after-enter-xr.png"
+      }
+    ]
+  },
+  "cli": [
+    {
+      "tool": "pico-cli",
+      "args": [
+        "interact",
+        "query",
+        "--package",
+        "com.example.expopico",
+        "--device",
+        "emulator-5554",
+        "--text",
+        "Enter the XR scene",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    },
+    {
+      "tool": "pico-cli",
+      "args": [
+        "interact",
+        "act",
+        "--package",
+        "com.example.expopico",
+        "--device",
+        "emulator-5554",
+        "--text",
+        "Enter the XR scene",
+        "--action",
+        "click",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    },
+    {
+      "tool": "pico-cli",
+      "args": [
+        "capture",
+        "screenshot",
+        "--device",
+        "emulator-5554",
+        "--out",
+        "artifacts/interact/after-enter-xr.png",
+        "--replace",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    }
+  ]
+}

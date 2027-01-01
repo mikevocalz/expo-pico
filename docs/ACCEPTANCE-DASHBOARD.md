@@ -21,28 +21,28 @@ against the Viro runtime." Items 9 and 11 are judged against that sentence, the 
 
 ## Summary
 
-| #   | Item                         | Status                                                | Evidence in one line                                                                                                                                      |
-| --- | ---------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | PICO CLI 1.0 integration     | GREEN — implemented and verified                      | One pin, `@picoxr/pico-cli@1.0.1`; CI runs the real CLI's `--help` for every subcommand and flag the scripts pass                                         |
-| 2   | Official agent skills        | GREEN — implemented and verified                      | CI installs the pack with `pico-cli setup` into an empty home and finds all 12 skills for three hosts                                                     |
-| 3   | Device management            | GREEN — implemented and verified                      | `pico:devices` on a PICO 4 Ultra reported `os5-hardware`, ROM 5.15.7, model A9210 (December 31, 2026)                                                     |
-| 4   | Build/install/launch         | GREEN — implemented and verified                      | CI builds the APK; `pico:run` installed and launched debug and release builds on a PICO 4 Ultra                                                           |
-| 5   | Emulator workflows           | GREEN — implemented and verified                      | `pico:emulator list`, `start`, `input` and `stop` ran against PICO Emulator 6.3.1 (API 36) on an Apple Silicon Mac                                        |
-| 6   | Screenshot and capture       | GREEN — implemented and verified                      | `pico:screenshot` captured a PICO 4 Ultra (OS 5.15.7) through its `adb screencap` fallback, and the OS 6 emulator, with and without `--camera-text`       |
-| 7   | Logs and debugging           | GREEN — implemented and verified                      | `pico:logs` collected from a PICO 4 Ultra, and its crash scan caught real native crashes from earlier runs                                                |
-| 8   | Performance tooling          | GREEN — implemented and verified                      | `pico:perf` recorded a 20-second trace on a PICO 4 Ultra; all 9 metric names now have a tested direction, and the first baseline is saved                 |
-| 9   | Accessibility                | RED — incomplete or failing                           | Split: the panel tree audit is implemented (mocked-device tests); contract mode is refused with exit 6 and the separate Spatial SDK profile was not built |
-| 10  | App Function                 | GREEN — implemented and verified                      | `getRuntimeInfo` was registered, validated and called on the PICO OS 6.3.2 emulator ROM; PICO OS 6 hardware has not been tested                           |
-| 11  | Scene Inspector              | RED — incomplete or failing                           | `--mode scene` returns a typed refusal, exit 6; the separate Spatial SDK profile was not built, and nothing inspects Viro's scene                         |
-| 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.7`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                                          |
-| 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                                         |
-| 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | Headset: the example app's immersive scenes and PICO controller models; passthrough, haptics and foveation not yet run                                    |
-| 15  | Native Android configuration | GREEN — implemented and verified                      | Plugin tests, Gradle guard tests and manifest and library checks on the built APKs all pass in CI                                                         |
-| 16  | Automated tests              | GREEN — implemented and verified                      | All automated suites passed in run 52472011077; none uses a headset or emulator                                                                           |
-| 17  | CI workflows                 | GREEN — implemented and verified                      | On `a51605b` (the merge of #86), Release branches, Version Packages and the Pages deployment passed; Actions may now create PRs                           |
-| 18  | OS 5 hardware acceptance     | YELLOW — implemented but awaiting external validation | The headset run installs, launches and scans the log, then stops at the screenshot step on the same PICO CLI failure                                      |
-| 19  | OS 6 emulator acceptance     | GREEN — implemented and verified                      | `pico:acceptance:emulator --avd pico` passed every step on PICO Emulator 6.3.1 with the `pico-swan` APK (December 31, 2026)                               |
-| 20  | Documentation                | GREEN — implemented and verified                      | The README, the docs and the docs site are checked in CI, and the site is deployed to GitHub Pages; its index and deep links return 200                   |
+| #   | Item                         | Status                                                | Evidence in one line                                                                                                                                                           |
+| --- | ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | PICO CLI 1.0 integration     | GREEN — implemented and verified                      | One pin, `@picoxr/pico-cli@1.0.1`; CI runs the real CLI's `--help` for every subcommand and flag the scripts pass                                                              |
+| 2   | Official agent skills        | GREEN — implemented and verified                      | CI installs the pack with `pico-cli setup` into an empty home and finds all 12 skills for three hosts                                                                          |
+| 3   | Device management            | GREEN — implemented and verified                      | `pico:devices` on a PICO 4 Ultra reported `os5-hardware`, ROM 5.15.7, model A9210 (December 31, 2026)                                                                          |
+| 4   | Build/install/launch         | GREEN — implemented and verified                      | CI builds the APK; `pico:run` installed and launched debug and release builds on a PICO 4 Ultra                                                                                |
+| 5   | Emulator workflows           | GREEN — implemented and verified                      | `pico:emulator list`, `start`, `input` and `stop` ran against PICO Emulator 6.3.1 (API 36) on an Apple Silicon Mac                                                             |
+| 6   | Screenshot and capture       | GREEN — implemented and verified                      | `pico:screenshot` captured a PICO 4 Ultra (OS 5.15.7) through its `adb screencap` fallback, and the OS 6 emulator, with and without `--camera-text`                            |
+| 7   | Logs and debugging           | GREEN — implemented and verified                      | `pico:logs` collected from a PICO 4 Ultra, and its crash scan caught real native crashes from earlier runs                                                                     |
+| 8   | Performance tooling          | GREEN — implemented and verified                      | `pico:perf` recorded a 20-second trace on a PICO 4 Ultra; all 9 metric names now have a tested direction, and the first baseline is saved                                      |
+| 9   | Accessibility                | RED — incomplete or failing                           | Split: the panel tree audit passed on the PICO OS 6 emulator (8 controls, 0 findings); contract mode is refused with exit 6 and the separate Spatial SDK profile was not built |
+| 10  | App Function                 | GREEN — implemented and verified                      | `getRuntimeInfo` was registered, validated and called on the PICO OS 6.3.2 emulator ROM; PICO OS 6 hardware has not been tested                                                |
+| 11  | Scene Inspector              | RED — incomplete or failing                           | `--mode scene` returns a typed refusal, exit 6; the separate Spatial SDK profile was not built, and nothing inspects Viro's scene                                              |
+| 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.7`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                                                               |
+| 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                                                              |
+| 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | Emulator: haptics and foveation reached the OpenXR runtime; passthrough was created but the emulator shows no room. Passthrough seen and haptics felt on a headset not yet run |
+| 15  | Native Android configuration | GREEN — implemented and verified                      | Plugin tests, Gradle guard tests and manifest and library checks on the built APKs all pass in CI                                                                              |
+| 16  | Automated tests              | GREEN — implemented and verified                      | All automated suites passed in run 52472011077; none uses a headset or emulator                                                                                                |
+| 17  | CI workflows                 | GREEN — implemented and verified                      | On `a51605b` (the merge of #86), Release branches, Version Packages and the Pages deployment passed; Actions may now create PRs                                                |
+| 18  | OS 5 hardware acceptance     | YELLOW — implemented but awaiting external validation | The headset run installs, launches and scans the log, then stops at the screenshot step on the same PICO CLI failure                                                           |
+| 19  | OS 6 emulator acceptance     | GREEN — implemented and verified                      | `pico:acceptance:emulator --avd pico` passed every step on PICO Emulator 6.3.1 with the `pico-swan` APK (December 31, 2026)                                                    |
+| 20  | Documentation                | GREEN — implemented and verified                      | The README, the docs and the docs site are checked in CI, and the site is deployed to GitHub Pages; its index and deep links return 200                                        |
 
 Sixteen items are GREEN, two are YELLOW (14 and 18) and two are RED (9 and 11).
 
@@ -251,8 +251,11 @@ takes RED.
   SDK project, and the repository holds no such project. The refusal names the
   `native-spatial-sdk` profile in `scripts/pico/skills-manifest.json`, which classifies agent
   skills and marks them not for this repository.
-- Also missing: tree mode reads the React Native panel only, because objects in Viro's GL scene
-  publish no accessibility nodes, and it has not been run on a ROM.
+- Tree mode on a ROM, January 1, 2027 ([the emulator evidence](./evidence/2027-01-01-emulator/)): on the PICO OS 6.3.2 emulator,
+  `yarn pico:accessibility --device emulator-5554` read the example's home panel (8 controls,
+  14 content nodes) and found nothing (exit 0), and `yarn pico:interact` pressed the "Enter the XR
+  scene" button by its accessible name. In the immersive scene the same audit reports
+  `no-accessible-controls`: objects in Viro's GL scene publish no accessibility nodes.
 
 ## 10. App Function
 
@@ -360,7 +363,25 @@ YELLOW — implemented but awaiting external validation
   [`1ba478aa`](https://github.com/mikevocalz/expo-pico/commit/1ba478aa); job
   [example-android-pico][pico] ("Viro view bridge unit tests" and the APK build).
 - Headset evidence: the maintainer confirmed both real Mux streams played in [the example](./EXAMPLE-APP.md#headset-test-evidence). On a PICO 4 Ultra (PICO OS 5.15.7) in December 2026, the example app's immersive scenes rendered through Viro on OpenXR and PICO's own controller models showed and worked while the maintainer wore the headset.
-- Missing: current device-runbook results for passthrough, haptics and foveation. Hand tracking was requested, but the runtime reported no tracked hands in that run. The September handoff and release ledger are for older pre-3.6.0 builds.
+- Emulator evidence, January 1, 2027 ([the emulator evidence](./evidence/2027-01-01-emulator/)): the example's `runXrChecks` App Function
+  (see [APP-FUNCTIONS.md](./APP-FUNCTIONS.md#the-examples-runxrchecks)), called in the immersive
+  scene on the PICO OS 6.3.2 emulator, got a result from all three methods. The runtime log
+  shows what happened:
+  - Haptics: PICO's OpenXR runtime applied haptic feedback on both controllers and stopped it about
+    55 ms later (`oxr_action_apply_haptic_feedback`, then `StopHaptic`).
+  - Foveation: the renderer logged `Foveation set: level=3 dynamic=0 applied=1` for `high`, then
+    `dynamic=1` for `dynamic`.
+  - Passthrough: the runtime created the passthrough layer (`xrCreatePassthroughFB ret=0`).
+    `xrPassthroughLayerSetStyleFB` failed with `-8` (`XR_ERROR_FEATURE_UNSUPPORTED`), and while
+    passthrough was on the runtime logged `Passthrough effect data is NULL!` every frame, stopping
+    when it was turned off. In the studio scene, which hides its sky, the emulator's virtual room
+    did not appear. A run that skipped the style call showed the same per-frame error and no room,
+    so the style call is not the cause. The emulator does not composite passthrough into this
+    immersive app.
+- Missing: on a headset, passthrough actually showing the room and a controller vibration felt by
+  the wearer, and the hand-tracking run again with hands in view. Hand tracking was requested, but
+  the runtime reported no tracked hands in that run. The September handoff and release ledger are
+  for older pre-3.6.0 builds.
 
 ## 15. Native Android configuration
 

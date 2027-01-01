@@ -1,0 +1,31 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "accessibility",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": ["8 controls and 14 content nodes in com.example.expopico"],
+  "data": {
+    "controls": 8,
+    "content": 14,
+    "findings": []
+  },
+  "cli": [
+    {
+      "tool": "pico-cli",
+      "args": [
+        "interact",
+        "query",
+        "--package",
+        "com.example.expopico",
+        "--device",
+        "emulator-5554",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    }
+  ]
+}

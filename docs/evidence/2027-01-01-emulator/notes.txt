@@ -1,0 +1,15 @@
+PICO Emulator, PICO OS 6.3.2 (API 36), pico-swan debug build of the example app, 2027-01-01.
+Emulator evidence only; it says nothing about PICO OS 5 or PICO OS 6 hardware.
+
+launch-panel.*            home panel after pico:run (PNG downscaled to 1080 px after capture)
+accessibility-panel.json  pico:accessibility tree audit of that panel: 8 controls, 0 findings
+app-function-validate     getRuntimeInfo and runXrChecks both registered
+xr-checks-panel.json      runXrChecks from the panel: every check SERVICE_UNAVAILABLE (no immersive view)
+enter-xr.json             pico:interact pressed "Enter the XR scene" (scripts/pico/acceptance-interact.json)
+xr-before.*               the scene selector in the immersive scene
+xr-checks-immersive*.json runXrChecks in the immersive scene: passthrough on/high, then off/dynamic
+xr-passthrough-compare    frame after passthrough on vs xr-before: 0 pixels changed (the selector's
+                          sky is opaque); the identical after-frame was not kept
+studio-passthrough.*      studio scene (hides its sky, turns passthrough on), built with
+                          EXPO_PUBLIC_XR_START_SCENE=studio: no room visible
+xr-runtime-log.txt        logcat lines for haptics, foveation and passthrough
