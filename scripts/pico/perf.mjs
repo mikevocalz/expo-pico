@@ -18,7 +18,10 @@ import {
 const JSON_FLAG = ['--format', 'json'];
 // Direction is read from the metric name. Names the layer cannot place are
 // reported as changed and only fail under --strict.
-const HIGHER_IS_BETTER = /fps|smooth|rate$/i;
+// Checked first. The names PICO CLI 1.0.1's frame.appOverview returned on a PICO 4 Ultra
+// (December 31, 2026) include frameDurationStatistic[0].frame_count, where "Duration" would match
+// the lower-is-better pattern, and frameBucketDistribution[<11ms].cnt, the frames inside budget.
+const HIGHER_IS_BETTER = /fps|smooth|rate$|frame_count$|\[<\d+(?:\.\d+)?ms\]\.cnt$/i;
 const LOWER_IS_BETTER =
   /jank|slow|dur|time|_ms|ms$|latency|drop|miss|max|avg|mean|p\d\d|count|percent|ratio/i;
 

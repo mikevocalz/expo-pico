@@ -28,23 +28,23 @@ against the Viro runtime." Items 9 and 11 are judged against that sentence, the 
 | 3   | Device management            | GREEN — implemented and verified                      | `pico:devices` on a PICO 4 Ultra reported `os5-hardware`, ROM 5.15.7, model A9210 (December 31, 2026)                                                     |
 | 4   | Build/install/launch         | GREEN — implemented and verified                      | CI builds the APK; `pico:run` installed and launched debug and release builds on a PICO 4 Ultra                                                           |
 | 5   | Emulator workflows           | GREEN — implemented and verified                      | `pico:emulator list`, `start`, `input` and `stop` ran against PICO Emulator 6.3.1 (API 36) on an Apple Silicon Mac                                        |
-| 6   | Screenshot and capture       | YELLOW — implemented but awaiting external validation | `pico:compare` is fully tested; `pico:screenshot` on PICO OS 5.15.7 fails inside PICO CLI 1.0.1 (`cmd power wakeup`)                                      |
+| 6   | Screenshot and capture       | GREEN — implemented and verified                      | `pico:screenshot` captured a PICO 4 Ultra (OS 5.15.7) through its `adb screencap` fallback, and the OS 6 emulator, with and without `--camera-text`       |
 | 7   | Logs and debugging           | GREEN — implemented and verified                      | `pico:logs` collected from a PICO 4 Ultra, and its crash scan caught real native crashes from earlier runs                                                |
-| 8   | Performance tooling          | YELLOW — implemented but awaiting external validation | Baseline comparison is tested; no trace has been recorded, so the metric names are unknown                                                                |
+| 8   | Performance tooling          | GREEN — implemented and verified                      | `pico:perf` recorded a 20-second trace on a PICO 4 Ultra; all 9 metric names now have a tested direction, and the first baseline is saved                 |
 | 9   | Accessibility                | RED — incomplete or failing                           | Split: the panel tree audit is implemented (mocked-device tests); contract mode is refused with exit 6 and the separate Spatial SDK profile was not built |
-| 10  | App Function                 | YELLOW — implemented but awaiting external validation | Plugin, JS API, CLI and the Kotlin call handling are unit-tested and CI builds the service; no function has been registered or called on a ROM            |
+| 10  | App Function                 | GREEN — implemented and verified                      | `getRuntimeInfo` was registered, validated and called on the PICO OS 6.3.2 emulator ROM; PICO OS 6 hardware has not been tested                           |
 | 11  | Scene Inspector              | RED — incomplete or failing                           | `--mode scene` returns a typed refusal, exit 6; the separate Spatial SDK profile was not built, and nothing inspects Viro's scene                         |
 | 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.7`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                                          |
 | 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                                         |
 | 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | Headset: the example app's immersive scenes and PICO controller models; passthrough, haptics and foveation not yet run                                    |
 | 15  | Native Android configuration | GREEN — implemented and verified                      | Plugin tests, Gradle guard tests and manifest and library checks on the built APKs all pass in CI                                                         |
 | 16  | Automated tests              | GREEN — implemented and verified                      | All automated suites passed in run 52472011077; none uses a headset or emulator                                                                           |
-| 17  | CI workflows                 | RED — incomplete or failing                           | Build CI and Release branches passed. Version Packages succeeded on retry after #75 was opened manually; Pages deployment is still blocked                |
+| 17  | CI workflows                 | GREEN — implemented and verified                      | On `a51605b` (the merge of #86), Release branches, Version Packages and the Pages deployment passed; Actions may now create PRs                           |
 | 18  | OS 5 hardware acceptance     | YELLOW — implemented but awaiting external validation | The headset run installs, launches and scans the log, then stops at the screenshot step on the same PICO CLI failure                                      |
 | 19  | OS 6 emulator acceptance     | GREEN — implemented and verified                      | `pico:acceptance:emulator --avd pico` passed every step on PICO Emulator 6.3.1 with the `pico-swan` APK (December 31, 2026)                               |
-| 20  | Documentation                | YELLOW — implemented but awaiting external validation | The README, the docs and the docs site are checked and built in CI; GitHub Pages is not enabled on the repository, so the site is not deployed            |
+| 20  | Documentation                | GREEN — implemented and verified                      | The README, the docs and the docs site are checked in CI, and the site is deployed to GitHub Pages; its index and deep links return 200                   |
 
-Six items are GREEN, eleven are YELLOW and three are RED.
+Sixteen items are GREEN, two are YELLOW (14 and 18) and two are RED (9 and 11).
 
 ## CI jobs used as evidence
 
@@ -163,7 +163,7 @@ GREEN — implemented and verified
 
 ## 6. Screenshot and capture
 
-YELLOW — implemented but awaiting external validation
+GREEN — implemented and verified
 
 Split item. `pico:compare` needs no device and is fully tested; `pico:screenshot` and
 `pico:capture` need one.
@@ -175,11 +175,18 @@ Split item. `pico:compare` needs no device and is fully tested; `pico:screenshot
   no-evidence-file-on-failure rule).
 - Evidence: [#60](https://github.com/mikevocalz/expo-pico/pull/60)
   [`3f9cf17f`](https://github.com/mikevocalz/expo-pico/commit/3f9cf17f); job [verify][verify].
-- Headset result: on a PICO 4 Ultra with PICO OS 5.15.7, `yarn pico:screenshot` exits 5 because
-  PICO CLI 1.0.1's `capture screenshot` first runs `cmd power wakeup`, which that ROM rejects
-  (`Unknown command: wakeup`). The wrapper reports the CLI failure as it should.
-- Missing: a capture from a headset whose ROM accepts the wake command, or a PICO CLI release that
-  skips it, and a capture from the emulator. `--camera-text` is untested.
+- Headset result: on a PICO 4 Ultra with PICO OS 5.15.7, PICO CLI 1.0.1's `capture screenshot`
+  still fails before capturing: it runs `cmd power wakeup` (`Unknown command: wakeup`), passes
+  `screencap` an option that ROM's screencap rejects, or, for a `.png` path, refuses because it only
+  writes JPEG through an App Function that PICO OS 5 lacks. `pico:screenshot` now falls back to
+  `adb screencap -p` for those three failures only, and only for a plain display capture (not
+  `--spatial`, not `--camera-text`). It reports the fallback in its output. Tested in
+  `scripts/pico/automation.test.mjs` ("screenshot falls back to adb screencap").
+- Verified December 31, 2026 ([the headset evidence](./evidence/2026-12-31-os5-hardware/)): the fallback saved a 4320x2160 PNG of the headset's
+  compositor. The headset was not being worn and the room was dark, so the frame shows the runtime's
+  "Environment Too Dark" tracking dialog (mean luminance 2.39, taken with `--allow-blank`). On the
+  OS 6 emulator ([the emulator evidence](./evidence/2026-12-31-emulator/)) a plain capture (route `adb`) and a `--camera-text "turn left 20 degrees"`
+  capture (route `spatial-adb`) both passed and show the scene selector.
 
 ## 7. Logs and debugging
 
@@ -201,7 +208,7 @@ Split item. Scanning a saved log needs no device and is tested; collecting from 
 
 ## 8. Performance tooling
 
-YELLOW — implemented but awaiting external validation
+GREEN — implemented and verified
 
 - Exists: `scripts/pico/perf.mjs` (`pico:perf`: record, analyse, save a baseline, detect a
   regression).
@@ -210,9 +217,16 @@ YELLOW — implemented but awaiting external validation
 - Evidence: [#65](https://github.com/mikevocalz/expo-pico/pull/65)
   [`ee0c3934`](https://github.com/mikevocalz/expo-pico/commit/ee0c3934); jobs [verify][verify] and
   [pico-cli-contract][contract].
-- Missing: a recorded trace. The direction rule keys on metric names, and the names the CLI's
-  `frame.appOverview` analysis returns have never been seen. The first baseline has to be read by
-  hand. The paired agent skill measures on a physical headset only.
+- Verified December 31, 2026 ([the headset evidence](./evidence/2026-12-31-os5-hardware/)): `yarn pico:perf --device <PICO 4 Ultra> --duration 20`
+  recorded a Perfetto trace of the example app with the CLI's `frame.appOverview` analysis
+  (1,509 frames, all under the 11 ms bucket, 21 jank-timeline entries). Those 9 metric names are
+  now a fixture, `scripts/pico/fixtures/perf-metrics-os5.json`, and
+  `scripts/pico/extended.test.mjs` checks that each has a known direction. `frame_count` and the
+  in-budget bucket count read as higher-is-better. `perf-baseline.json` in that directory is the
+  first saved baseline. Recording needs Perfetto's `trace_processor_shell`, installed once with
+  `npx --yes @picoxr/pico-cli@1.0.1 perf doctor install --tool tps`.
+- Not covered: the trace was recorded with the headset off the head, so it measures the app
+  while the runtime showed its tracking dialog. It is not a frame-rate result for a user session.
 
 ## 9. Accessibility
 
@@ -242,7 +256,7 @@ takes RED.
 
 ## 10. App Function
 
-YELLOW — implemented but awaiting external validation
+GREEN — implemented and verified
 
 - Exists: the `appFunctions` plugin option
   (`packages/expo-pico-core/plugin/src/withPicoAppFunctions.ts`), `addAppFunctionHandlers` and
@@ -260,9 +274,12 @@ YELLOW — implemented but awaiting external validation
   [`e3f0b30f`](https://github.com/mikevocalz/expo-pico/commit/e3f0b30f); jobs [verify][verify],
   [pico-cli-contract][contract], and [example-android][android] and [example-android-pico][pico],
   which compile the Kotlin; [example-android-pico][pico] also runs the JVM tests.
-- Missing: App Functions need Android 16 (API 36), so PICO OS 6. No function has been registered
-  or invoked on a ROM. `PicoAppFunctionService` itself has no unit test: it needs the Android
-  runtime. PICO OS 5 hardware cannot run them at all.
+- Verified December 31, 2026 on the PICO OS 6.3.2 emulator ROM (API 36) ([the emulator evidence](./evidence/2026-12-31-emulator/)):
+  `yarn pico:app-function list` found `getRuntimeInfo` registered for `com.example.expopico`,
+  `validate --expect getRuntimeInfo` passed, and `invoke` returned
+  `{"xrMode":"pico-swan","targetProfile":"swan","picoOsVersion":"6.3.2",...}`.
+- Not covered: PICO OS 6 hardware (Project Swan) was not available, and PICO OS 5 hardware cannot
+  run App Functions. `PicoAppFunctionService` itself has no unit test: it needs the Android runtime.
 
 ## 11. Scene Inspector
 
@@ -402,12 +419,19 @@ GREEN — implemented and verified
 
 ## 17. CI workflows
 
-RED — incomplete or failing
+GREEN — implemented and verified
 
-On `5bc2128`, [build CI](https://github.com/mikevocalz/expo-pico/actions/runs/52472011077) and [Release branches](https://github.com/mikevocalz/expo-pico/actions/runs/52472011112) passed.
+On [`a51605b`](https://github.com/mikevocalz/expo-pico/commit/a51605be6ed7a031dda534622ef9aa5b6cdf124a), the merge of [#86](https://github.com/mikevocalz/expo-pico/pull/86), December 31, 2026:
 
-- [Version Packages](https://github.com/mikevocalz/expo-pico/actions/runs/52472011079) generated a branch but could not create a PR with the Actions token. A maintainer opened [#75](https://github.com/mikevocalz/expo-pico/pull/75) from the generated branch. [The retry](https://github.com/mikevocalz/expo-pico/actions/runs/52472011079/job/162466209919) passed without changing repository permissions or publishing anything. Automatic creation of a future release PR is not verified.
-- [Documentation site (GitHub Pages)](https://github.com/mikevocalz/expo-pico/actions/runs/52472011068) failed before deployment; the Pages source is not configured for Actions. See item 20.
+- [Release branches](https://github.com/mikevocalz/expo-pico/actions/runs/53087278968) and [Version Packages](https://github.com/mikevocalz/expo-pico/actions/runs/53087279000) passed. That commit
+  had no changesets, so Version Packages had no release PR to open.
+- [Documentation site (GitHub Pages)](https://github.com/mikevocalz/expo-pico/actions/runs/53087278914) built and deployed the site. See item 20.
+- Earlier, on `5bc2128`, Version Packages could not create a PR with the Actions token and a
+  maintainer opened [#75](https://github.com/mikevocalz/expo-pico/pull/75) by hand. The repository
+  now allows GitHub Actions to create pull requests (`can_approve_pull_request_reviews: true` in
+  the repository's Actions workflow permissions), and `version-pr.yml` requests
+  `pull-requests: write`. The next changeset on `main` is the first run that opens its release PR
+  with that setting.
 
 ## 18. OS 5 hardware acceptance
 
@@ -446,10 +470,10 @@ GREEN — implemented and verified
 
 ## 20. Documentation
 
-YELLOW — implemented but awaiting external validation
+GREEN — implemented and verified
 
-The README, the docs and the docs site are checked and built in CI. GitHub Pages is not enabled on the
-repository, so the site is not deployed.
+The README, the docs and the docs site are checked and built in CI, and the site is deployed to
+[GitHub Pages](https://mikevocalz.github.io/expo-pico/).
 
 - Exists: the root `README.md`, the pages under `docs/`, the package READMEs and `docs-site/`.
 - Tests: `scripts/pico/skills.test.mjs` and `scripts/pico-cli.test.mjs` hold
@@ -458,7 +482,8 @@ repository, so the site is not deployed.
   `yarn prettier:check` covers the Markdown under `docs/`. The `docs-site` workflow runs
   `npm run sync:check` (every page mapped, every relative link and anchor resolves), builds the
   static export and checks its internal URLs.
-- Missing: [the Pages workflow](https://github.com/mikevocalz/expo-pico/actions/runs/52472011068) stopped at its source configuration check. After publication is approved, set **Settings > Pages > Source: GitHub Actions**, run the deploy workflow, and check the published index and deep links.
+- Deployed: [the Pages workflow](https://github.com/mikevocalz/expo-pico/actions/runs/53087278914) on `a51605b` published the site. On December 31,
+  2026 the index, `/docs`, and the deep link `/docs/getting-started/pico-sdk` each returned 200.
 
 ## How to move an item to GREEN
 

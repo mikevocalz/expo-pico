@@ -1,0 +1,35 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "perf",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": [
+    "9 metrics from PA92XXXXXXXXXXXXX",
+    "saved baseline docs/evidence/2026-12-31-os5-hardware/perf-baseline.json"
+  ],
+  "data": {
+    "run": {
+      "schema": "expo-pico/perf-metrics@1",
+      "cli": "@picoxr/pico-cli@1.0.1",
+      "device": "PA92XXXXXXXXXXXXX",
+      "package": "com.example.expopico",
+      "durationSeconds": 20,
+      "frameBudgetFps": 90,
+      "trace": "artifacts/pico-perf/trace.perfetto-trace",
+      "metrics": {
+        "frameBucketDistribution[<11ms].cnt": 1509,
+        "frameDurationStatistic[0].frame_count": 1509,
+        "frameDurationStatistic[0].avg_dur_ms": 0.174,
+        "frameDurationStatistic[0].max_dur_ms": 0.357,
+        "frameDurationStatistic[0].p50_dur_ms": 0.171,
+        "frameDurationStatistic[0].p90_dur_ms": 0.195,
+        "frameDurationStatistic[0].p95_dur_ms": 0.228,
+        "frameDurationStatistic[0].p99_dur_ms": 0.283,
+        "frameJankTimeline.count": 21
+      }
+    }
+  },
+  "cli": []
+}

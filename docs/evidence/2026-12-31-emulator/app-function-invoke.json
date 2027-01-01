@@ -1,0 +1,62 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "app-function",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": [
+    "getRuntimeInfo returned {\"xrMode\":\"pico-swan\",\"appType\":\"mr\",\"spatialMode\":\"shared-space\",\"targetProfile\":\"swan\",\"isPicoDevice\":true,\"picoOsVersion\":\"6.3.2\",\"deviceModel\":\"swan_oversea_arm64\"}"
+  ],
+  "data": {
+    "serial": "emulator-5554",
+    "package": "com.example.expopico",
+    "function": "getRuntimeInfo",
+    "parameters": {},
+    "result": {
+      "xrMode": "pico-swan",
+      "appType": "mr",
+      "spatialMode": "shared-space",
+      "targetProfile": "swan",
+      "isPicoDevice": true,
+      "picoOsVersion": "6.3.2",
+      "deviceModel": "swan_oversea_arm64"
+    }
+  },
+  "cli": [
+    {
+      "tool": "pico-cli",
+      "args": ["device", "info", "--device", "emulator-5554", "--format", "json"],
+      "exit": 0,
+      "status": "SUCCESS"
+    },
+    {
+      "tool": "pico-cli",
+      "args": [
+        "app-function",
+        "list",
+        "com.example.expopico",
+        "--device",
+        "emulator-5554",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    },
+    {
+      "tool": "pico-cli",
+      "args": [
+        "shell",
+        "--device",
+        "emulator-5554",
+        "--command-file",
+        "/var/folders/c1/4s8l1j5j0117swx_4j86s2jh0000gn/T/pico-app-function-uF1Dek/invoke.sh",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    }
+  ]
+}

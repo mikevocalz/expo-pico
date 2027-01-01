@@ -232,11 +232,18 @@ that the file exists and, for PNG, decodes it and rejects a frame with mean lumi
 (`blank-frame`; `--allow-blank` accepts it). `--spatial --size 1920x1080` asks for the raw spatial
 capture. `--camera-text "look left 30 degrees"` passes the CLI's `--text`, which moves the camera
 before the capture; the CLI's `capture camera` family moves the
-camera without capturing. Neither has been tried on this app.
+camera without capturing. `--camera-text` was verified on the PICO OS 6 emulator on December 31, 2026.
 
 The CLI picks the format by target: an emulator writes PNG through `adb screencap`, a headset writes
 JPEG through App Function unless `--spatial` is set. `pico:compare` reads PNG only, so capture
 baselines to `.png` paths.
+
+On PICO OS 5 the CLI's headset capture fails before it captures anything: the ROM rejects
+`cmd power wakeup`, its `screencap` rejects the option the CLI passes, and it has no screenshot App
+Function. For those three failures, and only for a plain display capture (no `--spatial`, no
+`--camera-text`), `pico:screenshot` captures with `adb screencap -p` and `adb pull` instead. The
+output says so, and `data.route` is `adb-screencap`. adb writes PNG, so a `.jpg` path is saved with a
+`.png` extension. Any other CLI failure is still reported as `cli-failed`.
 
 ```sh
 yarn pico:compare --baseline shots/home.png --current shots/home-new.png --threshold 0.01
@@ -281,8 +288,10 @@ in the CLI's analysis tables become `name: value` metrics in `perf-metrics.json`
 With `--baseline`, a metric that moved more than `--max-regression-pct` (default 10) in the worse
 direction exits 1. Direction comes from the metric name (`fps` up is good; durations, jank and counts
 up is bad). A metric whose direction the layer cannot tell is listed as `changed` and fails only with
-`--strict`. The CLI's column names were not observable without a real trace, so check the first
-baseline by hand before trusting the direction rule.
+`--strict`. The names a PICO 4 Ultra trace returned (PICO CLI 1.0.1, December 31, 2026) are in
+`scripts/pico/fixtures/perf-metrics-os5.json`, and a test checks each has a known direction:
+`frame_count` and the in-budget bucket (`frameBucketDistribution[<11ms].cnt`) count up as good.
+A new metric name from another ROM or CLI release still needs a look by hand.
 
 ```
 $ yarn pico:perf --device absent-1

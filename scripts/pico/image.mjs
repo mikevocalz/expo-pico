@@ -166,25 +166,38 @@ export const screenshot = {
       throw usageError(`--size must be WxH: ${args.size}`);
     if (Boolean(args.spatial) !== Boolean(args.size))
       throw usageError('--spatial and --size go together');
-    const result = ctx.cli(
-      [
-        'capture',
-        'screenshot',
-        '--device',
-        serial,
-        '--out',
-        out,
-        ...(args.replace ? ['--replace'] : []),
-        ...(args.spatial ? ['--spatial', '--size', args.size] : []),
-        ...(args['camera-text'] ? ['--text', args['camera-text']] : []),
-        '--format',
-        'json',
-      ],
-      { timeout: 5 * 60 * 1000 }
-    );
+    const cliArgs = [
+      'capture',
+      'screenshot',
+      '--device',
+      serial,
+      '--out',
+      out,
+      ...(args.replace ? ['--replace'] : []),
+      ...(args.spatial ? ['--spatial', '--size', args.size] : []),
+      ...(args['camera-text'] ? ['--text', args['camera-text']] : []),
+      '--format',
+      'json',
+    ];
+    let result;
+    let fallbackNote = null;
+    try {
+      result = ctx.cli(cliArgs, { timeout: 5 * 60 * 1000 });
+    } catch (error) {
+      // PICO CLI 1.0.1 fails on PICO OS 5 ROMs in two ways before it captures anything: it runs
+      // `cmd power wakeup`, which the ROM rejects, or it passes `screencap` an option the ROM's
+      // screencap does not know. Plain `adb screencap -p` still captures the compositor there, so
+      // a display capture (not --spatial, not a camera move) falls back to it.
+      if (!shouldFallBack(error, args)) throw error;
+      fallbackNote = `PICO CLI capture failed on this ROM (${firstLine(error.message)}); captured with adb screencap instead`;
+      result = adbScreencap(ctx, serial, pngPath(out), args.replace);
+    }
     if (result.dry) return ok([], {});
     const file = result.data?.outPath ?? result.data?.result?.outPath ?? out;
     const data = { serial, file, route: result.data?.result?.route ?? null };
+    if (fallbackNote && file !== out)
+      fallbackNote += `; adb writes PNG, so it was saved as ${file}`;
+    if (fallbackNote) data.fallback = fallbackNote;
     if (!existsSync(file))
       return failed('file-missing', [`the CLI reported success but ${file} does not exist`], data);
     const bytes = readFileSync(file);
@@ -204,15 +217,59 @@ export const screenshot = {
       meanLuminance: Number(meanLuminance(image).toFixed(2)),
     });
     const line = `saved ${file} (PNG ${image.width}x${image.height}, route ${data.route}, mean luminance ${data.meanLuminance})`;
+    const lines = fallbackNote ? [line, fallbackNote] : [line];
     return data.meanLuminance < 10 && !args['allow-blank']
       ? failed(
           'blank-frame',
           [
-            line,
+            ...lines,
             'the frame is almost black: the display may be asleep or the scene not rendered yet',
           ],
           data
         )
-      : ok([line], data);
+      : ok(lines, data);
   },
 };
+
+// Only the two known OS 5 failures fall back, and only for a plain display capture.
+const FALLBACK_PATTERNS = [
+  /Unknown command: wakeup/,
+  /screencap: invalid option/,
+  // A .png path on a headset: the CLI only writes JPEG there, through an App Function that
+  // PICO OS 5 does not have.
+  /Real-device screenshots use the App Function/,
+];
+function shouldFallBack(error, args) {
+  if (args.spatial || args['camera-text']) return false;
+  if (!(error instanceof PicoError) || error.code !== 'cli-failed') return false;
+  return FALLBACK_PATTERNS.some((pattern) => pattern.test(error.message));
+}
+
+// adb writes PNG, so a .jpg/.jpeg path gets a .png sibling instead of PNG bytes under a JPEG name.
+const pngPath = (file) => file.replace(/\.jpe?g$/i, '.png');
+
+const firstLine = (message) => String(message).split('\n')[0].slice(0, 200);
+
+// `adb screencap -p` on the device, then `adb pull`: stdout stays text, so the PNG never passes
+// through a UTF-8 decode.
+function adbScreencap(ctx, serial, out, replace) {
+  if (existsSync(out) && !replace)
+    throw new PicoError(EXIT.USAGE, 'usage', `${out} exists; pass --replace to overwrite it`);
+  const remote = '/data/local/tmp/expo-pico-screenshot.png';
+  const step = (args, what) => {
+    const result = ctx.exec('adb', ['-s', serial, ...args], { timeout: 60 * 1000 });
+    if (result.dry) return result;
+    if (result.status !== 0)
+      throw new PicoError(
+        EXIT.CLI_FAILED,
+        'capture-failed',
+        `adb ${what} failed (exit ${result.status}): ${(result.stderr || result.stdout || '').trim()}`
+      );
+    return result;
+  };
+  const shot = step(['shell', 'screencap', '-p', remote], 'screencap');
+  if (shot.dry) return shot;
+  step(['pull', remote, out], 'pull');
+  ctx.exec('adb', ['-s', serial, 'shell', 'rm', '-f', remote], { soft: true, timeout: 30 * 1000 });
+  return { data: { outPath: out, result: { outPath: out, route: 'adb-screencap' } } };
+}

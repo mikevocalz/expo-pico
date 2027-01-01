@@ -35,6 +35,24 @@ test('perf flattens analysis rows and flags regressions by direction', () => {
   assert.deepEqual(compareMetrics(slower, metrics, 10).regressions, []);
 });
 
+test('perf knows the direction of every metric a PICO 4 Ultra trace returned', () => {
+  const { metrics } = JSON.parse(
+    readFileSync(path.join(ROOT, 'scripts/pico/fixtures/perf-metrics-os5.json'), 'utf8')
+  );
+  // Every metric worse by half: each one must be a regression, none of unknown direction.
+  const worse = Object.fromEntries(
+    Object.entries(metrics).map(([name, value]) => {
+      const higherIsBetter = /frame_count$|\.cnt$/.test(name);
+      return [name, higherIsBetter ? value / 2 : value * 1.5];
+    })
+  );
+  const { regressions, changed } = compareMetrics(metrics, worse, 10);
+  assert.deepEqual(changed, []);
+  assert.deepEqual(regressions.map((r) => r.name).sort(), Object.keys(metrics).sort());
+  // And the same change the other way is an improvement, not a regression.
+  assert.deepEqual(compareMetrics(worse, metrics, 10).regressions, []);
+});
+
 test('perf compares saved metrics with a baseline without a device', (t) => {
   const dir = tmp(t);
   const write = (name, metrics) => {
