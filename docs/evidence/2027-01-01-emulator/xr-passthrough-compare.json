@@ -1,0 +1,20 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "compare",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": [
+    "0 of 4661280 pixels changed (ratio 0.000000, threshold 0.01)"
+  ],
+  "data": {
+    "sameSize": true,
+    "changedPixels": 0,
+    "totalPixels": 4661280,
+    "ratio": 0,
+    "threshold": 0.01,
+    "tolerance": 0
+  },
+  "cli": []
+}

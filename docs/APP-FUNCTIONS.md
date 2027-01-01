@@ -174,6 +174,23 @@ How a call is settled:
 - On a build without the native library (iOS, web), `addAppFunctionHandlers` returns a subscription
   that does nothing.
 
+### The example's `runXrChecks`
+
+The example app declares a second function, `runXrChecks`, for device and emulator runs without a
+controller. It calls the renderer's passthrough, haptics and foveation methods on the live immersive
+view and returns each result separately, so one failure does not hide the others:
+
+```sh
+yarn pico:app-function invoke --device SERIAL --function runXrChecks \
+  --params '{"passthrough":true,"foveation":"high"}' --json
+```
+
+`passthrough` (default `true`) turns passthrough on or off. `foveation` is one of `off`, `low`,
+`medium`, `high` and `dynamic` (default `high`); any other value is `INVALID_ARGUMENT`. Called from
+the 2D panel, every check answers `SERVICE_UNAVAILABLE: no immersive Viro view right now`. A
+result says the renderer took the request. Whether the headset composited passthrough, or the
+controller vibrated, shows only in the runtime log or on the headset itself.
+
 `PicoAppFunctions` is the Nitro object underneath. Its constructor throws outside Android.
 `isSupported` is true on API 36 or later; on older releases listeners are valid and never fire.
 Calls that arrive before the first listener is added are delivered to it when it is added. Every

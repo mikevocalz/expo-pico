@@ -1,0 +1,82 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "app-function",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": [
+    "runXrChecks returned {\"available\":{\"passthrough\":false,\"haptics\":false},\"passthrough\":{\"ok\":false,\"error\":\"java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now. Call this from the immersive scene, after enterImmersiveScene() has mounted it.\"},\"passthroughActive\":{\"ok\":false,\"error\":\"java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now. Call this from the immersive scene, after enterImmersiveScene() has mounted it.\"},\"haptics\":{\"ok\":false,\"error\":\"java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now. Call this from the immersive scene, after enterImmersiveScene() has mounted it.\"},\"foveation\":{\"ok\":false,\"error\":\"java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now. Call this from the immersive scene, after enterImmersiveScene() has mounted it.\"}}"
+  ],
+  "data": {
+    "serial": "emulator-5554",
+    "package": "com.example.expopico",
+    "function": "runXrChecks",
+    "parameters": {},
+    "result": {
+      "available": {
+        "passthrough": false,
+        "haptics": false
+      },
+      "passthrough": {
+        "ok": false,
+        "error": "java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now. Call this from the immersive scene, after enterImmersiveScene() has mounted it."
+      },
+      "passthroughActive": {
+        "ok": false,
+        "error": "java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now. Call this from the immersive scene, after enterImmersiveScene() has mounted it."
+      },
+      "haptics": {
+        "ok": false,
+        "error": "java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now. Call this from the immersive scene, after enterImmersiveScene() has mounted it."
+      },
+      "foveation": {
+        "ok": false,
+        "error": "java.lang.IllegalStateException: SERVICE_UNAVAILABLE: no immersive Viro view right now. Call this from the immersive scene, after enterImmersiveScene() has mounted it."
+      }
+    }
+  },
+  "cli": [
+    {
+      "tool": "pico-cli",
+      "args": [
+        "device",
+        "info",
+        "--device",
+        "emulator-5554",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    },
+    {
+      "tool": "pico-cli",
+      "args": [
+        "app-function",
+        "list",
+        "com.example.expopico",
+        "--device",
+        "emulator-5554",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    },
+    {
+      "tool": "pico-cli",
+      "args": [
+        "shell",
+        "--device",
+        "emulator-5554",
+        "--command-file",
+        "/var/folders/c1/4s8l1j5j0117swx_4j86s2jh0000gn/T/pico-app-function-PG7MHI/invoke.sh",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    }
+  ]
+}

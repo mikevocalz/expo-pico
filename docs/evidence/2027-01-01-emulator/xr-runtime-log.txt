@@ -1,0 +1,16 @@
+# runXrChecks {passthrough:false, foveation:dynamic} in the scene selector, PICO Emulator (PICO OS 6.3.2), 2027-01-01
+01-01 00:18:48.939  5753  5753 I APxrRuntime:  abc oxr_action_apply_haptic_feedback
+01-01 00:18:48.939  5753  5753 I APxrRuntime:  abc oxr_action_apply_haptic_feedback
+01-01 00:18:48.939  5753  5753 I VRORendererOpenXR: Foveation set: level=3 dynamic=1 applied=1
+01-01 00:18:48.994  5753  6210 I APxrRuntime: StopHaptic oxr_action_cache_stop_output 795  before xrt_device_set_output
+01-01 00:18:48.994  5753  6210 I APxrRuntime: StopHaptic oxr_action_cache_stop_output 795  before xrt_device_set_output
+# 'effect data is NULL' lines while passthrough was on: first and last (stops when passthrough turns off at 00:18:48.939)
+01-01 00:18:46.846  5753  6210 E APxrRuntime: PassthroughFB: Passthrough effect data is NULL!
+01-01 00:18:48.928  5753  6210 E APxrRuntime: PassthroughFB: Passthrough effect data is NULL!
+
+# Studio scene (calls setPassthrough(true) on open), same emulator
+01-01 00:19:54.841  1352  1790 E SPR-PassthroughEffectSystem: VST color effect is disabled: enableVstColorEffect=false
+01-01 00:19:57.856  1352  1790 E SPR-PassthroughEffectSystem: VST color effect is disabled: enableVstColorEffect=false
+01-01 00:19:58.871  6657  6657 I APxrRuntime: xrCreatePassthroughFB ret=0
+01-01 00:19:58.933  6657  6657 W VRORendererOpenXR: xrPassthroughLayerSetStyleFB failed: -8
+# 'effect data is NULL' lines in the first ~15 s: 909

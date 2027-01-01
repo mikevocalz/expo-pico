@@ -50,7 +50,7 @@ const PICO_CORE_OPTIONS = {
   },
   // Android 16 App Functions (PICO OS 6). Answered in src/appFunctions.ts;
   // PICO OS 5 ignores the declaration.
-  appFunctions: [{ id: 'getRuntimeInfo' }],
+  appFunctions: [{ id: 'getRuntimeInfo' }, { id: 'runXrChecks' }],
   targetProfile: 'auto',
   targetDevices: ['pico-4', 'pico-4-ultra', 'swan'],
   spatialMode: 'shared-space',

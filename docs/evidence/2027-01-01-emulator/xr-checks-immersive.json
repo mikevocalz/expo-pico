@@ -1,0 +1,76 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "app-function",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": [
+    "runXrChecks returned {\"available\":{\"passthrough\":true,\"haptics\":true},\"passthrough\":{\"ok\":true},\"passthroughActive\":{\"ok\":true,\"value\":true},\"haptics\":{\"ok\":true},\"foveation\":{\"ok\":true,\"value\":true}}"
+  ],
+  "data": {
+    "serial": "emulator-5554",
+    "package": "com.example.expopico",
+    "function": "runXrChecks",
+    "parameters": {
+      "passthrough": true,
+      "foveation": "high"
+    },
+    "result": {
+      "available": {
+        "passthrough": true,
+        "haptics": true
+      },
+      "passthrough": {
+        "ok": true
+      },
+      "passthroughActive": {
+        "ok": true,
+        "value": true
+      },
+      "haptics": {
+        "ok": true
+      },
+      "foveation": {
+        "ok": true,
+        "value": true
+      }
+    }
+  },
+  "cli": [
+    {
+      "tool": "pico-cli",
+      "args": ["device", "info", "--device", "emulator-5554", "--format", "json"],
+      "exit": 0,
+      "status": "SUCCESS"
+    },
+    {
+      "tool": "pico-cli",
+      "args": [
+        "app-function",
+        "list",
+        "com.example.expopico",
+        "--device",
+        "emulator-5554",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    },
+    {
+      "tool": "pico-cli",
+      "args": [
+        "shell",
+        "--device",
+        "emulator-5554",
+        "--command-file",
+        "/var/folders/c1/4s8l1j5j0117swx_4j86s2jh0000gn/T/pico-app-function-Zymiqt/invoke.sh",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    }
+  ]
+}

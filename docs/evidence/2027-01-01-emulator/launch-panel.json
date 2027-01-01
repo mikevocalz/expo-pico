@@ -1,0 +1,38 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "screenshot",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": [
+    "saved docs/evidence/2027-01-01-emulator/launch-panel.png (PNG 2160x2158, route adb, mean luminance 83.6)"
+  ],
+  "data": {
+    "serial": "emulator-5554",
+    "file": "docs/evidence/2027-01-01-emulator/launch-panel.png",
+    "route": "adb",
+    "bytes": 2727760,
+    "format": "png",
+    "width": 2160,
+    "height": 2158,
+    "meanLuminance": 83.6
+  },
+  "cli": [
+    {
+      "tool": "pico-cli",
+      "args": [
+        "capture",
+        "screenshot",
+        "--device",
+        "emulator-5554",
+        "--out",
+        "docs/evidence/2027-01-01-emulator/launch-panel.png",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    }
+  ]
+}
