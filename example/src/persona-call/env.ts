@@ -22,6 +22,7 @@ export const FACE_URL_ENV = 'EXPO_PUBLIC_PERSONA_FACE_URL';
 export const FACE_TOKEN_ENV = 'EXPO_PUBLIC_PERSONA_FACE_TOKEN';
 export const AVATAR_HOSTS_ENV = 'EXPO_PUBLIC_PERSONA_AVATAR_HOSTS';
 export const AUTOSTART_ENV = 'EXPO_PUBLIC_PERSONA_AUTOSTART';
+export const DEMO_SEATS_ENV = 'EXPO_PUBLIC_PERSONA_DEMO_SEATS';
 
 export interface PersonaEnv {
   /** POST endpoint that returns a SessionTicket; unset = calls unavailable. */
@@ -62,6 +63,12 @@ export interface PersonaEnv {
   avatarHosts: readonly string[];
   /** Dev-only: start the call automatically when the scene mounts. */
   autostart: boolean;
+  /**
+   * Dev-only: fill up to two empty group seats with the default persona, so a
+   * four-seat call can be seen without other people (on the emulator, say).
+   * A person who joins takes their seat back.
+   */
+  demoSeats: number;
 }
 
 const url = (v: string | undefined): string | null => {
@@ -78,6 +85,11 @@ const fileUrl = (v: string | undefined): string | null => {
 const nonEmpty = (v: string | undefined): string | null => {
   const s = v?.trim() ?? '';
   return s.length > 0 ? s : null;
+};
+
+const demoSeatCount = (v: string | undefined): number => {
+  const n = Number.parseInt(v?.trim() ?? '', 10);
+  return Number.isFinite(n) ? Math.min(2, Math.max(0, n)) : 0;
 };
 
 // Expo inlines each variable only when written out in full.
@@ -101,4 +113,5 @@ export const PERSONA_ENV: PersonaEnv = {
     .map((h: string) => h.trim().toLowerCase())
     .filter((h: string) => h.length > 0),
   autostart: process.env.EXPO_PUBLIC_PERSONA_AUTOSTART === '1',
+  demoSeats: demoSeatCount(process.env.EXPO_PUBLIC_PERSONA_DEMO_SEATS),
 };

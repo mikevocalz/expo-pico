@@ -30,7 +30,7 @@ import { At, ScenesButton } from '../showcase/parts';
 import { CallPlate } from './callPlate';
 import { PERSONA_ENV } from './env';
 import { selfPreviewPose, type Vec3 } from './layout';
-import { recordGazeHit, usePersonaCall } from './personaCall.store';
+import { demoSeatsOf, recordGazeHit, usePersonaCall } from './personaCall.store';
 import {
   attachPersonaSplat,
   attachSelfSplat,
@@ -278,7 +278,9 @@ export default function PersonaCallScene(): React.JSX.Element {
       if (stale) return;
       // As above: a pass registers only while UI batches flow.
       pulse = setInterval(() => usePersonaCall.getState().pulseAttach(), 100);
-      await syncSeatAvatars(seated, { stale: () => stale });
+      // Demo seats carry no manifest, so they get the default persona.
+      const demo = demoSeatsOf(seated).map((id) => ({ id, manifest: null }));
+      await syncSeatAvatars([...seated, ...demo], { stale: () => stale });
       if (pulse) clearInterval(pulse);
     });
     return () => {

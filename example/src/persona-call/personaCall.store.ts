@@ -800,9 +800,25 @@ function refreshHumanPeer(m: MotionRuntime, manifests: Map<string, string>): voi
   stepStatus();
 }
 
-/** The remote seats in use: the AI's or first person's, and everyone else's. */
-const takenSeats = (s: PersonaCallState): RemoteId[] =>
-  REMOTE_IDS.filter((id) => id === 'remote' || s.seated.some((p) => p.id === id));
+/**
+ * Seats the default persona fills for `EXPO_PUBLIC_PERSONA_DEMO_SEATS`: the
+ * last empty ones, so people joining take the first seats as usual.
+ */
+export function demoSeatsOf(
+  seated: readonly { id: RemoteId }[],
+  count = PERSONA_ENV.demoSeats
+): RemoteId[] {
+  const open = REMOTE_IDS.filter((id) => id !== 'remote' && !seated.some((p) => p.id === id));
+  return count > 0 ? open.slice(-count) : [];
+}
+
+/** The remote seats in use: the AI's or first person's, everyone else's, and demo seats. */
+const takenSeats = (s: PersonaCallState): RemoteId[] => {
+  const demo = demoSeatsOf(s.seated);
+  return REMOTE_IDS.filter(
+    (id) => id === 'remote' || demo.includes(id) || s.seated.some((p) => p.id === id)
+  );
+};
 const seatsOf = (s: PersonaCallState) => groupSeats(s.persona, takenSeats(s));
 
 /**
@@ -1146,6 +1162,29 @@ function driveGaussianPersonas(
       remote.poseHands(remoteSeat, right, left);
     }
   });
+  for (const id of demoSeatsOf(state.seated)) {
+    isolated(`${id} demo persona`, () => {
+      const persona = gaussianPersona(id);
+      const seat = seats.get(id);
+      if (!persona || !seat) return;
+      if (revealed) persona.place(seat);
+      // Nobody drives a demo seat: it idles and listens like an untracked persona.
+      const timeSeconds = monotonicFor(id, now);
+      persona.driver.update({
+        timeSeconds,
+        conversation: 'listening',
+        lookDirection: lookDirectionTo(seat, lookAt(id)),
+      });
+      if (revealed && persona.handRig) {
+        const { right, left } = gesturesOf(id, persona.handRig, 3 + REMOTE_IDS.indexOf(id)).sample({
+          t: timeSeconds,
+          speaking: false,
+          energy: 0,
+        });
+        persona.poseHands(seat, right, left);
+      }
+    });
+  }
   for (const [id, sample] of humans) {
     isolated(`${id} person`, () => {
       const persona = gaussianPersona(id);
