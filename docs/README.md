@@ -2,42 +2,23 @@
 
 Guides and reference for building an Expo SDK 59 app for PICO headsets with expo-pico.
 
+expo-pico is the PICO counterpart of [`expo-horizon-core`](https://github.com/software-mansion-labs/expo-horizon). A config plugin adds a `pico` build flavor next to your phone build, `@expo-pico/core` tells your code which device, OS and build it is on, and one package per PICO service calls PICO's own Android SDK: the Platform Service for account, purchases, subscriptions, achievements, leaderboards, social, rooms and push, and the Spatial SDK for PICO OS 6 windows and tracking. [The PICO SDK under expo-pico](PICO-SDK-UNDER-THE-HOOD.md) maps each package to the SDK artifact and client it calls.
+
 These files are the source of the documentation site. `docs-site/scripts/sync-docs.mjs` builds each site page from the Markdown file listed here, so there is one copy to edit. This index works directly on GitHub even when the site is not published.
 
 ## What is verified
 
-CI compiles and links the example for all three flavors. The maintainer confirmed that both the 360° video and floating screen played real Mux streams on a headset in [PR #72](https://github.com/mikevocalz/expo-pico/pull/72#device--hardware-evidence). Full device and emulator acceptance is still outstanding. The [acceptance dashboard](ACCEPTANCE-DASHBOARD.md) tracks both kinds of evidence.
+CI compiles and links the example app for all three flavors and runs each package's unit tests. The example app has run on a PICO 4 Ultra headset; see [Example app](EXAMPLE-APP.md#headset-test-evidence). Full device and emulator acceptance of every package is still outstanding. The [acceptance dashboard](ACCEPTANCE-DASHBOARD.md) tracks both kinds of evidence.
 
 ## Getting started
 
-| Page                                          | What it covers                                                 |
-| --------------------------------------------- | -------------------------------------------------------------- |
-| [Quickstart](QUICKSTART.md)                   | From a new Expo project to a PICO build.                       |
-| [Install from GitHub](INSTALL-FROM-GITHUB.md) | The release branch for each package, its peers, and pinning.   |
-| [Testing on PICO](TESTING-ON-PICO.md)         | Unit tests, the PICO emulator and a headset, in that order.    |
-| [FAQ](FAQ.md)                                 | Why Expo, why Android only, which renderer, how versions work. |
-
-## Guides
-
-| Page                                                                      | What it covers                                                    |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [Viro on PICO](VIRO-PICO-INTEGRATION.md)                                  | Rendering with `@reactvision/react-viro` through OpenXR.          |
-| [Migrating from Viro on Quest](MIGRATING-FROM-VIRO.md)                    | Porting a Viro Quest app to the `pico` flavor.                    |
-| [App Functions](APP-FUNCTIONS.md)                                         | Declaring and calling App Functions on PICO OS 6.                 |
-| [Spatial layout on PICO OS 6](PICO-SPATIAL-LAYOUT-6.md)                   | Window containers and Full Space with `@expo-pico/spatial`.       |
-| [Nitro Modules on Android](NITRO-ANDROID.md)                              | How the Nitro bridges are built and linked.                       |
-| [Example app](EXAMPLE-APP.md)                                             | The example's flavors, layout and Meta Horizon build.             |
-| [EAS Build](EAS.md)                                                       | Build profiles, secrets, signing and store submission.            |
-| [An unregistered app ID blocks launch](PICO-ENTITLEMENT-BLOCKS-LAUNCH.md) | Why PICO OS 5 closes an immersive app whose ID is not registered. |
-
-## Persona call
-
-| Page                                                                         | What it covers                                                                     |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [Persona call setup](PERSONA-CALL-SETUP.md)                                  | Settings and the three ways to run a call: AI direct, AI over Fishjam, two people. |
-| [Gaussian avatars](GAUSSIAN-AVATARS.md)                                      | Avatar files, how they load and render through Viro, and the splat budget.         |
-| [YouTube in the spatial screen](YOUTUBE-IN-THE-SPATIAL-SCREEN.md)            | Playing a YouTube playlist through the Mux media gateway.                          |
-| [Experience 04: spatial persona call](EXPERIENCE-04-SPATIAL-PERSONA-CALL.md) | The call's architecture, server contract and motion-packet format.                 |
+| Page                                                       | What it covers                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Quickstart](QUICKSTART.md)                                | From a new Expo project to a PICO build.                                 |
+| [The PICO SDK under expo-pico](PICO-SDK-UNDER-THE-HOOD.md) | Which PICO SDK each package calls, and how it maps to expo-horizon-core. |
+| [Install from GitHub](INSTALL-FROM-GITHUB.md)              | The release branch for each package, its peers, and pinning.             |
+| [Testing on PICO](TESTING-ON-PICO.md)                      | Unit tests, the PICO emulator and a headset, in that order.              |
+| [FAQ](FAQ.md)                                              | Why Expo, why Android only, which renderer, how versions work.           |
 
 ## Packages
 
@@ -57,6 +38,19 @@ Each package README is the reference for its API.
 | [`@expo-pico/notifications`](../packages/expo-pico-notifications/README.md) | PICO push registration.                                             |
 | [`@expo-pico/app-kit`](../packages/expo-pico-app-kit/README.md)             | Boot probe and wrappers over the other packages; voice and storage. |
 | [`expo-pico-template`](../packages/expo-pico-template/README.md)            | Starter app.                                                        |
+
+## Guides
+
+| Page                                                                      | What it covers                                                    |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Viro on PICO](VIRO-PICO-INTEGRATION.md)                                  | Rendering with `@reactvision/react-viro` through OpenXR.          |
+| [Migrating from Viro on Quest](MIGRATING-FROM-VIRO.md)                    | Porting a Viro Quest app to the `pico` flavor.                    |
+| [App Functions](APP-FUNCTIONS.md)                                         | Declaring and calling App Functions on PICO OS 6.                 |
+| [Spatial layout on PICO OS 6](PICO-SPATIAL-LAYOUT-6.md)                   | Window containers and Full Space with `@expo-pico/spatial`.       |
+| [Nitro Modules on Android](NITRO-ANDROID.md)                              | How the Nitro bridges are built and linked.                       |
+| [Example app](EXAMPLE-APP.md)                                             | The example's flavors, scenes and Meta Horizon build.             |
+| [EAS Build](EAS.md)                                                       | Build profiles, secrets, signing and store submission.            |
+| [An unregistered app ID blocks launch](PICO-ENTITLEMENT-BLOCKS-LAUNCH.md) | Why PICO OS 5 closes an immersive app whose ID is not registered. |
 
 ## Automation and agent skills
 

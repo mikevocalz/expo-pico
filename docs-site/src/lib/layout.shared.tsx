@@ -15,7 +15,8 @@ export function Wordmark() {
 export const navLinks: LinkItemType[] = [
   { text: 'Docs', url: '/docs', active: 'nested-url' },
   { text: 'Quick start', url: '/docs/getting-started/quickstart', active: 'none' },
-  { text: 'Persona call', url: '/docs/persona-call/setup', active: 'none' },
+  { text: 'PICO SDK', url: '/docs/getting-started/pico-sdk', active: 'none' },
+  { text: 'Packages', url: '/docs/packages/core', active: 'none' },
   { text: 'Test on PICO', url: '/docs/getting-started/testing-on-pico', active: 'none' },
   { text: 'Acceptance', url: '/docs/targets/acceptance-dashboard', active: 'none' },
 ];

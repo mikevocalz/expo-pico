@@ -43,6 +43,32 @@ EXPO_PUBLIC_MEDIA_GATEWAY_TOKEN=yourGatewayToken
 
 All three are required; keep them in `.env.local`, never in git. The token ships inside the bundle, so use it only against your own development gateway. Plain HTTP is accepted only for `localhost`, `10.0.2.2` and private LAN addresses; anything else needs HTTPS. With the playlist configured the screen opens on it; **Play Mux videos** in the list card switches to the Mux list, and the dock's **Previous** and **Next** step through whichever list is playing.
 
+## Persona call demo
+
+The fourth scene is a demo built on top of expo-pico, not part of the library: a spatial call with GaussianExpo avatars, a voice from Gemini Live or Fishjam, and YouTube on the spatial screen. Its guides stay in the repository:
+
+| Guide                                                                        | What it covers                                                                     |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Persona call setup](PERSONA-CALL-SETUP.md)                                  | Settings and the three ways to run a call: AI direct, AI over Fishjam, two people. |
+| [Gaussian avatars](GAUSSIAN-AVATARS.md)                                      | Avatar files, how they load and render through Viro, and the splat budget.         |
+| [YouTube in the spatial screen](YOUTUBE-IN-THE-SPATIAL-SCREEN.md)            | Playing a YouTube playlist through the Mux media gateway.                          |
+| [Experience 04: spatial persona call](EXPERIENCE-04-SPATIAL-PERSONA-CALL.md) | The call's architecture, server contract and motion-packet format.                 |
+| [ADR 0003](adr/0003-spatial-persona-call.md)                                 | Why the call is built the way it is.                                               |
+
+Its unit tests run with `cd example && yarn test src/persona-call`. They use fakes and fixtures, and they are the only evidence for the two-person motion channel today (`example/src/persona-call/__tests__/motionCall.test.ts`).
+
+The call's relay is reached over the LAN by IP address, not through `adb reverse` ([Persona call setup](PERSONA-CALL-SETUP.md#you-and-an-ai-avatar-over-fishjam)). The YouTube media gateway needs its own port forward ([YouTube in the spatial screen](YOUTUBE-IN-THE-SPATIAL-SCREEN.md#reach-the-gateway-from-the-device)).
+
+The call prefixes its logcat lines:
+
+| Prefix      | From                                                                                     | Look for                                                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `[gemini]`  | `geminiLive.ts`                                                                          | `setupComplete — starting mic`, `mic peak …`, `heard: …`, `said: …`, `join timed out`                                       |
+| `[persona]` | `personaCall.store.ts`, `gaussianPersona.ts`, `PersonaCallScene.tsx`, `callTransport.ts` | `own hands: …`, `… is not animated by GaussianExpo: …`, `hands unavailable`, `motion channels unavailable`, `frame skipped` |
+| `[deform]`  | `personaCall.store.ts`                                                                   | `pushed=true jaw=… blink=…` once a second while a deform basis is driven                                                    |
+
+The splat pass logs native lines through Viro's logger, tagged `Viro` and prefixed `SplatPass:` (`example/modules/splat-pass/CLAUDE.md`).
+
 ## Headset test evidence
 
 The maintainer confirmed that both the 360° video and floating screen played real Mux streams on a headset in [PR #72](https://github.com/mikevocalz/expo-pico/pull/72#device--hardware-evidence). No device model, build identifier or separate results were recorded for seek/resume/advance, the live Rive surface, resize and dragging, recenter, passthrough, vibration, frame rate or eye gaze. This is not a PICO OS 5 or OS 6 acceptance report. See [Emulator and acceptance runs](EMULATOR-AND-ACCEPTANCE.md) to run and record those checks.

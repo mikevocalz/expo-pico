@@ -145,7 +145,7 @@
   color: var(--ep-ink-2);
 }
 
-/* Call modes: native radios pick which workspace shows, so it works without JavaScript. */
+/* SDK layers: native radios pick which workspace shows, so it works without JavaScript. */
 .home .choices {
   display: flex;
   flex-wrap: wrap;
@@ -191,9 +191,9 @@
   overflow: hidden;
   box-shadow: var(--ep-shadow);
 }
-.home .modes:has(input[value='gemini']:checked) .mode-gemini,
-.home .modes:has(input[value='relay']:checked) .mode-relay,
-.home .modes:has(input[value='person']:checked) .mode-person {
+.home .modes:has(input[value='core']:checked) .mode-core,
+.home .modes:has(input[value='platform']:checked) .mode-platform,
+.home .modes:has(input[value='spatial']:checked) .mode-spatial {
   display: grid;
 }
 .home .workspace .source .ln {
@@ -525,9 +525,9 @@
   .home .lower {
     grid-template-columns: 100%;
   }
-  .home .modes:has(input[value='gemini']:checked) .mode-gemini,
-  .home .modes:has(input[value='relay']:checked) .mode-relay,
-  .home .modes:has(input[value='person']:checked) .mode-person {
+  .home .modes:has(input[value='core']:checked) .mode-core,
+  .home .modes:has(input[value='platform']:checked) .mode-platform,
+  .home .modes:has(input[value='spatial']:checked) .mode-spatial {
     grid-template-columns: 100%;
   }
   .home .art {
