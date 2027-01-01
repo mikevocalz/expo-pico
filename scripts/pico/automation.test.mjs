@@ -385,6 +385,48 @@ test('mocked device: screenshot validates the file the CLI wrote and rejects a b
   assert.equal(black.result.status, 'blank-frame');
 });
 
+test('mocked device: screenshot falls back to adb screencap when the CLI fails on a PICO OS 5 ROM', (t) => {
+  const dir = tmp(t);
+  const out = path.join(dir, 'shot.png');
+  const seen = [];
+  const run = (command, args) => {
+    seen.push([path.basename(command), ...args].join(' '));
+    if (args.includes('capture'))
+      return {
+        status: 3,
+        stdout: JSON.stringify({
+          tool_status: 'FAILED',
+          errors: [
+            {
+              code: 'ADB_SCREENSHOT_CAPTURE_FAILED',
+              message: 'Spatial screencap failed: screencap: invalid option -- -',
+            },
+          ],
+        }),
+        stderr: '',
+      };
+    if (args.includes('pull')) writeFileSync(out, png(8, 8, gradient));
+    return { status: 0, stdout: '', stderr: '' };
+  };
+  const argv = ['screenshot', '--device', SERIAL, '--out', out, '--json'];
+  const shot = execute(argv, { run, cwd: ROOT });
+  assert.equal(shot.exitCode, EXIT.OK, JSON.stringify(shot.result.error));
+  assert.equal(shot.result.data.route, 'adb-screencap');
+  assert.match(shot.result.data.fallback, /captured with adb screencap/);
+  assert.ok(seen.some((line) => line.includes('shell screencap -p')));
+
+  // Any other CLI failure, or a spatial capture, is reported as before.
+  const other = (command, args) =>
+    args.includes('capture')
+      ? {
+          status: 3,
+          stdout: JSON.stringify({ tool_status: 'FAILED', errors: [{ code: 'X', message: 'no' }] }),
+          stderr: '',
+        }
+      : assert.fail('must not fall back');
+  assert.equal(execute(argv, { run: other, cwd: ROOT }).result.status, 'cli-failed');
+});
+
 // A ZIP with stored entries, enough for the central-directory reader.
 function zip(names) {
   const locals = [];

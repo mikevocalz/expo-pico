@@ -1,0 +1,14 @@
+{
+  "source": "yarn pico:perf --device <PICO 4 Ultra> --duration 20, PICO CLI 1.0.1, PICO OS 5.15.7, December 31, 2026",
+  "metrics": {
+    "frameBucketDistribution[<11ms].cnt": 1509,
+    "frameDurationStatistic[0].frame_count": 1509,
+    "frameDurationStatistic[0].avg_dur_ms": 0.174,
+    "frameDurationStatistic[0].max_dur_ms": 0.357,
+    "frameDurationStatistic[0].p50_dur_ms": 0.171,
+    "frameDurationStatistic[0].p90_dur_ms": 0.195,
+    "frameDurationStatistic[0].p95_dur_ms": 0.228,
+    "frameDurationStatistic[0].p99_dur_ms": 0.283,
+    "frameJankTimeline.count": 21
+  }
+}

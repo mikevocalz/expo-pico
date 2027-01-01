@@ -1,0 +1,75 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "screenshot",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": [
+    "saved docs/evidence/2026-12-31-os5-hardware/screenshot.png (PNG 4320x2160, route adb-screencap, mean luminance 2.39)",
+    "PICO CLI capture failed on this ROM (pico-cli capture screenshot --device PA92XXXXXXXXXXXXX --out --format json failed (exit 3): Real-device screenshots use the App Function and produce JPEG. Use a .jpeg/.jpg output path or omit --out; u); captured with adb screencap instead"
+  ],
+  "data": {
+    "serial": "PA92XXXXXXXXXXXXX",
+    "file": "docs/evidence/2026-12-31-os5-hardware/screenshot.png",
+    "route": "adb-screencap",
+    "fallback": "PICO CLI capture failed on this ROM (pico-cli capture screenshot --device PA92XXXXXXXXXXXXX --out --format json failed (exit 3): Real-device screenshots use the App Function and produce JPEG. Use a .jpeg/.jpg output path or omit --out; u); captured with adb screencap instead",
+    "bytes": 147416,
+    "format": "png",
+    "width": 4320,
+    "height": 2160,
+    "meanLuminance": 2.39
+  },
+  "cli": [
+    {
+      "tool": "pico-cli",
+      "args": [
+        "capture",
+        "screenshot",
+        "--device",
+        "PA92XXXXXXXXXXXXX",
+        "--out",
+        "docs/evidence/2026-12-31-os5-hardware/screenshot.png",
+        "--format",
+        "json"
+      ],
+      "exit": 3,
+      "status": "FAILED"
+    },
+    {
+      "tool": "adb",
+      "args": [
+        "-s",
+        "PA92XXXXXXXXXXXXX",
+        "shell",
+        "screencap",
+        "-p",
+        "/data/local/tmp/expo-pico-screenshot.png"
+      ],
+      "exit": 0
+    },
+    {
+      "tool": "adb",
+      "args": [
+        "-s",
+        "PA92XXXXXXXXXXXXX",
+        "pull",
+        "/data/local/tmp/expo-pico-screenshot.png",
+        "docs/evidence/2026-12-31-os5-hardware/screenshot.png"
+      ],
+      "exit": 0
+    },
+    {
+      "tool": "adb",
+      "args": [
+        "-s",
+        "PA92XXXXXXXXXXXXX",
+        "shell",
+        "rm",
+        "-f",
+        "/data/local/tmp/expo-pico-screenshot.png"
+      ],
+      "exit": 0
+    }
+  ]
+}

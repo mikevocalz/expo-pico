@@ -1,0 +1,41 @@
+{
+  "schema": "expo-pico/pico-automation@1",
+  "command": "app-function",
+  "ok": true,
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "summary": ["com.example.expopico has 1 registered function(s): getRuntimeInfo"],
+  "data": {
+    "serial": "emulator-5554",
+    "package": "com.example.expopico",
+    "registered": [
+      {
+        "id": "getRuntimeInfo",
+        "enabledByDefault": true
+      }
+    ]
+  },
+  "cli": [
+    {
+      "tool": "pico-cli",
+      "args": ["device", "info", "--device", "emulator-5554", "--format", "json"],
+      "exit": 0,
+      "status": "SUCCESS"
+    },
+    {
+      "tool": "pico-cli",
+      "args": [
+        "app-function",
+        "list",
+        "com.example.expopico",
+        "--device",
+        "emulator-5554",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "status": "SUCCESS"
+    }
+  ]
+}
