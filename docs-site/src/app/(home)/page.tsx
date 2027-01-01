@@ -8,64 +8,74 @@ import { StackArt } from './stack-art';
 const repoUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
 const dashboardUrl = acceptance.url ?? '/docs';
 const cellClass: Record<string, string> = { GREEN: 'g', YELLOW: 'y', RED: 'r' };
-const setup = '/docs/persona-call/setup';
+const sdkMap = '/docs/getting-started/pico-sdk';
 
-// The three ways the example app's persona call runs. The variables are the ones
-// example/src/persona-call/env.ts and server/persona-call/relay.mjs read.
-const modes: {
+// The three layers of the PICO SDK an app reaches through expo-pico. Each sample is taken from
+// the package's README, so the home page shows the API as it is.
+const layers: {
   id: string;
   label: string;
   title: string;
   text: string;
-  anchor: string;
+  href: string;
   path: string[];
   file: string;
-  env: [string, string][];
+  code: string[];
 }[] = [
   {
-    id: 'gemini',
-    label: 'AI avatar, no server',
-    title: 'You and an AI avatar, straight to Gemini Live',
-    text: 'The headset opens one WebSocket to Gemini Live. Your mic goes up, the avatar’s voice comes back and drives its mouth. For development builds only: the key ships inside the app.',
-    anchor: '#you-and-an-ai-avatar-no-server',
-    path: ['Your headset', 'Gemini Live'],
-    file: 'example/.env',
-    env: [
-      ['EXPO_PUBLIC_GEMINI_TOKEN', 'AQ.… ephemeral token'],
-      ['EXPO_PUBLIC_GEMINI_VOICE', 'Aoede'],
-      ['EXPO_PUBLIC_SELF_SPLAT_URL', 'https://…/you.spz'],
-      ['EXPO_PUBLIC_PERSONA_SPLAT_URL', 'https://…/avatar.spz'],
+    id: 'core',
+    label: 'Build and device',
+    title: 'Add the pico flavor and ask where you are running',
+    text: 'The @expo-pico/core config plugin writes the pico product flavor, manifest and Gradle setup at prebuild, next to your phone build. Its getters are synchronous, so shared code can check the build, the device and the PICO OS version before it calls anything PICO-only.',
+    href: '/docs/packages/core',
+    path: ['app.config.ts', '@expo-pico/core', 'pico flavor'],
+    file: 'app.config.ts and any component',
+    code: [
+      "plugins: [['@expo-pico/core', {",
+      "  xrMode: 'pico-os5', // pico-swan for PICO OS 6",
+      "  buildVariant: 'pico',",
+      '}]]',
+      '',
+      "import { isPicoBuild, isPicoDevice, isPicoOsVersionAtLeast } from '@expo-pico/core';",
+      '',
+      "if (isPicoDevice() && isPicoOsVersionAtLeast('5.15')) {",
+      '  // PICO-only code',
+      '}',
     ],
   },
   {
-    id: 'relay',
-    label: 'AI avatar over Fishjam',
-    title: 'You and an AI avatar, through your own relay',
-    text: 'A small server creates a Fishjam room, joins an agent peer and talks to Gemini Live. The app only receives a short-lived peer token, so no key is in the build.',
-    anchor: '#you-and-an-ai-avatar-over-fishjam',
-    path: ['Your headset', 'Fishjam room', 'Relay', 'Gemini Live'],
-    file: 'example/.env and server/persona-call/.env',
-    env: [
-      ['EXPO_PUBLIC_PERSONA_SESSION_URL', 'http://<lan-ip>:8788/sessions'],
-      ['FISHJAM_APP_ID', 'server only'],
-      ['FISHJAM_API_KEY', 'server only'],
-      ['GOOGLE_GEMINI', 'server only'],
-      ['PUBLISH_PERSONA_TRACK', 'true to also publish the voice to the room'],
+    id: 'platform',
+    label: 'Platform Service',
+    title: 'Call the PICO Platform Service',
+    text: 'Account, purchases, subscriptions, achievements, leaderboards, social, rooms and push each have a package. Each one holds PICO’s own client, such as PicoSignInClient or PicoIapClient, forwards your call to it and resolves a promise.',
+    href: sdkMap,
+    path: ['Your app', '@expo-pico/account', 'PicoSignInClient'],
+    file: 'a screen in your app',
+    code: [
+      "import { getUserProfile, isAccountAvailable } from '@expo-pico/account';",
+      "import { hasPlatformIdentity } from '@expo-pico/core';",
+      '',
+      'if (hasPlatformIdentity() && isAccountAvailable()) {',
+      '  const profile = await getUserProfile();',
+      '  // { userId, displayName?, avatarUrl? }',
+      '}',
     ],
   },
   {
-    id: 'person',
-    label: 'Another person',
-    title: 'You and another person: motion works, voice is not wired yet',
-    text: 'Two headsets in one Fishjam room send each other their tracked head, eyes and hands, and each side drives the other person’s avatar with them. The app still mutes their voice and does not load their avatar from their manifest, and the repo has no two-person session server.',
-    anchor: '#you-and-another-person-over-fishjam',
-    path: ['Your headset', 'Fishjam room', 'Their headset'],
-    file: 'example/.env on each headset',
-    env: [
-      ['EXPO_PUBLIC_PERSONA_SESSION_URL', 'your two-person session server'],
-      ['EXPO_PUBLIC_SELF_SPLAT_URL', 'https://…/you.spz'],
-      ['EXPO_PUBLIC_PERSONA_SPLAT_URL', 'https://…/them.spz'],
-      ['EXPO_PUBLIC_PERSONA_HANDS_URL', 'https://…/their-hand-rig.bin'],
+    id: 'spatial',
+    label: 'Spatial SDK',
+    title: 'Open windows and Full Space on PICO OS 6',
+    text: '@expo-pico/spatial calls PICO Spatial SDK 6.3.4: WindowContainers through SpatialContainerManager, Full Space, window size, and eye and body tracking. A call that cannot run returns the reason instead of throwing.',
+    href: '/docs/packages/spatial',
+    path: ['Your app', '@expo-pico/spatial', 'SpatialContainerManager'],
+    file: 'a PICO OS 6 build',
+    code: [
+      "import { openWindowContainer, requestFullSpace } from '@expo-pico/spatial';",
+      '',
+      "const result = openWindowContainer('tools', { tag: 'main' });",
+      'if (!result.ok) console.warn(result.reason);',
+      '',
+      'await requestFullSpace(); // resolves when the OS answers Allowed',
     ],
   },
 ];
@@ -98,29 +108,29 @@ const steps: { title: string; text: string; cmd: string[] }[] = [
 
 const paths: { title: string; text: string; href: string }[] = [
   {
-    title: 'Build for PICO from app.config.ts',
-    text: 'The @expo-pico/core config plugin writes the manifest, the pico flavor and the launcher contract at prebuild.',
+    title: 'See which PICO SDK each package calls',
+    text: 'Package by package: the Maven artifact, the client class, and how it maps to expo-horizon-core.',
+    href: sdkMap,
+  },
+  {
+    title: 'Configure the plugin',
+    text: 'Every @expo-pico/core option: XR mode, app ID and key, hardware declarations, panels and refresh rates.',
     href: '/docs/packages/core',
-  },
-  {
-    title: 'Render with Viro on OpenXR',
-    text: 'Scenes, passthrough, hand tracking and PICO’s own controller models go through the Viro OpenXR view.',
-    href: '/docs/guides/viro-on-pico',
-  },
-  {
-    title: 'Put Gaussian avatars in a room',
-    text: 'GaussianExpo avatars with speech-driven mouths and tracked or gestured hands, rendered by the splat pass.',
-    href: '/docs/persona-call/gaussian-avatars',
-  },
-  {
-    title: 'Play YouTube in the spatial screen',
-    text: 'Paste a playlist link; the Mux media gateway streams it into the spatial screen without a WebView.',
-    href: '/docs/persona-call/youtube',
   },
   {
     title: 'Call PICO platform services',
     text: 'Account, purchases, subscriptions, achievements, leaderboards, social, rooms and push, each a Nitro Module.',
     href: '/docs/reference/pps-api-surface',
+  },
+  {
+    title: 'Lay out windows on PICO OS 6',
+    text: 'WindowContainers and Full Space with @expo-pico/spatial.',
+    href: '/docs/guides/spatial-layout',
+  },
+  {
+    title: 'Render with Viro on OpenXR',
+    text: 'Scenes, passthrough, hand tracking and PICO’s own controller models go through the Viro OpenXR view.',
+    href: '/docs/guides/viro-on-pico',
   },
   {
     title: 'Script the PICO CLI',
@@ -129,7 +139,7 @@ const paths: { title: string; text: string; href: string }[] = [
   },
 ];
 
-function RoomDiagram({ path }: { path: string[] }) {
+function FlowDiagram({ path }: { path: string[] }) {
   const gap = 360 / Math.max(1, path.length - 1);
   return (
     <svg className="flow" viewBox="0 0 440 120" aria-hidden="true">
@@ -164,19 +174,19 @@ export default function HomePage() {
               </p>
               <h1 id="home-title">Build Expo apps for PICO headsets</h1>
               <p className="intro">
-                Config plugins write the Android project from app.config.ts, Nitro Modules bridge
-                PICO platform services, and Viro renders through OpenXR. The example app puts you
-                and a Gaussian avatar in a 360° room and plays YouTube on a spatial screen.
+                The PICO counterpart of expo-horizon-core. A config plugin adds a pico flavor next
+                to your phone build, @expo-pico/core tells your code which device and OS it runs on,
+                and one Nitro Module per PICO service calls PICO’s own Android SDK.
               </p>
               <div className="actions">
                 <Link className="start" href="/docs/getting-started/quickstart">
                   Start the quick start
                 </Link>
-                <Link href={setup}>Set up a persona call</Link>
+                <Link href={sdkMap}>See the PICO SDK map</Link>
                 <Link href="/docs/getting-started/testing-on-pico">Test on PICO</Link>
               </div>
               <p className="truth">
-                Runs on a PICO 4 Ultra headset and in CI. The packages install from GitHub release
+                The example app runs on a PICO 4 Ultra headset, and CI builds it. The packages install from GitHub release
                 branches, not npm.
               </p>
             </div>
@@ -186,34 +196,34 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="lab" aria-labelledby="call-title">
+        <section className="lab" aria-labelledby="sdk-title">
           <div className="wrap">
             <div className="lab-title">
-              <h2 id="call-title">Choose who is in the room</h2>
-              <Link href={setup}>Read the persona call guide</Link>
+              <h2 id="sdk-title">The PICO SDK, from JavaScript</h2>
+              <Link href={sdkMap}>See every package and the SDK it calls</Link>
             </div>
             <p className="lab-lede">
-              Your own avatar is always there. The other avatar is an AI or a person, and the call
-              mode decides what you run.
+              Pick a layer. Each package calls PICO’s published Android SDK; none of it is
+              reimplemented.
             </p>
             <div className="modes">
-              <div className="choices" role="radiogroup" aria-label="Call mode">
-                {modes.map((m, i) => (
+              <div className="choices" role="radiogroup" aria-label="SDK layer">
+                {layers.map((m, i) => (
                   <label key={m.id} className="choice">
-                    <input type="radio" name="mode" value={m.id} defaultChecked={i === 0} />
+                    <input type="radio" name="layer" value={m.id} defaultChecked={i === 0} />
                     <span>{m.label}</span>
                   </label>
                 ))}
               </div>
-              {modes.map((m) => (
+              {layers.map((m) => (
                 <div key={m.id} className={`workspace mode-${m.id}`}>
                   <div className="stage">
-                    <p className="live">Media path</p>
-                    <RoomDiagram path={m.path} />
+                    <p className="live">Call path</p>
+                    <FlowDiagram path={m.path} />
                     <h3>{m.title}</h3>
                     <p>{m.text}</p>
-                    <Link className="more" href={`${setup}${m.anchor}`}>
-                      Set this mode up
+                    <Link className="more" href={m.href}>
+                      Read the reference
                     </Link>
                   </div>
                   <div className="snippet">
@@ -222,9 +232,9 @@ export default function HomePage() {
                     </div>
                     <pre className="source">
                       <code>
-                        {m.env.map(([k, val]) => (
-                          <span className="ln" key={k}>
-                            <span className="tag">{k}</span>=<span className="str">{val}</span>
+                        {m.code.map((line, i) => (
+                          <span className={line.trim().startsWith('//') ? 'ln p' : 'ln'} key={i}>
+                            {line || ' '}
                           </span>
                         ))}
                       </code>
@@ -338,9 +348,9 @@ export default function HomePage() {
                   <tr>
                     <th scope="row">Headset</th>
                     <td>
-                      A PICO 4 Ultra on PICO OS 5 ran the example app: install and launch, both Mux
-                      scenes, the persona call with two avatars, YouTube on the spatial screen, and
-                      PICO’s own controller models, tested while worn.
+                      A PICO 4 Ultra on PICO OS 5 ran the example app: install and launch, its
+                      immersive scenes through Viro on OpenXR, and PICO’s own controller models,
+                      tested while worn.
                     </td>
                   </tr>
                   <tr>

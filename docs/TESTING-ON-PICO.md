@@ -37,12 +37,11 @@ yarn pico:skills:verify --host claude-code   # only if you use a coding agent; s
 ## 2. Run the unit tests
 
 ```sh
-cd example && yarn test src/persona-call   # the persona call
 cd example && yarn test                    # the whole example
 yarn test:scripts                          # the yarn pico:* automation, from the repository root
 ```
 
-These run against fakes and fixtures, not a device. They are the only evidence for the two-person motion channel today (`example/src/persona-call/__tests__/motionCall.test.ts`).
+These run against fakes and fixtures, not a device.
 
 ## 3. Pick the target and the XR mode
 
@@ -81,7 +80,7 @@ PICO_APP_ID=<your app id> yarn pico:build --prebuild
 
 Without a registered app ID, PICO OS 5 closes the immersive app at launch. [An unregistered app ID blocks launch](PICO-ENTITLEMENT-BLOCKS-LAUNCH.md) has the details.
 
-`EXPO_PUBLIC_*` values, such as the persona call's settings, are read from `example/.env.local` when the JavaScript bundle is built, so rebuild after changing them.
+`EXPO_PUBLIC_*` values are read from `example/.env.local` when the JavaScript bundle is built, so rebuild after changing them.
 
 ## 5. Test on the emulator
 
@@ -97,15 +96,14 @@ yarn pico:run --device emulator-5554 --xr-mode pico-swan --skip-build
 
 `pico:run` checks the target and the APK's XR mode, installs, launches, waits 3 seconds, confirms a process, and scans the log for crash lines. Drop `--skip-build` to build first.
 
-The emulator has no controller input for the scene selector. To open a scene directly, set `EXPO_PUBLIC_XR_START_SCENE` before building. For the persona call:
+The emulator has no controller input for the scene selector. To open a scene directly, set `EXPO_PUBLIC_XR_START_SCENE` before building:
 
 ```sh
 # example/.env.local
-EXPO_PUBLIC_XR_START_SCENE=persona-call
-EXPO_PUBLIC_PERSONA_AUTOSTART=1   # optional: start the call without pressing Start call
+EXPO_PUBLIC_XR_START_SCENE=studio
 ```
 
-Then rebuild, install and launch again. `EXPO_PUBLIC_XR_START_SCENE` accepts `studio`, `panorama`, `screen` and `persona-call` (`example/src/showcase/showcase.store.ts`). Leave it unset for normal use.
+Then rebuild, install and launch again. `EXPO_PUBLIC_XR_START_SCENE` accepts each scene id listed in `example/src/showcase/showcase.store.ts`; the [example app guide](EXAMPLE-APP.md) describes the scenes. Leave it unset for normal use.
 
 Capture what you see and read the log:
 
@@ -147,7 +145,7 @@ It starts the AVD, checks the target, runs the `pico:run` steps, saves a launch 
    yarn pico:launch --device SERIAL
    ```
 
-5. Put the headset on and test the change by hand. For the persona call, that means the steps in [Persona call setup](PERSONA-CALL-SETUP.md#before-any-call).
+5. Put the headset on and test the change by hand.
 6. Run the scripted acceptance run for the record:
 
    ```sh
@@ -179,21 +177,13 @@ yarn pico:logs --from-file artifacts/logcat.txt --fail-on-error   # scan a saved
 
 `--package` defaults to `com.example.expopico`, and `--all-packages` reads the device-wide log. The scan counts lines in five categories: `unsatisfied-link`, `openxr-loader`, `fatal-exception`, `native-crash` and `anr`.
 
-JavaScript `console` output goes to logcat. The persona call prefixes its lines:
-
-| Prefix      | From                                                                                     | Look for                                                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `[gemini]`  | `geminiLive.ts`                                                                          | `setupComplete — starting mic`, `mic peak …`, `heard: …`, `said: …`, `join timed out`                                       |
-| `[persona]` | `personaCall.store.ts`, `gaussianPersona.ts`, `PersonaCallScene.tsx`, `callTransport.ts` | `own hands: …`, `… is not animated by GaussianExpo: …`, `hands unavailable`, `motion channels unavailable`, `frame skipped` |
-| `[deform]`  | `personaCall.store.ts`                                                                   | `pushed=true jaw=… blink=…` once a second while a deform basis is driven                                                    |
-
-The splat pass logs native lines through Viro's logger, tagged `Viro` and prefixed `SplatPass:` (`example/modules/splat-pass/CLAUDE.md`).
+JavaScript `console` output goes to logcat. The example app adds its own log prefixes; see [Example app](EXAMPLE-APP.md#persona-call-demo).
 
 ## Screenshots
 
 ```sh
-yarn pico:screenshot --device SERIAL --out shots/persona.png
-yarn pico:compare --baseline shots/persona.png --current shots/persona-new.png --threshold 0.01
+yarn pico:screenshot --device SERIAL --out shots/scene.png
+yarn pico:compare --baseline shots/scene.png --current shots/scene-new.png --threshold 0.01
 ```
 
 An emulator writes PNG. A headset writes JPEG unless you pass `--spatial`, and `pico:compare` reads PNG only, so capture baselines on the emulator or with `--spatial`. `pico:screenshot` rejects a nearly black PNG (`blank-frame`); it cannot check a JPEG.
@@ -213,7 +203,7 @@ adb -s SERIAL reverse --list
 adb -s SERIAL reverse --remove tcp:8081   # if it is listed
 ```
 
-Forward only the ports you need, such as the media gateway's for [YouTube in the spatial screen](YOUTUBE-IN-THE-SPATIAL-SCREEN.md#reach-the-gateway-from-the-device). The persona call's relay is reached over the LAN by IP address, not through `adb reverse` ([Persona call setup](PERSONA-CALL-SETUP.md#you-and-an-ai-avatar-over-fishjam)).
+Forward only the ports your app needs. The example app's services are listed in [Example app](EXAMPLE-APP.md#persona-call-demo).
 
 ## Record what you found
 

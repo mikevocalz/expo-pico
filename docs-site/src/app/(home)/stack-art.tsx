@@ -9,8 +9,8 @@ const GLYPH =
 
 const layers = [
   { y: -84, label: 'Your Expo app', note: 'app.config.ts, React, Zustand', top: true },
-  { y: 0, label: 'Viro on OpenXR', note: 'scenes, splats, controllers' },
-  { y: 84, label: 'PICO OS', note: 'OS 5 headset, OS 6 emulator' },
+  { y: 0, label: 'expo-pico', note: 'config plugin, Nitro Modules' },
+  { y: 84, label: 'PICO SDK', note: 'Platform Service, Spatial SDK' },
 ];
 
 export function StackArt() {
@@ -22,8 +22,8 @@ export function StackArt() {
       aria-labelledby="stack-art-title"
     >
       <title id="stack-art-title">
-        An expo-pico app is three layers: your Expo app, Viro rendering through OpenXR, and PICO
-        OS.
+        An expo-pico app is three layers: your Expo app, the expo-pico packages, and the
+        PICO SDK they call.
       </title>
       <defs>
         <linearGradient id="sa-glass" x2=".8" y2="1">

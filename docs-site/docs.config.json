@@ -14,6 +14,11 @@
           "source": "docs/QUICKSTART.md"
         },
         {
+          "slug": "pico-sdk",
+          "source": "docs/PICO-SDK-UNDER-THE-HOOD.md",
+          "nav": "The PICO SDK under expo-pico"
+        },
+        {
           "slug": "testing-on-pico",
           "source": "docs/TESTING-ON-PICO.md",
           "nav": "Testing on PICO"
@@ -26,76 +31,6 @@
         {
           "slug": "faq",
           "source": "docs/FAQ.md"
-        }
-      ]
-    },
-    {
-      "title": "Guides",
-      "slug": "guides",
-      "pages": [
-        {
-          "slug": "viro-on-pico",
-          "source": "docs/VIRO-PICO-INTEGRATION.md",
-          "nav": "Viro on PICO"
-        },
-        {
-          "slug": "migrating-from-viro",
-          "source": "docs/MIGRATING-FROM-VIRO.md",
-          "nav": "Migrating from Viro"
-        },
-        {
-          "slug": "app-functions",
-          "source": "docs/APP-FUNCTIONS.md"
-        },
-        {
-          "slug": "spatial-layout",
-          "source": "docs/PICO-SPATIAL-LAYOUT-6.md",
-          "nav": "Spatial layout"
-        },
-        {
-          "slug": "nitro-android",
-          "source": "docs/NITRO-ANDROID.md",
-          "nav": "Nitro on Android"
-        },
-        {
-          "slug": "example-app",
-          "source": "docs/EXAMPLE-APP.md"
-        },
-        {
-          "slug": "eas",
-          "source": "docs/EAS.md",
-          "nav": "EAS Build"
-        },
-        {
-          "slug": "entitlement-blocks-launch",
-          "source": "docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md",
-          "nav": "App ID and launch"
-        }
-      ]
-    },
-    {
-      "title": "Persona call",
-      "slug": "persona-call",
-      "pages": [
-        {
-          "slug": "setup",
-          "source": "docs/PERSONA-CALL-SETUP.md",
-          "nav": "Setup"
-        },
-        {
-          "slug": "gaussian-avatars",
-          "source": "docs/GAUSSIAN-AVATARS.md",
-          "nav": "Gaussian avatars"
-        },
-        {
-          "slug": "youtube",
-          "source": "docs/YOUTUBE-IN-THE-SPATIAL-SCREEN.md",
-          "nav": "YouTube on the screen"
-        },
-        {
-          "slug": "experience-04-persona-call",
-          "source": "docs/EXPERIENCE-04-SPATIAL-PERSONA-CALL.md",
-          "nav": "Experience 04 architecture"
         }
       ]
     },
@@ -162,6 +97,50 @@
           "slug": "template",
           "source": "packages/expo-pico-template/README.md",
           "title": "expo-pico-template"
+        }
+      ]
+    },
+    {
+      "title": "Guides",
+      "slug": "guides",
+      "pages": [
+        {
+          "slug": "viro-on-pico",
+          "source": "docs/VIRO-PICO-INTEGRATION.md",
+          "nav": "Viro on PICO"
+        },
+        {
+          "slug": "migrating-from-viro",
+          "source": "docs/MIGRATING-FROM-VIRO.md",
+          "nav": "Migrating from Viro"
+        },
+        {
+          "slug": "app-functions",
+          "source": "docs/APP-FUNCTIONS.md"
+        },
+        {
+          "slug": "spatial-layout",
+          "source": "docs/PICO-SPATIAL-LAYOUT-6.md",
+          "nav": "Spatial layout"
+        },
+        {
+          "slug": "nitro-android",
+          "source": "docs/NITRO-ANDROID.md",
+          "nav": "Nitro on Android"
+        },
+        {
+          "slug": "example-app",
+          "source": "docs/EXAMPLE-APP.md"
+        },
+        {
+          "slug": "eas",
+          "source": "docs/EAS.md",
+          "nav": "EAS Build"
+        },
+        {
+          "slug": "entitlement-blocks-launch",
+          "source": "docs/PICO-ENTITLEMENT-BLOCKS-LAUNCH.md",
+          "nav": "App ID and launch"
         }
       ]
     },
@@ -234,11 +213,6 @@
           "nav": "ADR 0002: scene selector"
         },
         {
-          "slug": "adr-0003-persona-call",
-          "source": "docs/adr/0003-spatial-persona-call.md",
-          "nav": "ADR 0003: persona call"
-        },
-        {
           "slug": "contributing",
           "source": "CONTRIBUTING.md"
         }
@@ -304,6 +278,26 @@
     {
       "source": "docs/persona-call-status/ux-copy.md",
       "reason": "Dated internal review note for the persona call; kept in the repository, not a reader page."
+    },
+    {
+      "source": "docs/PERSONA-CALL-SETUP.md",
+      "reason": "Example app content (persona call, Gaussian avatars, YouTube). Linked from the example app page, not part of the expo-pico library docs."
+    },
+    {
+      "source": "docs/GAUSSIAN-AVATARS.md",
+      "reason": "Example app content (persona call, Gaussian avatars, YouTube). Linked from the example app page, not part of the expo-pico library docs."
+    },
+    {
+      "source": "docs/YOUTUBE-IN-THE-SPATIAL-SCREEN.md",
+      "reason": "Example app content (persona call, Gaussian avatars, YouTube). Linked from the example app page, not part of the expo-pico library docs."
+    },
+    {
+      "source": "docs/EXPERIENCE-04-SPATIAL-PERSONA-CALL.md",
+      "reason": "Example app content (persona call, Gaussian avatars, YouTube). Linked from the example app page, not part of the expo-pico library docs."
+    },
+    {
+      "source": "docs/adr/0003-spatial-persona-call.md",
+      "reason": "Example app content (persona call, Gaussian avatars, YouTube). Linked from the example app page, not part of the expo-pico library docs."
     }
   ]
 }

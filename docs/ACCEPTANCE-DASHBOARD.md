@@ -36,7 +36,7 @@ against the Viro runtime." Items 9 and 11 are judged against that sentence, the 
 | 11  | Scene Inspector              | RED — incomplete or failing                           | `--mode scene` returns a typed refusal, exit 6; the separate Spatial SDK profile was not built, and nothing inspects Viro's scene                         |
 | 12  | Expo SDK 59 compatibility    | GREEN — implemented and verified                      | `expo@~59.0.7`, `react-native@0.89.1`; CI builds three flavors and a packed-package consumer app                                                          |
 | 13  | Nitro v1                     | GREEN — implemented and verified                      | Every workspace pins `1.0.0-nightly.145.g8bde43445887`; peer-range test, bridge audit and native build pass in CI                                         |
-| 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | Headset: both Mux scenes, the persona call, YouTube and PICO controller models; passthrough, haptics and foveation not yet run                            |
+| 14  | Viro/OpenXR integration      | YELLOW — implemented but awaiting external validation | Headset: the example app's immersive scenes and PICO controller models; passthrough, haptics and foveation not yet run                                    |
 | 15  | Native Android configuration | GREEN — implemented and verified                      | Plugin tests, Gradle guard tests and manifest and library checks on the built APKs all pass in CI                                                         |
 | 16  | Automated tests              | GREEN — implemented and verified                      | All automated suites passed in run 52472011077; none uses a headset or emulator                                                                           |
 | 17  | CI workflows                 | RED — incomplete or failing                           | Build CI and Release branches passed. Version Packages succeeded on retry after #75 was opened manually; Pages deployment is still blocked                |
@@ -342,8 +342,8 @@ YELLOW — implemented but awaiting external validation
   [#67](https://github.com/mikevocalz/expo-pico/pull/67)
   [`1ba478aa`](https://github.com/mikevocalz/expo-pico/commit/1ba478aa); job
   [example-android-pico][pico] ("Viro view bridge unit tests" and the APK build).
-- Headset evidence: the maintainer confirmed both real Mux streams played in [the example](./EXAMPLE-APP.md#headset-test-evidence). On a PICO 4 Ultra (PICO OS 5.15.7) in December 2026, the persona call drew both Gaussian avatars in the 360° room, YouTube played on the spatial screen through the Mux gateway, and PICO's own controller models showed and worked while the maintainer wore the headset.
-- Missing: current device-runbook results for passthrough, haptics and foveation. Hand tracking was requested but the runtime reported no tracked hands during those calls, so the avatars used procedural gestures. The September handoff and release ledger are for older pre-3.6.0 builds.
+- Headset evidence: the maintainer confirmed both real Mux streams played in [the example](./EXAMPLE-APP.md#headset-test-evidence). On a PICO 4 Ultra (PICO OS 5.15.7) in December 2026, the example app's immersive scenes rendered through Viro on OpenXR and PICO's own controller models showed and worked while the maintainer wore the headset.
+- Missing: current device-runbook results for passthrough, haptics and foveation. Hand tracking was requested, but the runtime reported no tracked hands in that run. The September handoff and release ledger are for older pre-3.6.0 builds.
 
 ## 15. Native Android configuration
 
