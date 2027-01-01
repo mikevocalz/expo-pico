@@ -5,9 +5,7 @@
   "status": "ok",
   "exitCode": 0,
   "dryRun": false,
-  "summary": [
-    "0 of 4661280 pixels changed (ratio 0.000000, threshold 0.01)"
-  ],
+  "summary": ["0 of 4661280 pixels changed (ratio 0.000000, threshold 0.01)"],
   "data": {
     "sameSize": true,
     "changedPixels": 0,

@@ -39,14 +39,7 @@
   "cli": [
     {
       "tool": "pico-cli",
-      "args": [
-        "device",
-        "info",
-        "--device",
-        "emulator-5554",
-        "--format",
-        "json"
-      ],
+      "args": ["device", "info", "--device", "emulator-5554", "--format", "json"],
       "exit": 0,
       "status": "SUCCESS"
     },
